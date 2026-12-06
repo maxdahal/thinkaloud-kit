@@ -1,0 +1,263 @@
+import type { Study, StudyMeta } from "./types";
+import { STUDY_VERSION } from "./types";
+
+/* Storage, all on this device.
+   IndexedDB is the durable copy: one record per study plus a library index.
+   localStorage mirrors the current study so the page opens instantly, and it is the
+   fallback when IndexedDB is blocked (some private windows).
+   Nothing is ever sent anywhere. */
+
+const DB = "fieldnote";
+const STORE = "kv";
+const LEGACY_KEY = "fieldnote_study_v1"; // the single-study format before the library
+const INDEX_KEY = "fieldnote_index_v2";
+const CURRENT_KEY = "fieldnote_current";
+const studyKey = (id: string) => "study:" + id;
+const liveKey = (id: string) => "fieldnote_live:" + id;
+
+export const uid = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+export const fmt = (sec: number): string => {
+  const s = Math.max(0, Math.floor(sec));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+};
+
+/* ---------- validation + migration ---------- */
+
+export function isStudy(x: unknown): x is Study {
+  const s = x as Study;
+  return (
+    !!s && typeof s === "object" && typeof s.id === "string" &&
+    Array.isArray(s.tasks) && Array.isArray(s.sessions) && Array.isArray(s.observations)
+  );
+}
+
+/** Bring any saved or imported study up to the current schema. Never drops data. */
+export function migrate(raw: Study): Study {
+  const s: Study = { ...raw };
+  s.title = typeof s.title === "string" && s.title.trim() ? s.title : "Untitled study";
+  s.goal = typeof s.goal === "string" ? s.goal : "";
+  s.observer = typeof s.observer === "string" ? s.observer : "";
+  s.groups = Array.isArray(s.groups) ? s.groups : [];
+  s.questions = typeof s.questions === "string" ? s.questions : "";
+  s.tasks = s.tasks.map((t) => ({ ...t, prompt: t.prompt ?? "", success: t.success ?? "" }));
+  s.sessions = s.sessions.map((x) => ({ ...x, outcomes: x.outcomes ?? {}, durationSec: x.durationSec ?? 0, done: x.done ?? true }));
+  s.savedAt = typeof s.savedAt === "number" ? s.savedAt : Date.now();
+  s.version = STUDY_VERSION;
+  return s;
+}
+
+export const metaOf = (s: Study): StudyMeta => ({
+  id: s.id,
+  title: s.title,
+  savedAt: s.savedAt,
+  sessions: s.sessions.length,
+  notes: s.observations.length,
+});
+
+/* ---------- IndexedDB ---------- */
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+function openDb(): Promise<IDBDatabase> {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => { dbPromise = null; reject(req.error); };
+  });
+  return dbPromise;
+}
+
+async function idbGet<T>(key: string): Promise<T | undefined> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
+    r.onsuccess = () => resolve(r.result as T | undefined);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function idbSet(key: string, val: unknown): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbDelete(key: string): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* ---------- localStorage helpers ---------- */
+
+function lsGet<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function lsSet(key: string, val: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function lsDel(key: string) {
+  try { localStorage.removeItem(key); } catch { /* ignore */ }
+}
+
+/* ---------- library ---------- */
+
+export function currentId(): string | null {
+  try { return localStorage.getItem(CURRENT_KEY); } catch { return null; }
+}
+export function setCurrentId(id: string) {
+  try { localStorage.setItem(CURRENT_KEY, id); } catch { /* ignore */ }
+}
+
+/** The instant, synchronous copy of the current study (localStorage). */
+export function loadQuick(): Study | null {
+  const id = currentId();
+  const s = id ? lsGet<Study>(studyKey(id)) : null;
+  return s && isStudy(s) ? migrate(s) : null;
+}
+
+export async function loadStudy(id: string): Promise<Study | null> {
+  let s: Study | null = null;
+  try { s = (await idbGet<Study>(studyKey(id))) ?? null; } catch { /* fall back */ }
+  const quick = lsGet<Study>(studyKey(id));
+  if (quick && isStudy(quick) && (!s || quick.savedAt > s.savedAt)) s = quick;
+  return s && isStudy(s) ? migrate(s) : null;
+}
+
+export async function listStudies(): Promise<StudyMeta[]> {
+  let idx: StudyMeta[] | undefined;
+  try { idx = await idbGet<StudyMeta[]>(INDEX_KEY); } catch { /* fall back */ }
+  const ls = lsGet<StudyMeta[]>(INDEX_KEY);
+  const list = idx && idx.length >= (ls?.length ?? 0) ? idx : ls ?? [];
+  return [...list].sort((a, b) => b.savedAt - a.savedAt);
+}
+
+async function writeIndex(list: StudyMeta[]) {
+  lsSet(INDEX_KEY, list);
+  try { await idbSet(INDEX_KEY, list); } catch { /* localStorage copy is enough */ }
+}
+
+/** Save a study and keep the library index in step. Returns false only if nothing could be written. */
+export async function save(study: Study): Promise<boolean> {
+  const quickOk = lsSet(studyKey(study.id), study);
+  let durableOk = false;
+  try { await idbSet(studyKey(study.id), study); durableOk = true; } catch { /* private mode */ }
+  const list = (await listStudies()).filter((m) => m.id !== study.id);
+  await writeIndex([metaOf(study), ...list]);
+  return quickOk || durableOk;
+}
+
+export async function deleteStudy(id: string) {
+  lsDel(studyKey(id));
+  lsDel(liveKey(id));
+  try { await idbDelete(studyKey(id)); } catch { /* ignore */ }
+  await writeIndex((await listStudies()).filter((m) => m.id !== id));
+}
+
+/** Remove studies that were created but never touched (no tasks, no sessions, default name). */
+export async function pruneEmpty(keepId: string) {
+  for (const m of await listStudies()) {
+    if (m.id === keepId || m.title !== "Untitled study" || m.sessions > 0 || m.notes > 0) continue;
+    const s = await loadStudy(m.id);
+    if (s && s.tasks.length === 0 && !s.goal) await deleteStudy(m.id);
+  }
+}
+
+/** One-time move from the single-study format into the library. The old copy is left in place,
+    and a flag stops it being imported again if the user later deletes it. */
+const LEGACY_DONE = "fieldnote_legacy_done";
+export async function migrateLegacy(): Promise<Study | null> {
+  try { if (localStorage.getItem(LEGACY_DONE)) return null; } catch { /* ignore */ }
+  let old: Study | null = lsGet<Study>(LEGACY_KEY);
+  try {
+    const durable = await idbGet<Study>(LEGACY_KEY);
+    if (durable && isStudy(durable) && (!old || durable.savedAt > old.savedAt)) old = durable;
+  } catch { /* ignore */ }
+  try { localStorage.setItem(LEGACY_DONE, "1"); } catch { /* ignore */ }
+  if (!old || !isStudy(old)) return null;
+  if ((await listStudies()).some((m) => m.id === old!.id)) return null;
+  const s = migrate(old);
+  await save(s);
+  return s;
+}
+
+/* ---------- recordings: video chunks in IndexedDB, never in backups ---------- */
+const mediaKey = (rec: string, n: number) => `media:${rec}:${String(n).padStart(6, "0")}`;
+
+export async function putChunk(rec: string, n: number, blob: Blob) {
+  await idbSet(mediaKey(rec, n), blob);
+}
+
+async function mediaKeys(rec: string): Promise<IDBValidKey[]> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(STORE, "readonly").objectStore(STORE).getAllKeys(IDBKeyRange.bound(`media:${rec}:`, `media:${rec}:\uffff`));
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+export async function loadRecording(rec: string, mime: string): Promise<Blob | null> {
+  const db = await openDb();
+  const parts: Blob[] = await new Promise((resolve, reject) => {
+    const r = db.transaction(STORE, "readonly").objectStore(STORE).getAll(IDBKeyRange.bound(`media:${rec}:`, `media:${rec}:\uffff`));
+    r.onsuccess = () => resolve(r.result as Blob[]);
+    r.onerror = () => reject(r.error);
+  });
+  return parts.length ? new Blob(parts, { type: mime }) : null;
+}
+
+export async function deleteRecording(rec: string) {
+  try { for (const k of await mediaKeys(rec)) await idbDelete(String(k)); } catch { /* ignore */ }
+}
+
+export async function deleteRecordings(study: Study) {
+  for (const ss of study.sessions) for (const r of ss.recordings ?? []) await deleteRecording(r.id);
+}
+
+/* ---------- a running session survives a refresh ---------- */
+
+export interface SavedLive { sessionId: string | null; taskIdx: number; base: number; since: number | null }
+
+export function loadLive(studyId: string): SavedLive | null {
+  return lsGet<SavedLive>(liveKey(studyId));
+}
+export function saveLive(studyId: string, live: SavedLive) {
+  if (live.sessionId) lsSet(liveKey(studyId), live);
+  else lsDel(liveKey(studyId));
+}
+
+/* ---------- ask the browser not to evict our data ---------- */
+
+export async function requestPersistence(): Promise<boolean> {
+  try {
+    if (!navigator.storage?.persist) return false;
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
