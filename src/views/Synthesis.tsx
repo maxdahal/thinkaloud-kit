@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Group, Observation, Study } from "../types";
 import { OUTCOMES, TAGS } from "../types";
 import { fmt, uid } from "../store";
@@ -6,6 +6,7 @@ import { briefMarkdown, download, frequency, groupCells, outcomeCounts, particip
 import { rankedFindings, SEVERITY, severityLabel, studySus, susGrade, taskStats } from "../logic";
 import type { Toast, Update } from "../App";
 import { I, MARK } from "../icons";
+import { AssistChip, Button, IconButton, Menu, Tabs } from "../ui";
 
 interface Props {
   study: Study;
@@ -29,19 +30,16 @@ async function copy(text: string): Promise<boolean> {
 export function SynthesisView({ study, update, say, onBackup, onPlay }: Props) {
   const [tab, setTab] = useState<"sheet" | "brief">("sheet");
   const [open, setOpen] = useState<string | null>(null); // "groupId:participant"
-  const [menu, setMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const ps = participants(study);
 
   useEffect(() => {
     const close = (e: MouseEvent | KeyboardEvent) => {
       if (e instanceof KeyboardEvent) {
-        if (e.key === "Escape") { setOpen(null); setMenu(false); }
+        if (e.key === "Escape") setOpen(null);
         return;
       }
       const el = e.target as HTMLElement;
       if (!el.closest(".pop") && !el.closest(".cell-btn")) setOpen(null);
-      if (menuRef.current && !menuRef.current.contains(el)) setMenu(false);
     };
     addEventListener("mousedown", close);
     addEventListener("keydown", close);
@@ -68,68 +66,73 @@ export function SynthesisView({ study, update, say, onBackup, onPlay }: Props) {
   const copyBrief = async () => say({ text: (await copy(md)) ? "Brief copied as Markdown" : "Couldn't copy here. Use Export → Brief instead." });
 
   return (
-    <div className="plate-page synthesis">
-      <header className="syn-top">
-        <h1 className="display">{study.title}</h1>
+    <div className="page synthesis">
+      <header className="page-head syn-top">
+        <div>
+          <h2 className="md-headline-medium">{study.title}</h2>
+          <p className="md-body-large muted">Sort each note into a finding, then read the brief.</p>
+        </div>
         <span className="row">
-          <div className="menu-wrap" ref={menuRef}>
-            <button type="button" className="btn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>Export <I n="chevron" size={14} /></button>
-            {menu && (
-              <div className="menu" role="menu">
-                <button role="menuitem" type="button" onClick={() => { download(`${slug(study.title)}-rainbow-sheet.csv`, rainbowCsv(study), "text/csv"); setMenu(false); say({ text: "Rainbow sheet downloaded (.csv)" }); }}>Rainbow sheet (.csv)</button>
-                <button role="menuitem" type="button" onClick={() => { download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html"); setMenu(false); say({ text: "Report downloaded. Open it to read, print or save as PDF." }); }}>Report (.html, printable)</button>
-                <button role="menuitem" type="button" onClick={() => { download(`${slug(study.title)}-brief.md`, md, "text/markdown"); setMenu(false); say({ text: "Brief downloaded (.md)" }); }}>Research brief (.md)</button>
-                <button role="menuitem" type="button" onClick={() => { onBackup(); setMenu(false); }}>Full backup (.json)</button>
-              </div>
-            )}
-          </div>
-          <button type="button" className="btn" onClick={copyBrief}>Copy brief</button>
+          <Button variant="tonal" icon="content_copy" onClick={copyBrief}>Copy brief</Button>
+          <Menu
+            label="Export"
+            trigger={(open) => <Button variant="filled" trailingIcon="arrow_drop_down" aria-haspopup="menu" onClick={open}>Export</Button>}
+            items={[
+              { label: "Rainbow sheet (.csv)", icon: "table_view", run: () => { download(`${slug(study.title)}-rainbow-sheet.csv`, rainbowCsv(study), "text/csv"); say({ text: "Rainbow sheet downloaded (.csv)" }); } },
+              { label: "Report (.html, printable)", icon: "description", run: () => { download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html"); say({ text: "Report downloaded. Open it to read, print or save as PDF." }); } },
+              { label: "Research brief (.md)", icon: "article", run: () => { download(`${slug(study.title)}-brief.md`, md, "text/markdown"); say({ text: "Brief downloaded (.md)" }); } },
+              "divider",
+              { label: "Full backup (.json)", icon: "backup", run: onBackup },
+            ]}
+          />
         </span>
       </header>
       {(() => {
         const ts = taskStats(study);
         const sus = studySus(study);
         return (
-          <div className="stats" role="list" aria-label="Findings at a glance">
-            <div className="stat" role="listitem"><span>Participants</span><b>{participants(study).length}</b><small>{study.sessions.filter((x) => x.done).length} sessions finished</small></div>
-            <div className="stat accent" role="listitem"><span>Task success</span><b>{ts.rate === null ? "–" : ts.rate + "%"}</b><small>{ts.total ? `${ts.pass} of ${ts.total} attempts passed` : "No outcomes yet"}</small></div>
-            <div className="stat" role="listitem"><span>SUS score</span><b>{sus ? sus.avg : "–"}</b><small>{sus ? `Grade ${susGrade(sus.avg)} · ${sus.n} response${sus.n > 1 ? "s" : ""} · 68 is average` : "Asked when a session ends"}</small></div>
-            <div className="stat" role="listitem"><span>Ease (SEQ)</span><b>{ts.seq ?? "–"}{ts.seq !== null && <em> / 7</em>}</b><small>{ts.seqN ? `${ts.seqN} ratings · 5.5 is average` : "Rated after each task"}</small></div>
-          </div>
+          <ul className="stats" aria-label="Findings at a glance">
+            <li className="card outlined stat"><span className="md-label-large muted">Participants</span><b className="md-display-small">{participants(study).length}</b><small className="md-body-medium muted">{study.sessions.filter((x) => x.done).length} sessions finished</small></li>
+            <li className="card stat accent"><span className="md-label-large">Task success</span><b className="md-display-small">{ts.rate === null ? "–" : ts.rate + "%"}</b><small className="md-body-medium">{ts.total ? `${ts.pass} of ${ts.total} attempts passed` : "No outcomes yet"}</small></li>
+            <li className="card outlined stat"><span className="md-label-large muted">SUS score</span><b className="md-display-small">{sus ? sus.avg : "–"}</b><small className="md-body-medium muted">{sus ? `Grade ${susGrade(sus.avg)} · ${sus.n} response${sus.n > 1 ? "s" : ""} · 68 is average` : "Asked when a session ends"}</small></li>
+            <li className="card outlined stat"><span className="md-label-large muted">Ease (SEQ)</span><b className="md-display-small">{ts.seq ?? "–"}{ts.seq !== null && <em className="md-title-medium"> / 7</em>}</b><small className="md-body-medium muted">{ts.seqN ? `${ts.seqN} ratings · 5.5 is average` : "Rated after each task"}</small></li>
+          </ul>
         );
       })()}
 
       <section className="syn-head">
-        <div className="tabs" role="tablist" aria-label="Findings views">
-          <button type="button" role="tab" aria-selected={tab === "sheet"} onClick={() => setTab("sheet")}>Rainbow sheet</button>
-          <button type="button" role="tab" aria-selected={tab === "brief"} onClick={() => setTab("brief")}>Research brief</button>
-        </div>
+        <Tabs label="Findings views" value={tab} onValue={setTab} tabs={[{ id: "sheet", label: "Rainbow sheet", icon: "table_view" }, { id: "brief", label: "Research brief", icon: "article" }]} />
       </section>
 
       {tab === "sheet" ? (
         <>
           <section className="ungrouped">
-            <h2 className="h-md">Ungrouped notes <span className="count">{ungrouped.length}</span></h2>
-            <p className="muted small ug-help">Sort each note into a finding row on the rainbow sheet below.</p>
+            <div className="section-head">
+              <h3 className="md-title-large">Ungrouped notes <span className="pill accent">{ungrouped.length}</span></h3>
+              <span className="md-body-medium muted">Start a new row or add each note to an existing one.</span>
+            </div>
             {ungrouped.length === 0 ? (
-              <p className="muted small">Every note is in a row.</p>
+              <p className="md-body-medium muted">Every note is in a row.</p>
             ) : (
-              <ul>
+              <ul className="list card outlined">
                 {ungrouped.map((o) => {
                   const options = study.groups.filter((g) => g.taskId === o.taskId);
                   const ti = study.tasks.findIndex((t) => t.id === o.taskId);
                   return (
-                    <li key={o.id}>
-                      <span className="mono muted small meta">{o.participantId} · T{ti + 1} · {fmt(o.t)}</span>
-                      <span className={"tagchip t-" + o.tag}><I n={MARK[o.tag]} size={11} />{tagLabel(o.tag)}</span>
-                      <p>{o.note}{o.observer && <span className="muted small"> · {o.observer}</span>}</p>
-                      <span className="ug-actions">
-                        <button type="button" className="link small" onClick={() => newRow(o)}>New row</button>
+                    <li key={o.id} className="list-item ug-item">
+                      <span className={"pill t-" + o.tag}><I n={MARK[o.tag]} size={16} />{tagLabel(o.tag)}</span>
+                      <span className="list-text">
+                        <span className="md-body-large">{o.note}</span>
+                        <span className="md-body-medium muted mono">{o.participantId} · Task {ti + 1} · {fmt(o.t)}{o.observer ? " · " + o.observer : ""}</span>
+                      </span>
+                      <span className="list-trail">
+                        <AssistChip label="New row" icon="add" onClick={() => newRow(o)} />
                         {options.length > 0 && (
-                          <select className="add-to" aria-label="Add to an existing row" value="" onChange={(e) => e.target.value && addTo(o, e.target.value)}>
-                            <option value="">Add to row…</option>
-                            {options.map((g) => <option key={g.id} value={g.id}>{g.title.slice(0, 48)}</option>)}
-                          </select>
+                          <Menu
+                            label="Add to an existing row"
+                            trigger={(open) => <AssistChip label="Add to row" icon="playlist_add" aria-haspopup="menu" onClick={open} />}
+                            items={options.map((g) => ({ label: g.title.slice(0, 60), run: () => addTo(o, g.id) }))}
+                          />
                         )}
                       </span>
                     </li>
@@ -142,8 +145,8 @@ export function SynthesisView({ study, update, say, onBackup, onPlay }: Props) {
             <p className="muted">Run a session first. Each participant becomes a column here.</p>
           ) : (
             <>
-            <p className="key-row" aria-label="Cell key">{TAGS.map((t) => <span key={t.id}><i className={"sw t-" + t.id}><I n={MARK[t.id]} size={11} /></i>{t.label}</span>)}<span className="muted">Each cell shows when it happened. Click it to read the note.</span></p>
-            <div className="sheet-plate">
+            <p className="key-row md-body-medium" aria-label="Cell key">{TAGS.map((t) => <span key={t.id} className={"pill t-" + t.id}><I n={MARK[t.id]} size={16} />{t.label}</span>)}<span className="muted">Each cell shows when it happened. Select it to read the note.</span></p>
+            <div className="card outlined sheet-plate">
             <div className="sheet-scroll">
               <table className="sheet">
                 <thead>
@@ -157,9 +160,9 @@ export function SynthesisView({ study, update, say, onBackup, onPlay }: Props) {
                   {study.tasks.map((t, ti) => {
                     const gs = study.groups.filter((g) => g.taskId === t.id).sort((a, b) => frequency(study, b) - frequency(study, a));
                     return [
-                      <tr key={t.id + "-h"} className="task-h"><td colSpan={ps.length + 2}><span className="pin">Task {ti + 1} · {t.title}</span></td></tr>,
+                      <tr key={t.id + "-h"} className="task-h"><td colSpan={ps.length + 2}><span className="md-title-small">Task {ti + 1} · {t.title}</span></td></tr>,
                       gs.length === 0 ? (
-                        <tr key={t.id + "-e"}><td colSpan={ps.length + 2} className="muted small empty-row">No rows yet. Use "New row" on a note below.</td></tr>
+                        <tr key={t.id + "-e"}><td colSpan={ps.length + 2} className="md-body-medium muted empty-row">No rows yet. Use "New row" on a note below.</td></tr>
                       ) : (
                         gs.map((g) => {
                           const cells = groupCells(study, g);
@@ -169,11 +172,17 @@ export function SynthesisView({ study, update, say, onBackup, onPlay }: Props) {
                               <td className="f-col">
                                 <div className="f-cell">
                                   <textarea className="f-title" rows={1} aria-label="Finding" value={g.title} onChange={(e) => renameGroup(g.id, e.target.value.replace(/\n/g, " "))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }} />
-                                  <select className={"sev sev-" + (g.severity ?? 0)} aria-label={`Severity of: ${g.title}`} title="How bad is it?" value={g.severity ?? 0} onChange={(e) => setSeverity(g.id, Number(e.target.value))}>
-                                    <option value={0}>Severity…</option>
-                                    {SEVERITY.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.help}</option>)}
-                                  </select>
-                                  <button type="button" className="icon-btn del" aria-label={`Remove row: ${g.title}`} onClick={() => deleteGroup(g)}><I n="close" size={14} /></button>
+                                  <Menu
+                                    label={`Severity of: ${g.title}`}
+                                    trigger={(open) => (
+                                      <AssistChip className={"sev sev-" + (g.severity ?? 0)} label={g.severity ? severityLabel(g.severity) : "Severity"} icon="priority_high" title="How bad is it?" aria-haspopup="menu" onClick={open} />
+                                    )}
+                                    items={[
+                                      { label: "No severity", selected: !g.severity, run: () => setSeverity(g.id, 0) },
+                                      ...SEVERITY.map((x) => ({ label: `${x.label} · ${x.help}`, selected: g.severity === x.id, run: () => setSeverity(g.id, x.id) })),
+                                    ]}
+                                  />
+                                  <IconButton className="del" icon="close" label={`Remove row: ${g.title}`} onClick={() => deleteGroup(g)} />
                                 </div>
                               </td>
                               {ps.map((p) => {
@@ -184,20 +193,20 @@ export function SynthesisView({ study, update, say, onBackup, onPlay }: Props) {
                                     {obs.length > 0 && (
                                       <div className="cell">
                                         <button type="button" className={"cell-btn mono t-" + obs[0].tag} aria-expanded={open === key} aria-label={`${p}: ${tagLabel(obs[0].tag)}, ${obs.length} note${obs.length > 1 ? "s" : ""}, first at ${fmt(obs[0].t)}`} onClick={() => setOpen(open === key ? null : key)}>
-                                          <I n={MARK[obs[0].tag]} size={11} />{fmt(obs[0].t)}{obs.length > 1 && <sup>+{obs.length - 1}</sup>}
+                                          <I n={MARK[obs[0].tag]} size={16} />{fmt(obs[0].t)}{obs.length > 1 && <sup>+{obs.length - 1}</sup>}
                                         </button>
                                         {open === key && (
-                                          <div className="pop" role="dialog" aria-label={`Notes from ${p}`}>
+                                          <div className="pop card elevated" role="dialog" aria-label={`Notes from ${p}`}>
                                             {obs.map((o) => (
                                               <div key={o.id} className="pop-item">
                                                 <div className="pop-top">
-                                                  <span className="mono muted small">{p} · {fmt(o.t)}{o.observer ? " · " + o.observer : ""}</span>
-                                                  <span className={"tagchip t-" + o.tag}><I n={MARK[o.tag]} size={11} />{tagLabel(o.tag)}</span>
+                                                  <span className="md-label-large mono muted">{p} · {fmt(o.t)}{o.observer ? " · " + o.observer : ""}</span>
+                                                  <span className={"pill t-" + o.tag}><I n={MARK[o.tag]} size={16} />{tagLabel(o.tag)}</span>
                                                 </div>
-                                                <p>{o.note}</p>
+                                                <p className="md-body-large">{o.note}</p>
                                                 <span className="row pop-actions">
-                                                  {hasVideo(o.participantId, o.t) && <button type="button" className="link small" onClick={() => { setOpen(null); onPlay(o.participantId, o.t); }}><I n="play" size={12} /> Play this moment</button>}
-                                                  <button type="button" className="link small" onClick={() => unGroup(o)}>Move back to Ungrouped</button>
+                                                  {hasVideo(o.participantId, o.t) && <Button variant="text" icon="play_circle" onClick={() => { setOpen(null); onPlay(o.participantId, o.t); }}>Play this moment</Button>}
+                                                  <Button variant="text" icon="undo" onClick={() => unGroup(o)}>Move back to Ungrouped</Button>
                                                 </span>
                                               </div>
                                             ))}
@@ -237,13 +246,13 @@ function Brief({ study }: { study: Study }) {
   const sus = studySus(study);
   const quotes = study.observations.filter((o) => o.tag === "quote");
   return (
-    <div className="brief">
+    <div className="brief card outlined">
       {study.goal && <p className="goal">{study.goal}</p>}
       <p className="muted">{ps.length} participants · {study.tasks.length} tasks · {study.observations.length} observations</p>
 
       {sus && <p className="sus-line">System Usability Scale: <b>{sus.avg}</b> (grade {susGrade(sus.avg)}) from {sus.n} participant{sus.n > 1 ? "s" : ""}. 68 is average.</p>}
 
-      <h2 className="h-md">Task outcomes</h2>
+      <h3 className="md-title-large">Task outcomes</h3>
       <ul className="outcomes">
         {study.tasks.map((t, i) => {
           const c = outcomeCounts(study, t.id);
@@ -258,14 +267,14 @@ function Brief({ study }: { study: Study }) {
           );
         })}
       </ul>
-      <p className="legend small muted">{OUTCOMES.map((o) => <span key={o.id}><i className={"sw t-" + o.id}><I n={MARK[o.id]} size={11} /></i>{o.label}</span>)}</p>
+      <p className="legend md-body-medium">{OUTCOMES.map((o) => <span key={o.id} className={"pill t-" + o.id}><I n={MARK[o.id]} size={16} />{o.label}</span>)}</p>
 
-      <h2 className="h-md">Top findings</h2>
+      <h3 className="md-title-large">Top findings</h3>
       {ranked.length === 0 ? <p className="muted">Group notes into rows on the Rainbow sheet to see findings here.</p> : (
         <ol className="findings">
           {ranked.map((r) => (
             <li key={r.g.id}>
-              <span className="fi-title">{r.g.severity ? <span className={"sev-pill sev-" + r.g.severity}>{severityLabel(r.g.severity)}</span> : null}{r.g.title}</span>
+              <span className="fi-title">{r.g.severity ? <span className={"pill sev-" + r.g.severity}>{severityLabel(r.g.severity)}</span> : null}{r.g.title}</span>
               <span className="muted small">{r.t?.title}</span>
               <span className="fq wide"><span className="fq-bar" style={{ width: (r.f / n) * 120 + "px" }} /><b className="mono">{r.f} of {ps.length}</b></span>
             </li>
@@ -275,7 +284,7 @@ function Brief({ study }: { study: Study }) {
 
       {quotes.length > 0 && (
         <>
-          <h2 className="h-md">Quotes</h2>
+          <h3 className="md-title-large">Quotes</h3>
           <ul className="quotes">
             {quotes.map((q) => <li key={q.id}><blockquote>{q.note}</blockquote><span className="mono muted small">{q.participantId} · {study.tasks.find((t) => t.id === q.taskId)?.title}</span></li>)}
           </ul>

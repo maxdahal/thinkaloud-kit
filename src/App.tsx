@@ -1,21 +1,25 @@
 import { Component, useCallback, useEffect, useRef, useState } from "react";
-import type { Study, StudyMeta } from "./types";
+import type { Session, Study, StudyMeta } from "./types";
 import {
-  deleteRecordings, deleteStudy, isStudy, listStudies, pruneEmpty, loadLive, loadQuick, loadStudy, migrate, migrateLegacy,
+  deleteRecording, deleteRecordings, deleteStudy, isStudy, listStudies, pruneEmpty, loadLive, loadQuick, loadStudy, migrate, migrateLegacy,
   requestPersistence, save, saveLive, setCurrentId, uid,
 } from "./store";
 import { blankStudy } from "./demo";
 import { download, mergeStudy, reportHtml, slug } from "./exporters";
-import { canRun } from "./logic";
+import { flow, STUDY_TEMPLATES } from "./logic";
+import { StudyView } from "./views/Study";
 import { HomeView } from "./views/Home";
-import { ScriptView } from "./views/Script";
 import { LiveView } from "./views/Live";
 import { SynthesisView } from "./views/Synthesis";
+import { PlanFlow } from "./views/Plan";
+import { SortFlow } from "./views/Sort";
 import { Player, SusForm } from "./views/Extras";
 import { pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
 import { I } from "./icons";
+import { Button, Dialog, IconButton, Menu, Ripple, type MenuItem } from "./ui";
+import { StartDialog } from "./views/Dialogs";
 
-export type View = "home" | "script" | "live" | "synthesis";
+export type View = "home" | "study" | "plan" | "live" | "sort" | "synthesis";
 export type Toast = { text: string; action?: { label: string; run: () => void } } | null;
 export interface LiveState {
   sessionId: string | null;
@@ -25,28 +29,8 @@ export interface LiveState {
 }
 export type Update = (fn: (s: Study) => Study) => void;
 
-const VIEWS: { id: View; label: string; icon: string }[] = [
-  { id: "home", label: "Overview", icon: "home" },
-  { id: "script", label: "Test plan", icon: "doc" },
-  { id: "live", label: "Run session", icon: "rec" },
-  { id: "synthesis", label: "Findings", icon: "grid" },
-];
-
-export function Modal({ title, children, onClose, wide }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} className={"modal" + (wide ? " wide" : "")} onClose={onClose} onCancel={onClose} aria-labelledby="modal-title">
-      <div className="modal-head">
-        <h2 id="modal-title">{title}</h2>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><I n="close" size={18} /></button>
-      </div>
-      {children}
-    </dialog>
-  );
+export function Modal({ title, children, onClose, wide, icon, actions }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean; icon?: string; actions?: React.ReactNode }) {
+  return <Dialog open onClose={onClose} headline={title} icon={icon} wide={wide} actions={actions}>{children}</Dialog>;
 }
 
 /* If anything throws while rendering, show a way out instead of a blank page. Data is already saved. */
@@ -60,26 +44,19 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
         <h1 className="display">Something went wrong on this page.</h1>
         <p className="lede">Your notes are saved on this device. Reload to carry on.</p>
         <p className="muted small">{this.state.err.message}</p>
-        <button type="button" className="btn primary" onClick={() => location.reload()}>Reload</button>
+        <Button onClick={() => location.reload()}>Reload</Button>
       </div>
     );
   }
 }
 
-const PALETTE = ["#0071e3", "#ff9500", "#8944ab", "#ff2d55", "#30b0c7", "#34c759"];
+const PALETTE = ["#0071e3", "#ff9500", "#8944ab", "#ff2d55", "#30b0c7", "#34c759"]; // Apple system accents
 export const studyColor = (id: string) => PALETTE[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
-const initials = (t: string) => t.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "S";
-const ago = (ms: number) => {
-  const d = (Date.now() - ms) / 1000;
-  if (d < 60) return "just now";
-  if (d < 3600) return `${Math.floor(d / 60)} min ago`;
-  if (new Date(ms).toDateString() === new Date().toDateString()) return "today";
-  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-};
-
+const VIEWS: View[] = ["home", "study", "plan", "live", "sort", "synthesis"];
 const hashView = (): View => {
   const h = location.hash.slice(1);
-  return h === "home" || h === "script" || h === "live" || h === "synthesis" ? h : "home";
+  if (h === "script") return "study";
+  return (VIEWS as string[]).includes(h) ? (h as View) : "home";
 };
 
 const IDLE: LiveState = { sessionId: null, taskIdx: 0, base: 0, since: null };
@@ -101,7 +78,9 @@ function Shell() {
   const [live, setLive] = useState<LiveState>(() => loadLive(study.id) ?? IDLE);
   const [toast, setToast] = useState<Toast>(null);
   const [saved, setSaved] = useState<"saved" | "failed" | "idle">("idle");
-  const [modal, setModal] = useState<"new" | "studies" | "keys" | "data" | null>(null);
+  const [modal, setModal] = useState<"studies" | "keys" | "data" | null>(null);
+  const [startFor, setStartFor] = useState<string | null>(null); // participant code in the Start session dialog
+  const [confirmDel, setConfirmDel] = useState<StudyMeta | null>(null);
   const [susFor, setSusFor] = useState<string | null>(null); // session id whose questionnaire is open
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [theme, setTheme] = useState<string>(() => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
@@ -184,7 +163,7 @@ function Shell() {
   }, []);
 
   useEffect(() => {
-    document.title = view === "home" ? `Thinkaloud Kit · ${study.title}` : `${VIEWS.find((v) => v.id === view)?.label} · ${study.title} · Thinkaloud Kit`;
+    document.title = view === "home" ? "Thinkaloud Kit" : view === "live" ? `Session · ${study.title} · Thinkaloud Kit` : view === "synthesis" ? `Rainbow sheet · ${study.title} · Thinkaloud Kit` : `${study.title} · Thinkaloud Kit`;
   }, [view, study.title]);
 
   const go = (v: View) => {
@@ -192,7 +171,6 @@ function Shell() {
     if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
     window.scrollTo(0, 0);
   };
-
   const elapsed = (l: LiveState = live) => l.base + (l.since ? (Date.now() - l.since) / 1000 : 0);
 
   const backup = () => {
@@ -213,14 +191,32 @@ function Shell() {
     refreshLibrary();
   };
   const openById = async (id: string) => {
+    if (id === study.id) { go("study"); return; }
     const s = await loadStudy(id);
-    if (s) openStudy(s);
+    if (s) { await openStudy(s); go("study"); }
     else say({ text: "Couldn't open that study." });
   };
-  const newStudy = async () => {
-    await openStudy(blankStudy());
-    go("script");
-    say({ text: "New study started. Add your tasks." });
+  const newStudy = async (templateId?: string, title?: string, goal?: string) => {
+    const t = STUDY_TEMPLATES.find((x) => x.id === templateId);
+    const s = blankStudy();
+    if (t && t.tasks.length) { s.title = t.title; s.goal = t.goal; s.tasks = t.tasks.map((x) => ({ ...x, id: uid() })); }
+    if (title?.trim()) s.title = title.trim();
+    if (goal?.trim()) s.goal = goal.trim();
+    await openStudy(s);
+    go("plan");
+    if (t && t.tasks.length) say({ text: `Started from "${t.title}". Replace the words in brackets.` });
+  };
+  /* closing the plan dialog: a brand-new study you never typed into is thrown away, not left as "Untitled study" */
+  const closePlan = async () => {
+    const untouched = (!study.title.trim() || study.title === "Untitled study") && !study.goal.trim() && study.sessions.length === 0
+      && study.tasks.every((t) => !t.title.trim() && !t.prompt.trim());
+    if (!untouched) return go("study");
+    const gone = study.id;
+    const other = library.find((m) => m.id !== gone);
+    await openStudy((other && (await loadStudy(other.id))) || blankStudy());
+    await deleteStudy(gone);
+    await refreshLibrary();
+    go("home");
   };
   const duplicate = async (id: string) => {
     const s = await loadStudy(id);
@@ -231,6 +227,15 @@ function Shell() {
     say({ text: `Copied the plan of "${s.title}" without its sessions` });
   };
   const remove = async (meta: StudyMeta) => {
+    setConfirmDel(null);
+    // deleting the open study: move to another one first (or a fresh blank)
+    if (meta.id === study.id) {
+      if (activeSession) { say({ text: "Finish the running session before deleting this study." }); return; }
+      const other = library.find((m) => m.id !== meta.id);
+      const next = (other && (await loadStudy(other.id))) || blankStudy();
+      await openStudy(next);
+      go("home");
+    }
     const s = await loadStudy(meta.id);
     await deleteStudy(meta.id);
     await refreshLibrary();
@@ -240,26 +245,29 @@ function Shell() {
     if (s) setTimeout(() => { if (!undone) void deleteRecordings(s); }, 9000);
   };
 
-  const startSession = (label: string) => {
+  /* the clock waits for you: it only runs when "Start the timer now" is ticked or you press Start timer */
+  const startSession = (label: string, clock = false) => {
     const existing = study.sessions.find((s) => s.label === label);
+    const since = clock ? Date.now() : null;
     if (existing) {
       update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === existing.id ? { ...x, done: false } : x)) }));
-      setLive({ sessionId: existing.id, taskIdx: 0, base: existing.durationSec, since: Date.now() });
+      setLive({ sessionId: existing.id, taskIdx: 0, base: existing.durationSec, since });
     } else {
       update((s) => ({ ...s, sessions: [...s.sessions, { id: label, label, dateISO: new Date().toISOString(), durationSec: 0, outcomes: {}, done: false }] }));
-      setLive({ sessionId: label, taskIdx: 0, base: 0, since: Date.now() });
+      setLive({ sessionId: label, taskIdx: 0, base: 0, since });
     }
+    setStartFor(null);
     go("live");
   };
 
-  const finishSession = () => {
+  const finishSession = (sus?: number[]) => {
     if (!live.sessionId) return;
     stopRecording();
-    setSusFor(live.sessionId);
     const dur = Math.round(elapsed());
     const id = live.sessionId;
-    update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === id ? { ...x, done: true, durationSec: dur } : x)) }));
+    update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === id ? { ...x, done: true, durationSec: dur, sus: sus ?? x.sus } : x)) }));
     setLive(IDLE);
+    go("study");
     say({ text: `${id} saved on this device`, action: { label: "Download backup", run: backup } });
   };
 
@@ -285,6 +293,17 @@ function Shell() {
     if (live.since && recState() === "paused") resumeRecording();
   }, [live.since, live.sessionId]);
 
+  const deleteSession = (x: Session) => {
+    const notes = study.observations.filter((o) => o.participantId === x.id);
+    update((s) => ({ ...s, sessions: s.sessions.filter((y) => y.id !== x.id), observations: s.observations.filter((o) => o.participantId !== x.id) }));
+    let undone = false;
+    say({
+      text: `Deleted ${x.label} and ${notes.length} note${notes.length === 1 ? "" : "s"}`,
+      action: { label: "Undo", run: () => { undone = true; update((s) => ({ ...s, sessions: [...s.sessions, x].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })), observations: [...s.observations, ...notes] })); } },
+    });
+    if (x.recordings?.length) setTimeout(() => { if (!undone) x.recordings!.forEach((r) => void deleteRecording(r.id)); }, 9000);
+  };
+
   const saveSus = (sid: string, answers: number[] | undefined) =>
     update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === sid ? { ...x, sus: answers } : x)) }));
 
@@ -302,7 +321,7 @@ function Shell() {
       if (fileMode.current === "restore") {
         if (!isStudy(data)) throw new Error("That file isn't a Thinkaloud Kit study.");
         await openStudy({ ...data, savedAt: Date.now() });
-        go("home");
+        go("study");
         say({ text: `Restored "${data.title}"` });
       } else {
         const { study: merged, added } = mergeStudy(study, data, "");
@@ -321,122 +340,130 @@ function Shell() {
 
   const activeSession = study.sessions.find((s) => s.id === live.sessionId) ?? null;
 
-  const navMeta = (v: View) => {
-    if (v === "script") return study.tasks.length ? `${study.tasks.length} task${study.tasks.length === 1 ? "" : "s"}` : "";
-    if (v === "live") return study.tasks.length ? `${nextLabel()} next` : "";
-    if (v === "synthesis") {
-      const n = study.observations.filter((o) => !o.groupId || !study.groups.some((g) => g.id === o.groupId)).length;
-      return n ? `${n} to sort` : "";
-    }
-    return "";
-  };
+  const themeButton = (
+    <IconButton icon={theme === "dark" ? "light_mode" : "dark_mode"} label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")} />
+  );
+  const sessionView = view === "live" && !!activeSession;
+  const page: View = view === "live" && !activeSession ? "study" : view;
+  const inFlow = sessionView || page === "sort";
+  const upTo: View | null = page === "synthesis" ? "study" : page === "study" || page === "plan" ? "home" : null;
+  const currentMeta: StudyMeta = library.find((m) => m.id === study.id) ?? ({ id: study.id, title: study.title } as StudyMeta);
+  const menuItems: MenuItem[] = [
+    ...(page !== "home" && (study.tasks.length > 0 || study.sessions.length > 0) ? [{ label: "Download report", icon: "description", run: () => { download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html"); say({ text: "Report downloaded. Open it to read, print or save as PDF." }); } }] : []),
+    { label: "Backup & merge", icon: "backup", run: () => setModal("data") },
+    { label: "All studies", icon: "stacks", run: () => setModal("studies") },
+    { label: "Keyboard shortcuts", icon: "keyboard", run: () => setModal("keys") },
+    ...(page === "study" || page === "plan" || page === "synthesis" ? ["divider" as const, { label: "Delete study", icon: "delete", danger: true, run: () => setConfirmDel(currentMeta) }] : []),
+  ];
+  const askStart = (label: string) => setStartFor(label);
+  // the empty study made on a first visit stays out of the sidebar until you put something in it
+  const currentBlank = (!study.title.trim() || study.title === "Untitled study") && study.tasks.length === 0 && study.sessions.length === 0 && !study.goal.trim();
 
   return (
     <div className="app">
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       <aside className="bar" aria-label="Thinkaloud Kit">
         <div className="brand">
           <span className="brand__mark" aria-hidden="true">tk</span>
-          <span className="word" aria-label="Thinkaloud Kit">thinkaloud<i>.</i>kit<i>.</i></span>
+          <span className="word">thinkaloud<i>.</i>kit<i>.</i></span>
         </div>
-        <button type="button" className="study-switch" onClick={() => setModal("studies")} aria-label={`Current study: ${study.title}. Switch study`}>
-          <span className="av" style={{ background: studyColor(study.id) }} aria-hidden="true">{initials(study.title)}</span>
-          <span className="sw-text">
-            <span className="study-name">{study.title}</span>
-            <span className="sw-meta">{study.sessions.length} session{study.sessions.length === 1 ? "" : "s"} · edited {ago(study.savedAt)}</span>
-          </span>
-          <I n="chevron" size={16} />
-        </button>
-        <nav aria-label="Views" className="views">
-          {VIEWS.map((v) => (
-            <a key={v.id} href={"#" + v.id} aria-current={view === v.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); go(v.id); }}>
-              <I n={v.icon} size={20} />
-              <span className="v-label">{v.label}</span>
-              {v.id === "live" && activeSession ? (
-                <span className={"now-dot" + (live.since ? "" : " held")} aria-label={live.since ? "session running" : "session paused"} />
-              ) : (
-                <span className="v-meta">{navMeta(v.id)}</span>
-              )}
-            </a>
-          ))}
+        <nav className="side-top" aria-label="Main">
+          <button type="button" className={"nav-item" + (page === "home" ? " active" : "")} aria-current={page === "home" ? "page" : undefined} onClick={() => go("home")}><I n="home" size={18} /><span>Home</span></button>
         </nav>
         <h2 className="side-h" id="studies-h">Studies</h2>
         <nav className="studies" aria-labelledby="studies-h">
-          {[study, ...library.filter((m) => m.id !== study.id)].slice(0, 6).map((m) => (
-            <button key={m.id} type="button" className={"study-link" + (m.id === study.id ? " on" : "")} aria-current={m.id === study.id ? "true" : undefined} onClick={() => m.id !== study.id && openById(m.id)}>
-              <i style={{ background: studyColor(m.id) }} aria-hidden="true" /><span>{m.title}</span>
-            </button>
-          ))}
-          {library.length > 6 && <button type="button" className="study-link more" onClick={() => setModal("studies")}>All {library.length} studies</button>}
-          <button type="button" className="study-link add" onClick={() => setModal("new")}><I n="plus" size={14} /><span>New study</span></button>
+          {[...(currentBlank ? [] : [currentMeta]), ...library.filter((m) => m.id !== study.id)].slice(0, 8).map((m) => {
+            const on = m.id === study.id && page !== "home";
+            return (
+              <button key={m.id} type="button" className={"nav-item" + (on ? " active" : "")} aria-current={on ? "page" : undefined} onClick={() => openById(m.id)}>
+                <span className="study-dot" style={{ background: studyColor(m.id) }} aria-hidden="true" />
+                <span className="nav-label">{m.id === study.id ? study.title : m.title}</span>
+                {m.id === study.id && activeSession && <span className={"now-dot" + (live.since ? "" : " held")} aria-label={live.since ? "session running" : "session paused"} />}
+              </button>
+            );
+          })}
+          {library.length > 8 && <button type="button" className="nav-item" onClick={() => setModal("studies")}><I n="stacks" size={18} /><span>All {library.length} studies</span></button>}
+          <button type="button" className="nav-item nav-add" onClick={() => void newStudy()}><I n="add" size={18} /><span>New study</span></button>
         </nav>
         <div className="side-foot">
-          <button type="button" className="drawer-item" onClick={() => setModal("data")}><I n="download" size={18} /><span>Backup &amp; merge</span></button>
-          <button type="button" className="drawer-item" onClick={() => setModal("keys")}><I n="keyboard" size={18} /><span>Shortcuts</span><kbd className="v-meta">?</kbd></button>
+          <button type="button" className="nav-item" onClick={() => setModal("data")}><I n="backup" size={18} /><span>Backup &amp; merge</span></button>
+          <button type="button" className="nav-item" onClick={() => setModal("keys")}><I n="keyboard" size={18} /><span>Shortcuts</span><kbd className="nav-meta">?</kbd></button>
           <p className="saved">{saved === "failed" ? "Not saved. Download a backup." : "Saved on this device. Nothing is uploaded."}</p>
         </div>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       </aside>
 
-      <main className="main">
-        <header className="topbar">
-          <div className="topbar__crumb">
-            <span>{study.title}</span>
-            <span className="topbar__sep" aria-hidden="true">/</span>
-            <b>{VIEWS.find((v) => v.id === view)?.label ?? "Overview"}</b>
-          </div>
-          <div className="topbar__right">
-            {(study.tasks.length > 0 || study.sessions.length > 0) && (
-              <button
-                type="button"
-                className="btn topbar__btn"
-                onClick={() => download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html")}
-              >
-                <I n="download" size={15} />Export
-              </button>
-            )}
-            {activeSession ? (
-              <button type="button" className="btn primary topbar__btn" onClick={() => go("live")}>
-                <I n="rec" size={15} />Back to session
-              </button>
-            ) : canRun(study) ? (
-              <button type="button" className="btn primary topbar__btn" onClick={() => startSession(nextLabel())}>
-                <I n="rec" size={15} />Start {nextLabel()}
-              </button>
-            ) : view !== "script" ? (
-              <button type="button" className="btn primary topbar__btn" onClick={() => go("script")}>
-                Open test plan
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="icon-btn topbar__theme"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              <I n={theme === "dark" ? "sun" : "moon"} size={18} />
-            </button>
-          </div>
-        </header>
-        {view === "home" && <HomeView study={study} go={go} onStart={startSession} nextLabel={nextLabel()} onBackup={backup} onNew={() => setModal("new")} live={!!activeSession} />}
-        {view === "script" && <ScriptView study={study} update={update} onBackup={backup} onMerge={() => pick("merge")} go={go} />}
-        {view === "live" && (
-          <LiveView study={study} update={update} live={live} setLive={setLive} elapsed={elapsed} session={activeSession} onStart={startSession} onFinish={finishSession} nextLabel={nextLabel()} say={say} go={go} onRecord={record} onPlay={(sid, t) => setPlay({ sid, t })} onSus={setSusFor} />
+      <main className={"main" + (inFlow ? " in-flow" : "")}>
+        {!inFlow && (
+          <header className="topbar">
+            {upTo && <IconButton icon="arrow_back" label={upTo === "home" ? "Back to Home" : `Back to ${study.title}`} onClick={() => go(upTo)} />}
+            <div className="topbar__crumb">
+              {page === "home" ? <b>Home</b> : (
+                <>
+                  <button type="button" className="link" onClick={() => go("home")}>Home</button>
+                  <span className="topbar__sep" aria-hidden="true">/</span>
+                  {page === "synthesis" ? (
+                    <><button type="button" className="link" onClick={() => go("study")}>{study.title}</button><span className="topbar__sep" aria-hidden="true">/</span><b>Rainbow sheet</b></>
+                  ) : <b>{study.title}</b>}
+                </>
+              )}
+            </div>
+            <div className="topbar__right">
+                            {activeSession && page !== "home" && <Button variant="filled" onClick={() => go("live")}><span className="rec-dot" aria-hidden="true" />Back to session</Button>}
+              <Menu label="More options" items={menuItems} />
+              {themeButton}
+            </div>
+          </header>
         )}
-        {view === "synthesis" && <SynthesisView study={study} update={update} say={say} onBackup={backup} onPlay={(sid, t) => setPlay({ sid, t })} />}
+
+        {page === "home" && (
+          <HomeView
+            study={study} library={library} live={!!activeSession} nextLabel={nextLabel()}
+            onOpen={openById} onNew={(tpl) => void newStudy(tpl)} onDelete={setConfirmDel} onDuplicate={duplicate}
+            onContinue={() => {
+              if (activeSession) return go("live");
+              const fl = flow(study);
+              if (fl.plan === "current") return go("plan");
+              if (fl.findings === "locked") return askStart(nextLabel());
+              go(study.observations.some((o) => !o.groupId || !study.groups.some((g) => g.id === o.groupId)) ? "sort" : "synthesis");
+            }}
+          />
+        )}
+        {(page === "study" || page === "plan") && (
+          <StudyView
+            study={study} go={go} nextLabel={nextLabel()} live={!!activeSession}
+            onStart={askStart} onBackup={backup} onSus={setSusFor} onPlay={(sid, t) => setPlay({ sid, t })}
+            onDeleteSession={deleteSession}
+          />
+        )}
+        {page === "plan" && <PlanFlow study={study} update={update} onClose={closePlan} onReady={() => { go("study"); say({ text: "Plan saved. Start your first session when you're ready." }); }} />}
+        {sessionView && (
+          <LiveView study={study} update={update} live={live} setLive={setLive} elapsed={elapsed} session={activeSession!} onFinish={finishSession} say={say} onRecord={record} onPlay={(sid, t) => setPlay({ sid, t })} onLeave={() => go("study")} onHome={() => go("home")} themeButton={themeButton} />
+        )}
+        {page === "sort" && <SortFlow study={study} update={update} onClose={() => go("study")} onSheet={() => go("synthesis")} onPlay={(sid, t) => setPlay({ sid, t })} />}
+        {page === "synthesis" && <SynthesisView study={study} update={update} say={say} onBackup={backup} onPlay={(sid, t) => setPlay({ sid, t })} />}
       </main>
 
-      {modal === "new" && (
-        <Modal title="Start a new study" onClose={() => setModal(null)}>
-          <p>"{study.title}" stays in your library. You can switch back any time from All studies.</p>
-          <div className="modal-actions">
-            <button type="button" className="btn primary" onClick={() => newStudy()}>Start a blank study</button>
-          </div>
-        </Modal>
+
+      {startFor && (
+        <StartDialog
+          code={startFor} study={study} existing={study.sessions.some((x) => x.label === startFor)}
+          onClose={() => setStartFor(null)} onStart={startSession}
+        />
+      )}
+
+      {confirmDel && (
+        <Dialog open tone="danger" icon="delete" headline={`Delete "${confirmDel.title}"?`} onClose={() => setConfirmDel(null)}
+          actions={<><Button variant="text" onClick={() => setConfirmDel(null)}>Cancel</Button><Button variant="danger" icon="delete" onClick={() => remove(confirmDel)}>Delete study</Button></>}>
+          <p>This removes its plan, sessions, notes, findings and recordings from this browser. You'll have a few seconds to undo.</p>
+          {confirmDel.id === study.id && activeSession && <p className="danger-text">A session is running in this study. Finish it first.</p>}
+        </Dialog>
       )}
 
       {modal === "studies" && (
-        <Modal title="All studies" wide onClose={() => setModal(null)}>
+        <Modal title="All studies" icon="stacks" wide onClose={() => setModal(null)} actions={<>
+          <Button variant="text" onClick={() => pick("restore")}>Restore from backup</Button>
+          <Button variant="filled" icon="add" onClick={() => newStudy()}>New study</Button>
+        </>}>
           <p>Every study lives on this device. Open one to work on it.</p>
           <ul className="lib">
             {library.map((m) => (
@@ -445,21 +472,17 @@ function Shell() {
                   <span className="lib-title">{m.title}</span>
                   <span className="muted small">{m.sessions} session{m.sessions === 1 ? "" : "s"} · {m.notes} note{m.notes === 1 ? "" : "s"} · edited {new Date(m.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                 </span>
-                {m.id === study.id ? <span className="count">Open</span> : <button type="button" className="btn tonal" onClick={() => openById(m.id)}>Open</button>}
-                <button type="button" className="icon-btn" aria-label={`Copy the plan of ${m.title}`} title="Copy plan" onClick={() => duplicate(m.id)}><I n="copy" size={18} /></button>
-                <button type="button" className="icon-btn" aria-label={`Delete ${m.title}`} title={m.id === study.id ? "Open another study before deleting this one" : "Delete"} disabled={m.id === study.id} onClick={() => remove(m)}><I n="trash" size={18} /></button>
+                {m.id === study.id ? <span className="count">Open now</span> : <Button variant="tonal" onClick={() => openById(m.id)}>Open</Button>}
+                <IconButton icon="content_copy" label={`Copy the plan of ${m.title}`} title="Copy plan" onClick={() => duplicate(m.id)} />
+                <IconButton icon="delete" label={`Delete ${m.title}`} onClick={() => { setModal(null); setConfirmDel(m); }} />
               </li>
             ))}
           </ul>
-          <div className="modal-actions">
-            <button type="button" className="btn" onClick={() => pick("restore")}>Restore from backup</button>
-            <button type="button" className="btn primary" onClick={() => newStudy()}><I n="plus" size={18} />New study</button>
-          </div>
         </Modal>
       )}
 
       {susFor && study.sessions.find((x) => x.id === susFor) && (
-        <Modal title={`Wrap-up questionnaire · ${susFor}`} wide onClose={() => setSusFor(null)}>
+        <Modal title={`Wrap-up questionnaire · ${susFor}`} icon="checklist" wide onClose={() => setSusFor(null)}>
           <SusForm
             session={study.sessions.find((x) => x.id === susFor)!}
             onSave={(a) => { saveSus(susFor, a); setSusFor(null); say({ text: `Saved ${susFor}'s answers` }); }}
@@ -469,25 +492,25 @@ function Shell() {
       )}
 
       {play && study.sessions.find((x) => x.id === play.sid) && (
-        <Modal title={`Recording · ${play.sid}`} wide onClose={() => setPlay(null)}>
+        <Modal title={`Recording · ${play.sid}`} icon="videocam" wide onClose={() => setPlay(null)}>
           <Player session={study.sessions.find((x) => x.id === play.sid)!} t={play.t} onClose={() => setPlay(null)} />
         </Modal>
       )}
 
       {modal === "data" && (
-        <Modal title="Backup & merge" onClose={() => setModal(null)}>
+        <Modal title="Backup & merge" icon="backup" onClose={() => setModal(null)}>
           <p>Everything is stored in this browser. A backup is a .json file you can keep, move to another computer or send to a teammate. Recordings stay on this device.</p>
           <div className="data-list">
-            <button type="button" className="data-item" onClick={() => { setModal(null); backup(); }}><I n="download" size={20} /><span><b>Download backup</b><small>Save this study as a file</small></span></button>
-            <button type="button" className="data-item" onClick={() => { setModal(null); pick("merge"); }}><I n="merge" size={20} /><span><b>Merge a teammate's notes</b><small>Add their notes to this study, ungrouped</small></span></button>
-            <button type="button" className="data-item" onClick={() => { setModal(null); pick("restore"); }}><I n="upload" size={20} /><span><b>Restore from backup</b><small>Open a backup file as a study</small></span></button>
-            <button type="button" className="data-item" onClick={() => setModal("studies")}><I n="stack" size={20} /><span><b>All studies</b><small>Open, copy or delete studies</small></span></button>
+            <button type="button" className="data-item" onClick={() => { setModal(null); backup(); }}><Ripple /><I n="download" size={24} /><span><b>Download backup</b><small>Save this study as a file</small></span></button>
+            <button type="button" className="data-item" onClick={() => { setModal(null); pick("merge"); }}><Ripple /><I n="merge" size={24} /><span><b>Merge a teammate's notes</b><small>Add their notes to this study, ungrouped</small></span></button>
+            <button type="button" className="data-item" onClick={() => { setModal(null); pick("restore"); }}><Ripple /><I n="upload" size={24} /><span><b>Restore from backup</b><small>Open a backup file as a study</small></span></button>
+            <button type="button" className="data-item" onClick={() => setModal("studies")}><Ripple /><I n="stack" size={24} /><span><b>All studies</b><small>Open, copy or delete studies</small></span></button>
           </div>
         </Modal>
       )}
 
       {modal === "keys" && (
-        <Modal title="Keyboard shortcuts" onClose={() => setModal(null)}>
+        <Modal title="Keyboard shortcuts" icon="keyboard" onClose={() => setModal(null)} actions={<Button variant="text" onClick={() => setModal(null)}>Done</Button>}>
           <dl className="keys">
             <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pick a tag: Pass, Struggle, Fail, Quote, Friction</dd>
             <dt><kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>5</kbd></dt><dd>Pick a tag while you're typing</dd>
@@ -501,9 +524,10 @@ function Shell() {
 
       <div className="toast-wrap" aria-live="polite">
         {toast && (
-          <div className="toast">
-            <span>{toast.text}</span>
-            {toast.action && <button type="button" className="link" onClick={() => { toast.action?.run(); setToast(null); }}>{toast.action.label}</button>}
+          <div className="snackbar" role="status">
+            <span className="snackbar__text">{toast.text}</span>
+            {toast.action && <button type="button" className="link snackbar__action" onClick={() => { toast.action?.run(); setToast(null); }}>{toast.action.label}</button>}
+            <IconButton className="snackbar__close" icon="close" label="Dismiss" onClick={() => setToast(null)} />
           </div>
         )}
       </div>

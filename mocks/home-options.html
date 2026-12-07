@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Thinkaloud Kit · Home options</title>
+<link rel="stylesheet" href="../src/design/theme.css" />
+<link rel="stylesheet" href="../src/design/base.css" />
+<style>
+/* ---------- "Paper" surfaces: no pure white anywhere in light mode ---------- */
+:root:not([data-theme="dark"]) {
+  --md-surface: #f4f4f6;                 /* canvas */
+  --md-surface-container-lowest: #fafafb;/* raised cards */
+  --md-surface-container-low: #ececef;   /* sidebar rail, wells */
+  --md-surface-container: #e6e6ea;
+  --md-surface-container-high: #dfdfe4;
+  --md-outline-variant: #d9d9de;
+  --card: #fafafb;
+}
+[data-theme="dark"] { --card: #262629; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--md-surface-container); color: var(--md-on-surface); }
+h1, h2, h3, p { margin: 0; }
+.muted { color: var(--md-on-surface-variant); }
+
+/* ---------- picker chrome ---------- */
+.picker { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 24px;
+  background: color-mix(in srgb, var(--md-surface-container) 85%, transparent); backdrop-filter: blur(20px); border-bottom: 1px solid var(--md-outline-variant); }
+.picker b { font-weight: 600; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 9px; background: var(--md-surface-container-high); }
+.seg button { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; padding: 6px 14px; border-radius: 7px; color: var(--md-on-surface); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / .12); font-weight: 600; }
+.about { padding: 20px 24px 0; max-width: 1280px; margin: 0 auto; }
+.about h1 { font-size: 22px; font-weight: 600; letter-spacing: -.015em; }
+.about p { margin-top: 4px; font-size: 15px; }
+
+/* ---------- app frame ---------- */
+.frame { max-width: 1280px; margin: 20px auto 48px; height: 860px; display: grid; grid-template-columns: 232px 1fr; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--md-outline-variant); box-shadow: 0 20px 60px rgb(0 0 0 / .12); background: var(--md-surface); }
+.rail { background: var(--md-surface-container-low); border-right: 1px solid var(--md-outline-variant); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; font-weight: 600; font-size: 15px; }
+.brand i { font-style: normal; color: var(--md-primary); }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--md-primary); color: #fff; font-size: 12px; font-weight: 600; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; font-size: 14px; color: var(--md-on-surface); }
+.nav.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
+.nav .dot { width: 9px; height: 9px; border-radius: 3px; margin: 0 3px; }
+.rail h4 { margin: 14px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--md-on-surface-variant); }
+.rail .foot { margin-top: auto; border-top: 1px solid var(--md-outline-variant); padding-top: 10px; }
+.main { overflow-y: auto; position: relative; }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* shared pieces */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--md-outline-variant); background: var(--card); font: inherit; font-size: 14px; font-weight: 600; color: var(--md-primary); cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--md-primary); border-color: var(--md-primary); color: #fff; }
+.btn.big { height: 44px; padding: 0 20px; font-size: 15px; border-radius: 10px; }
+.btn.text { border-color: transparent; background: none; padding: 0 8px; }
+.card { background: var(--card); border: 1px solid var(--md-outline-variant); border-radius: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.chip { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 600; flex: none; }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--md-primary); }
+.steps3 { display: inline-flex; gap: 4px; } .steps3 span { width: 20px; height: 4px; border-radius: 2px; background: var(--md-surface-container-high); } .steps3 .d { background: var(--md-primary); } .steps3 .n { background: color-mix(in srgb, var(--md-primary) 45%, transparent); }
+.only-ret { } body.first .only-ret { display: none !important; } body:not(.first) .only-first { display: none !important; }
+.opt:not(.show) { display: none !important; }
+
+/* ================= A · Start screen (Keynote / Pages template chooser) ================= */
+.A { padding: 56px 56px 64px; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+.A h1 { font-size: 34px; font-weight: 600; letter-spacing: -.025em; margin-top: 6px; }
+.A .lede { margin-top: 10px; font-size: 17px; line-height: 1.55; max-width: 60ch; }
+.A .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.A .tile { display: flex; flex-direction: column; gap: 4px; cursor: pointer; } .A .thumb { margin-bottom: 8px; }
+.A .thumb { aspect-ratio: 4 / 3; border-radius: 12px; background: var(--card); border: 1px solid var(--md-outline-variant); padding: 16px; display: flex; flex-direction: column; gap: 8px; transition: transform .15s, box-shadow .15s; }
+.A .tile:hover .thumb { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(0 0 0 / .1); }
+.A .thumb.blank { border: 1.5px dashed var(--md-outline); background: transparent; align-items: center; justify-content: center; color: var(--md-primary); font-weight: 600; gap: 10px; }
+.A .thumb.blank .plus { width: 48px; height: 48px; border-radius: 50%; background: var(--md-primary); color: #fff; display: grid; place-items: center; }
+.A .tline { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--md-on-surface-variant); }
+.A .tline b { width: 18px; height: 18px; border-radius: 50%; background: var(--md-primary-container); color: var(--md-on-primary-container); font-size: 10px; display: grid; place-items: center; }
+.A .tline span { flex: 1; height: 7px; border-radius: 4px; background: var(--md-surface-container-high); }
+.A .tname { font-size: 14px; font-weight: 600; } .A .tsub { font-size: 13px; }
+.A h2 { font-size: 17px; font-weight: 600; margin-bottom: 14px; }
+.A .recent { display: flex; flex-direction: column; }
+.A .row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 16px; align-items: center; padding: 12px 14px; border-radius: 10px; }
+.A .row:hover { background: var(--md-surface-container-low); }
+.A .row + .row { border-top: 1px solid var(--md-outline-variant); }
+.A .why { display: flex; gap: 28px; padding-top: 24px; border-top: 1px solid var(--md-outline-variant); font-size: 14px; }
+.A .why div { flex: 1; display: flex; gap: 10px; } .A .why b { display: block; font-weight: 600; margin-bottom: 2px; color: var(--md-on-surface); }
+
+/* ================= B · Up next (Things 3 Today / Linear inbox) ================= */
+.B { padding: 48px 56px 64px; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+.B .date { font-size: 14px; } .B h1 { font-size: 30px; font-weight: 600; letter-spacing: -.022em; margin-top: 4px; }
+.B .next { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 28px 30px; border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--md-primary) 10%, var(--card)), var(--card) 60%); border: 1px solid color-mix(in srgb, var(--md-primary) 25%, var(--md-outline-variant)); }
+.B .next h2 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; margin: 6px 0 6px; }
+.B .stage { display: flex; gap: 6px; margin-top: 18px; }
+.B .stage span { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 20px; background: var(--md-surface-container-low); color: var(--md-on-surface-variant); }
+.B .stage .d { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.B .stage .n { background: var(--md-primary); color: #fff; }
+.B .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.B .stat { padding: 16px 18px; } .B .stat b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -.02em; } .B .stat span { font-size: 13px; }
+.B .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+.B h3 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+.B .list { padding: 6px; } .B .li { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; } .B .li + .li { border-top: 1px solid var(--md-outline-variant); }
+.B .li .t { flex: 1; } .B .li .t b { display: block; font-weight: 600; font-size: 14px; } .B .li .t span { font-size: 13px; }
+.B .tip { padding: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+.B .first-hero { padding: 40px; border-radius: 16px; background: var(--card); border: 1px solid var(--md-outline-variant); display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; }
+.B .first-hero h2 { font-size: 28px; font-weight: 600; letter-spacing: -.022em; }
+.B .first-hero p { margin: 10px 0 20px; font-size: 16px; line-height: 1.55; }
+.B .flow3 { display: flex; flex-direction: column; gap: 10px; }
+.B .flow3 div { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--md-surface-container-low); font-size: 14px; }
+.B .flow3 b { width: 26px; height: 26px; border-radius: 50%; background: var(--md-primary); color: #fff; display: grid; place-items: center; font-size: 13px; flex: none; }
+
+/* ================= C · Getting started (Notion home + Stripe setup checklist) ================= */
+.C { padding: 56px 56px 64px; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px; }
+.C .top { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: start; }
+.C h1 { font-size: 36px; line-height: 1.15; font-weight: 600; letter-spacing: -.028em; margin-top: 8px; }
+.C .lede { margin-top: 14px; font-size: 17px; line-height: 1.6; }
+.C .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.C .badges span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: var(--md-surface-container-low); }
+.C .check { padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .07); }
+.C .check h2 { font-size: 16px; font-weight: 600; }
+.C .bar { height: 6px; border-radius: 3px; background: var(--md-surface-container-high); overflow: hidden; } .C .bar i { display: block; height: 100%; background: var(--md-primary); }
+.C .item { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: 10px; }
+.C .item.cur { background: var(--md-primary-container); }
+.C .box { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--md-outline); flex: none; display: grid; place-items: center; margin-top: 1px; }
+.C .item.done .box { background: var(--md-primary); border-color: var(--md-primary); color: #fff; }
+.C .item.done .it b { text-decoration: line-through; color: var(--md-on-surface-variant); }
+.C .item.cur .box { border-color: var(--md-primary); }
+.C .it b { display: block; font-size: 14px; font-weight: 600; } .C .it span { font-size: 13px; }
+.C h3.sec { font-size: 13px; font-weight: 600; color: var(--md-on-surface-variant); margin-bottom: 12px; }
+.C .jump { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.C .jc { overflow: hidden; } .C .jc .cov { height: 64px; } .C .jc .b { padding: 12px 14px 14px; } .C .jc .chip { margin-top: -30px; border: 3px solid var(--card); width: 40px; height: 40px; }
+.C .jc b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; } .C .jc span { font-size: 13px; }
+.C .vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding-top: 28px; border-top: 1px solid var(--md-outline-variant); }
+.C .vals b { display: block; font-size: 15px; font-weight: 600; margin: 10px 0 4px; } .C .vals p { font-size: 14px; line-height: 1.55; }
+.C .vi { width: 34px; height: 34px; border-radius: 9px; background: var(--md-primary-container); color: var(--md-on-primary-container); display: grid; place-items: center; }
+
+/* ================= D · Front page (Apple product page / Linear landing) ================= */
+.D { display: flex; flex-direction: column; }
+.D .hero { text-align: center; padding: 72px 48px 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.D .hero h1 { font-size: 52px; line-height: 1.05; font-weight: 600; letter-spacing: -.035em; max-width: 14ch; }
+.D .hero h1 em { font-style: normal; color: var(--md-primary); }
+.D .hero p { font-size: 19px; line-height: 1.5; max-width: 52ch; }
+.D .cta { display: flex; gap: 12px; margin-top: 8px; }
+.D .shot { margin: 44px auto 0; width: min(860px, 92%); border-radius: 14px 14px 0 0; border: 1px solid var(--md-outline-variant); border-bottom: 0; background: var(--card); box-shadow: 0 -10px 50px rgb(0 0 0 / .08); padding: 18px 22px 0; }
+.D .shot-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; padding-bottom: 14px; border-bottom: 1px solid var(--md-outline-variant); }
+.D .shot-bar .clock { margin-left: auto; font-family: ui-monospace, monospace; padding: 4px 10px; border-radius: 8px; background: var(--md-surface-container-low); }
+.D .shot-body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px 0; }
+.D .say { padding: 16px; border-radius: 12px; background: var(--md-primary-container); color: var(--md-on-primary-container); font-size: 15px; font-weight: 600; line-height: 1.45; }
+.D .say small { display: block; font-size: 12px; margin-bottom: 6px; opacity: .8; }
+.D .notes { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.D .notes div { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--md-surface-container-low); }
+.D .notes code { font-size: 12px; color: var(--md-on-surface-variant); }
+.D .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; }
+.D .band { background: var(--md-surface-container-low); border-top: 1px solid var(--md-outline-variant); padding: 56px 48px 64px; }
+.D .feat { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.D .feat b { display: block; font-size: 16px; font-weight: 600; margin: 12px 0 6px; } .D .feat p { font-size: 14px; line-height: 1.6; }
+.D .cmp { max-width: 760px; margin: 56px auto 0; }
+.D .cmp h2 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; text-align: center; margin-bottom: 20px; }
+.D table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--md-outline-variant); }
+.D th, .D td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--md-outline-variant); }
+.D th { font-weight: 600; font-size: 13px; color: var(--md-on-surface-variant); }
+.D td.us { color: var(--md-primary); font-weight: 600; }
+.D .back { max-width: 760px; margin: 40px auto 0; display: flex; gap: 12px; align-items: center; justify-content: center; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="picker">
+  <b>Home options</b>
+  <div class="seg" id="opts">
+    <button data-o="A" aria-pressed="true">A · Start screen</button>
+    <button data-o="B">B · Up next</button>
+    <button data-o="C">C · Getting started</button>
+    <button data-o="D">D · Front page</button>
+  </div>
+  <div class="seg" id="who"><button data-w="first">First visit</button><button data-w="ret" aria-pressed="true">Returning</button></div>
+  <div class="seg" id="theme"><button data-t="light" aria-pressed="true">Light</button><button data-t="dark">Dark</button></div>
+</div>
+<div class="about"><h1 id="o-title"></h1><p class="muted" id="o-desc"></p></div>
+
+<div class="frame">
+  <aside class="rail">
+    <div class="brand"><span class="mark">tk</span><span>thinkaloud<i>.</i>kit<i>.</i></span></div>
+    <div class="nav on"><svg class="ico"><use href="#i-home"/></svg>Home</div>
+    <h4 class="only-ret">Studies</h4>
+    <div class="nav only-ret"><span class="dot" style="background:#ff2d55"></span>Campus Transit Study</div>
+    <div class="nav only-ret"><span class="dot" style="background:#ff9500"></span>Library checkout</div>
+    <div class="nav" style="color:var(--md-primary)"><svg class="ico"><use href="#i-add"/></svg>New study</div>
+    <div class="foot"><div class="nav"><svg class="ico"><use href="#i-backup"/></svg>Backup &amp; merge</div><div class="nav"><svg class="ico"><use href="#i-key"/></svg>Shortcuts</div></div>
+  </aside>
+  <div class="main">
+
+  <!-- ===== A ===== -->
+  <section class="opt A" data-o="A">
+    <header>
+      <span class="eyebrow">Good evening</span>
+      <h1>What are you testing next?</h1>
+      <p class="lede muted only-first">Thinkaloud Kit helps you run in-person usability tests: plan the tasks, take notes while someone tries them, and turn the notes into findings. Pick a starting point.</p>
+    </header>
+    <div class="tiles">
+      <div class="tile"><div class="thumb blank"><span class="plus"><svg class="ico"><use href="#i-add"/></svg></span>Blank test</div><span class="tname">Start from scratch</span><span class="tsub muted">Write your own tasks</span></div>
+      <div class="tile"><div class="thumb"><div class="tline"><b>1</b><span></span></div><div class="tline"><b>2</b><span style="max-width:70%"></span></div><div class="tline"><b>3</b><span style="max-width:85%"></span></div></div><span class="tname">Shopping flow</span><span class="tsub muted">Find, compare, buy · 3 tasks</span></div>
+      <div class="tile"><div class="thumb"><div class="tline"><b>1</b><span style="max-width:80%"></span></div><div class="tline"><b>2</b><span></span></div><div class="tline"><b>3</b><span style="max-width:60%"></span></div></div><span class="tname">Sign-up and first use</span><span class="tsub muted">First impression to settings · 3 tasks</span></div>
+      <div class="tile"><div class="thumb"><div class="tline"><b>1</b><span style="max-width:65%"></span></div><div class="tline"><b>2</b><span style="max-width:90%"></span></div></div><span class="tname">Find information</span><span class="tsub muted">Search and navigation · 2 tasks</span></div>
+    </div>
+    <div class="only-ret">
+      <h2>Recent</h2>
+      <div class="card recent" style="padding:6px">
+        <div class="row"><span class="chip" style="background:#ff2d55">C</span><div><b style="font-weight:600">Campus Transit Study</b><div class="muted" style="font-size:13px">3 notes to sort · 5 sessions</div></div><span class="steps3"><span class="d"></span><span class="d"></span><span class="n"></span></span><span class="muted" style="font-size:13px">Edited today</span></div>
+        <div class="row"><span class="chip" style="background:#ff9500">L</span><div><b style="font-weight:600">Library checkout</b><div class="muted" style="font-size:13px">Planning · 2 tasks</div></div><span class="steps3"><span class="n"></span><span></span><span></span></span><span class="muted" style="font-size:13px">Dec 5</span></div>
+      </div>
+    </div>
+    <div class="why muted">
+      <div><svg class="ico"><use href="#i-lock"/></svg><span><b>Private</b>Saved in this browser. Nothing is uploaded.</span></div>
+      <div><svg class="ico"><use href="#i-free"/></svg><span><b>Free</b>No subscription. In-person tests need a script, a timer and notes.</span></div>
+      <div><svg class="ico"><use href="#i-off"/></svg><span><b>Works offline</b>No account, no sign-in, no Wi-Fi needed.</span></div>
+    </div>
+  </section>
+
+  <!-- ===== B ===== -->
+  <section class="opt B" data-o="B">
+    <header><span class="date muted">Sunday, December 6</span><h1>Good evening</h1></header>
+    <div class="first-hero only-first">
+      <div>
+        <span class="eyebrow">Free · Private · Works offline</span>
+        <h2 style="margin-top:8px">Your first usability test, start to finish</h2>
+        <p class="muted">Thinkaloud Kit is a note-taker for in-person think-aloud tests. Research platforms charge by the month for remote testing. When you're in the room, this is all you need.</p>
+        <button class="btn primary big">Plan your first test <svg class="ico"><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="flow3"><div><b>1</b>Plan the tasks you'll read aloud</div><div><b>2</b>Take notes while they think out loud</div><div><b>3</b>Sort notes into findings</div></div>
+    </div>
+    <div class="next only-ret">
+      <div>
+        <span class="eyebrow">Up next · Campus Transit Study</span>
+        <h2>Sort 3 new notes into findings</h2>
+        <p class="muted">From session P5 on Friday. Two look like the accessibility filter problem you've seen four times.</p>
+        <div class="stage"><span class="d"><svg class="ico" style="width:14px;height:14px"><use href="#i-check"/></svg>Plan</span><span class="d"><svg class="ico" style="width:14px;height:14px"><use href="#i-check"/></svg>5 sessions</span><span class="n">3 · Find patterns</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:stretch"><button class="btn primary big">Start sorting <svg class="ico"><use href="#i-arrow"/></svg></button><button class="btn">Run session P6</button></div>
+    </div>
+    <div class="stats only-ret">
+      <div class="card stat"><b>5</b><span class="muted">sessions run</span></div>
+      <div class="card stat"><b>21</b><span class="muted">notes taken</span></div>
+      <div class="card stat"><b>5</b><span class="muted">findings</span></div>
+      <div class="card stat"><b>55%</b><span class="muted">task success</span></div>
+    </div>
+    <div class="cols only-ret">
+      <div><h3>Your studies</h3><div class="card list">
+        <div class="li"><span class="chip" style="background:#ff2d55">C</span><div class="t"><b>Campus Transit Study</b><span class="muted">Finding patterns · 5 sessions</span></div><span class="steps3"><span class="d"></span><span class="d"></span><span class="n"></span></span></div>
+        <div class="li"><span class="chip" style="background:#ff9500">L</span><div class="t"><b>Library checkout</b><span class="muted">Planning · 2 tasks</span></div><span class="steps3"><span class="n"></span><span></span><span></span></span></div>
+        <div class="li" style="color:var(--md-primary);font-weight:600"><svg class="ico"><use href="#i-add"/></svg>New study</div>
+      </div></div>
+      <div><h3>Moderating tip</h3><div class="card tip"><b style="font-weight:600">Let the silence sit</b><span class="muted">When someone stops talking, count to five before you ask anything. Most people fill the gap with what they're actually thinking.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ===== C ===== -->
+  <section class="opt C" data-o="C">
+    <div class="top">
+      <div>
+        <span class="eyebrow">Thinkaloud Kit</span>
+        <h1>Usability testing without the subscription</h1>
+        <p class="lede muted">Plan the tasks, sit with someone while they try them, tag what you see, and sort it into findings. Research platforms are priced for remote testing at scale. For in-person tests, you need a script, a timer and good notes.</p>
+        <div class="badges"><span><svg class="ico" style="width:15px;height:15px"><use href="#i-free"/></svg>Free</span><span><svg class="ico" style="width:15px;height:15px"><use href="#i-lock"/></svg>Nothing uploaded</span><span><svg class="ico" style="width:15px;height:15px"><use href="#i-off"/></svg>Works offline</span></div>
+      </div>
+      <div class="card check">
+        <h2>Your first test</h2>
+        <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span class="only-ret">2 of 4 done</span><span class="only-first">0 of 4 done</span><span>About 1 hour total</span></div>
+        <div class="bar"><i class="only-ret" style="width:50%"></i><i class="only-first" style="width:4%"></i></div>
+        <div>
+          <div class="item done only-ret"><span class="box"><svg class="ico" style="width:13px;height:13px"><use href="#i-check"/></svg></span><div class="it"><b>Name your study</b><span class="muted">Library checkout</span></div></div>
+          <div class="item done only-ret"><span class="box"><svg class="ico" style="width:13px;height:13px"><use href="#i-check"/></svg></span><div class="it"><b>Write the tasks</b><span class="muted">2 tasks ready</span></div></div>
+          <div class="item cur only-first"><span class="box"></span><div class="it"><b>Name your study</b><span class="muted">One sentence on what you want to learn</span></div></div>
+          <div class="item only-first"><span class="box"></span><div class="it"><b>Write the tasks</b><span class="muted">What people will try, in your words</span></div></div>
+          <div class="item cur only-ret"><span class="box"></span><div class="it"><b>Run a session</b><span class="muted">One participant, about 30 minutes</span></div></div>
+          <div class="item only-first"><span class="box"></span><div class="it"><b>Run a session</b><span class="muted">One participant, about 30 minutes</span></div></div>
+          <div class="item"><span class="box"></span><div class="it"><b>Sort notes into findings</b><span class="muted">See what came up more than once</span></div></div>
+        </div>
+        <button class="btn primary big" style="justify-content:center"><span class="only-ret">Start session P1</span><span class="only-first">Plan a usability test</span><svg class="ico"><use href="#i-arrow"/></svg></button>
+      </div>
+    </div>
+    <div class="only-ret">
+      <h3 class="sec">Jump back in</h3>
+      <div class="jump">
+        <div class="card jc"><div class="cov" style="background:linear-gradient(135deg,#ff9500,#ffcc00)"></div><div class="b"><span class="chip" style="background:#ff9500">L</span><b>Library checkout</b><span class="muted">Planning · edited Dec 5</span></div></div>
+        <div class="card jc"><div class="cov" style="background:linear-gradient(135deg,#ff2d55,#af52de)"></div><div class="b"><span class="chip" style="background:#ff2d55">C</span><b>Campus Transit Study</b><span class="muted">3 notes to sort · today</span></div></div>
+        <div class="card jc" style="display:grid;place-items:center;border-style:dashed;background:transparent;color:var(--md-primary);font-weight:600;min-height:150px"><span style="display:flex;gap:8px;align-items:center"><svg class="ico"><use href="#i-add"/></svg>New study</span></div>
+      </div>
+    </div>
+    <div class="vals">
+      <div><span class="vi"><svg class="ico"><use href="#i-note"/></svg></span><b>Notes that go somewhere</b><p class="muted">Every note is tied to a task and a time, so the same problem lands next to itself.</p></div>
+      <div><span class="vi"><svg class="ico"><use href="#i-voice"/></svg></span><b>The same script for everyone</b><p class="muted">Each participant hears the same words for each task, in the same order.</p></div>
+      <div><span class="vi"><svg class="ico"><use href="#i-table"/></svg></span><b>Findings while you sort</b><p class="muted">The rainbow sheet fills in as you go. Copy the brief or download a report.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== D ===== -->
+  <section class="opt D" data-o="D">
+    <div class="hero">
+      <span class="eyebrow">Free · No account · Works offline</span>
+      <h1>Hear what people <em>think</em> while they use it</h1>
+      <p class="muted">A note-taker for in-person usability tests. Read the tasks, tag what you see as it happens, and walk out with findings, not a pile of notes.</p>
+      <div class="cta"><button class="btn primary big">Plan a usability test <svg class="ico"><use href="#i-arrow"/></svg></button><button class="btn big only-ret">Continue Campus Transit Study</button><button class="btn big only-first">Open the sample study</button></div>
+    </div>
+    <div class="shot">
+      <div class="shot-bar">Session P3 · Task 2 of 4 <span class="clock">● 12:48</span></div>
+      <div class="shot-body">
+        <div class="say"><small>Read to the participant</small>You use a wheelchair. Find a route to the library with step-free stops.</div>
+        <div class="notes">
+          <div><code>11:02</code><span class="tag" style="background:#fff1d6;color:#8a5a00">Struggle</span>Opened filters, then closed them</div>
+          <div><code>11:40</code><span class="tag" style="background:#efe3ff;color:#6a2fb3">Quote</span>"Where's the accessible option?"</div>
+          <div><code>12:31</code><span class="tag" style="background:#ffe1df;color:#a30010">Fail</span>Missed the filter behind the sliders icon</div>
+        </div>
+      </div>
+    </div>
+    <div class="band">
+      <div class="feat">
+        <div><span class="vi" style="width:34px;height:34px;border-radius:9px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center"><svg class="ico"><use href="#i-note"/></svg></span><b>Plan in minutes</b><p class="muted">A guided dialog walks you through the tasks, in the exact words you'll read aloud.</p></div>
+        <div><span class="vi" style="width:34px;height:34px;border-radius:9px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center"><svg class="ico"><use href="#i-voice"/></svg></span><b>Notes in one keystroke</b><p class="muted">Type, press 1–5 to tag, press Enter. Every note gets a task and a timestamp.</p></div>
+        <div><span class="vi" style="width:34px;height:34px;border-radius:9px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center"><svg class="ico"><use href="#i-table"/></svg></span><b>Findings, not a pile</b><p class="muted">Sort notes one by one. The rainbow sheet shows who hit which problem.</p></div>
+      </div>
+      <div class="cmp">
+        <h2>Why pay monthly for an in-person test?</h2>
+        <table>
+          <tr><th></th><th>Thinkaloud Kit</th><th>Typical research platform</th></tr>
+          <tr><td>Price</td><td class="us">Free</td><td>Often hundreds of dollars a month</td></tr>
+          <tr><td>Account</td><td class="us">None</td><td>Required, usually per seat</td></tr>
+          <tr><td>Where your data lives</td><td class="us">Your browser</td><td>Their servers</td></tr>
+          <tr><td>Built for</td><td class="us">Moderated, in the room</td><td>Remote, unmoderated, at scale</td></tr>
+        </table>
+      </div>
+      <div class="back muted">Already started? <span style="color:var(--md-primary);font-weight:600">Your studies are in the sidebar.</span></div>
+    </div>
+  </section>
+
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6 9.5V20h4.5v-5h3v5H18V9.5"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6.5 11h11v9h-11zM9 11V8a3 3 0 0 1 6 0v3"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10a4 4 0 0 1-1 8.5M12 19.5v-7M9 15l3-3 3 3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M3.5 7h17v10h-17zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17 10.5h.01M8 14h8"/></symbol>
+  <symbol id="i-free" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0M12 19.5h.01M4 4l16 16"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 7h10M4 11h10M4 15h6M14 19l1-3.5 5-5 2.5 2.5-5 5z"/></symbol>
+  <symbol id="i-voice" viewBox="0 0 24 24"><path d="M9 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M2.5 20a6.5 6.5 0 0 1 13 0M17 6.5a4 4 0 0 1 0 6M19.5 4a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9"/></symbol>
+</svg>
+
+<script>
+const INFO = {
+  A: ["A · Start screen", "Like the start screen in Keynote or Pages: the first thing you see is a choice of where to begin (blank or a template), with recent studies underneath. Fastest for people who already know what they want."],
+  B: ["B · Up next", "Like Things 3's Today view or Linear's inbox: a greeting and one big card with the single next action, then stats and your studies. First-time visitors get a short welcome with the three steps instead."],
+  C: ["C · Getting started", "Like Notion's home with a Stripe-style setup checklist: what it is and why it's free on the left, a checklist on the right that guides you through your first test, then \"Jump back in\" cards."],
+  D: ["D · Front page", "Like an Apple product page or Linear's landing page: a big headline, a preview of the session screen, three features and a plain comparison with subscription platforms. Explains the most; studies stay in the sidebar."],
+};
+const pick = (group, attr, fn) => document.querySelectorAll(`#${group} button`).forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(`#${group} button`).forEach((x) => x.setAttribute("aria-pressed", x === b)); fn(b.dataset[attr]);
+}));
+const show = (o) => { document.querySelectorAll(".opt").forEach((s) => s.classList.toggle("show", s.dataset.o === o)); document.getElementById("o-title").textContent = INFO[o][0]; document.getElementById("o-desc").textContent = INFO[o][1]; document.querySelector(".main").scrollTo(0, 0); };
+pick("opts", "o", show);
+pick("who", "w", (w) => document.body.classList.toggle("first", w === "first"));
+pick("theme", "t", (t) => document.documentElement.dataset.theme = t);
+const q = new URLSearchParams(location.search);
+if (q.get("o")) document.querySelector(`#opts [data-o="${q.get("o")}"]`).click(); else show("A");
+if (q.get("w") === "first") document.querySelector('#who [data-w="first"]').click();
+if (q.get("t") === "dark") document.querySelector('#theme [data-t="dark"]').click();
+</script>
+</body>
+</html>

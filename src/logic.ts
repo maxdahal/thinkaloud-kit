@@ -138,3 +138,36 @@ export function rankedFindings(s: Study, freq: (g: Study["groups"][number]) => n
     .filter((x) => x.f > 0)
     .sort((a, b) => (b.g.severity ?? 0) - (a.g.severity ?? 0) || b.f - a.f);
 }
+
+/* ---------- the three steps, one state each ----------
+   Plan opens Sessions once marked ready (or once a session exists, for older studies).
+   Sessions opens Findings after the first finished session. */
+export type StepState = "done" | "current" | "locked";
+export interface Flow {
+  plan: StepState;
+  sessions: StepState;
+  findings: StepState;
+  step: 1 | 2 | 3;
+  complete: boolean;
+}
+
+export function flow(s: Study): Flow {
+  const planReady = (!!s.planReady && canRun(s)) || s.sessions.length > 0;
+  const finished = s.sessions.some((x) => x.done);
+  const ungrouped = s.observations.filter((o) => !o.groupId || !s.groups.some((g) => g.id === o.groupId)).length;
+  const complete = finished && s.groups.length > 0 && ungrouped === 0;
+  if (!planReady) return { plan: "current", sessions: "locked", findings: "locked", step: 1, complete: false };
+  if (!finished) return { plan: "done", sessions: "current", findings: "locked", step: 2, complete: false };
+  return { plan: "done", sessions: "done", findings: complete ? "done" : "current", step: 3, complete };
+}
+
+/* ---------- study templates for the home page ---------- */
+const T = (kind: string) => {
+  const t = TEMPLATES.find((x) => x.kind === kind)!;
+  return { title: t.title, prompt: t.prompt, success: t.success };
+};
+export const STUDY_TEMPLATES: { id: string; title: string; about: string; goal: string; tasks: Omit<Task, "id">[] }[] = [
+  { id: "shop", title: "Shopping flow", about: "3 tasks · find, compare, buy", goal: "Can people find, choose and buy a product on their own?", tasks: [T("Find information"), T("Compare options"), T("Complete a purchase")] },
+  { id: "onboard", title: "Sign-up and first use", about: "3 tasks · first impression to settings", goal: "Do new people understand the product and get set up without help?", tasks: [T("First impression"), T("Sign up"), T("Change a setting")] },
+  { id: "blank", title: "Blank study", about: "Write your own tasks", goal: "", tasks: [] },
+];

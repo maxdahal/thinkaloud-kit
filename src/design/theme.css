@@ -1,5 +1,5 @@
 /* Shared Apple HIG theme (macOS / iOS / apple.com).
-   Apple System Blue (#0071E3 light / #0A84FF dark), crisp white canvas + #F5F5F7 grouped/rail in light,
+   Apple System Blue (#0071E3 light / #0A84FF dark), soft #F3F3F5 canvas, #FAFAFB raised cards, #EBEBEF rail in light (no pure white),
    #161618 rail / #1C1C1E canvas / #262629 cards in dark. */
 :root {
   color-scheme: light;
@@ -19,24 +19,26 @@
   --md-on-error: #ffffff;
   --md-error-container: rgb(255 59 48 / 0.13);
   --md-on-error-container: #a30010;
-  --md-surface: #ffffff;
+  --md-surface: #fafafb; /* raised: cards, dialogs, fields. Thinkaloud Kit uses no pure white (easier on the eyes) */
+  --canvas: #f3f3f5;     /* the page behind everything */
   --md-surface-dim: #e8e8ed;
-  --md-surface-bright: #ffffff;
-  --md-surface-container-lowest: #ffffff;
-  --md-surface-container-low: #f5f5f7;
-  --md-surface-container: #f0f0f5;
-  --md-surface-container-high: #e8e8ed;
-  --md-surface-container-highest: #dcdce2;
+  --md-surface-bright: #fafafb;
+  --md-surface-container-lowest: #fcfcfd;
+  --md-surface-container-low: #ebebef;
+  --md-surface-container: #e5e5ea;
+  --md-surface-container-high: #dedee3;
+  --md-surface-container-highest: #d4d4da;
   --md-on-surface: #1d1d1f;
-  --md-on-surface-variant: #6e6e73;
+  --md-on-surface-variant: #636368; /* ≥4.9:1 on the #EBEBEF rail */
   --md-outline: #c7c7cc;
-  --md-outline-variant: rgb(0 0 0 / 0.09);
+  --md-outline-variant: rgb(0 0 0 / 0.1);
   --md-inverse-surface: #1d1d1f;
   --md-inverse-on-surface: #f5f5f7;
   --md-inverse-primary: #64b5ff;
 }
 :root[data-theme="dark"], :root.dark {
   color-scheme: dark;
+  --canvas: #1c1c1e;
   --md-primary: #0a84ff;
   --md-on-primary: #ffffff;
   --md-primary-container: rgb(10 132 255 / 0.24);
@@ -88,6 +90,7 @@
     --md-on-error: #ffffff;
     --md-error-container: rgb(255 69 58 / 0.2);
     --md-on-error-container: #ff9a94;
+    --canvas: #1c1c1e;
     --md-surface: #1c1c1e;
     --md-surface-dim: #161618;
     --md-surface-bright: #2c2c2e;

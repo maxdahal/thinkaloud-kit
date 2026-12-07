@@ -1,5 +1,6 @@
 import type { Study, StudyMeta } from "./types";
 import { STUDY_VERSION } from "./types";
+import { flow } from "./logic";
 
 /* Storage, all on this device.
    IndexedDB is the durable copy: one record per study plus a library index.
@@ -56,6 +57,10 @@ export const metaOf = (s: Study): StudyMeta => ({
   savedAt: s.savedAt,
   sessions: s.sessions.length,
   notes: s.observations.length,
+  goal: s.goal,
+  tasks: s.tasks.length,
+  step: flow(s).step,
+  complete: flow(s).complete,
 });
 
 /* ---------- IndexedDB ---------- */

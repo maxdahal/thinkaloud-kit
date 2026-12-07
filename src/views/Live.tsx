@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Observation, Session, Study, Tag } from "../types";
+import type { Observation, Outcome, Session, Study, Tag, Task } from "../types";
 import { OUTCOMES, TAGS } from "../types";
-import { deleteRecording, fmt, uid } from "../store";
+import { fmt, uid } from "../store";
 import { canRecord, mb, onRec, recBytes, recSession, recState, stopRecording } from "../recorder";
-import { SeqRow } from "./Extras";
-import type { LiveState, Toast, Update, View } from "../App";
+import type { LiveState, Toast, Update } from "../App";
 import { I, MARK } from "../icons";
-import { outcomeLabel as ocLabel, suggestOutcome as suggest, susGrade, susScore } from "../logic";
+import { Button, ChipSet, FilterChip, IconButton, TextField, type FieldEl } from "../ui";
+import { Flow } from "./Flow";
+import { SusForm } from "./Extras";
+import { outcomeLabel as ocLabel, suggestOutcome as suggest } from "../logic";
+
+/* A session is a guided flow: one full screen per task, then the questionnaire.
+   Each task screen runs top to bottom in the order you use it: what to read aloud,
+   the note field, this task's notes, then a short wrap-up. Next moves on. */
 
 interface Props {
   study: Study;
@@ -14,31 +20,28 @@ interface Props {
   live: LiveState;
   setLive: React.Dispatch<React.SetStateAction<LiveState>>;
   elapsed: (l?: LiveState) => number;
-  session: Session | null;
-  onStart: (label: string) => void;
-  onFinish: () => void;
-  nextLabel: string;
+  session: Session;
+  onFinish: (sus?: number[]) => void;
   say: (t: Toast) => void;
-  go: (v: View) => void;
   onRecord: () => void;
   onPlay: (sessionId: string, t: number) => void;
-  onSus: (sessionId: string) => void;
+  onLeave: () => void; // back to the study page
+  onHome: () => void;
+  themeButton: React.ReactNode;
 }
 
 const KEYS: Record<string, Tag> = { Digit1: "pass", Digit2: "struggle", Digit3: "fail", Digit4: "quote", Digit5: "friction" };
+const tagLabel = (id: string) => TAGS.find((t) => t.id === id)?.label ?? id;
 
-export function LiveView({ study, update, live, setLive, elapsed, session, onStart, onFinish, nextLabel, say, go, onRecord, onPlay, onSus }: Props) {
+export function LiveView({ study, update, live, setLive, elapsed, session, onFinish, say, onRecord, onPlay, onLeave, onHome, themeButton }: Props) {
   const rec = useSyncExternalStore(onRec, () => recState() + ":" + recBytes() + ":" + (recSession() ?? ""));
   const [, tick] = useState(0);
   const [tag, setTag] = useState<Tag>("struggle");
   const [text, setText] = useState("");
-  const [label, setLabel] = useState(nextLabel);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const stamp = useRef<number | null>(null); // the moment you started typing this note
-  const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => setLabel(nextLabel), [nextLabel]);
+  const input = useRef<FieldEl | null>(null);
 
   useEffect(() => {
     if (!live.since) return;
@@ -48,7 +51,6 @@ export function LiveView({ study, update, live, setLive, elapsed, session, onSta
 
   // number keys pick a tag when you're not typing in another field
   useEffect(() => {
-    if (!session) return;
     const on = (e: KeyboardEvent) => {
       const k = KEYS[e.code];
       if (!k) return;
@@ -62,106 +64,34 @@ export function LiveView({ study, update, live, setLive, elapsed, session, onSta
     };
     addEventListener("keydown", on);
     return () => removeEventListener("keydown", on);
-  }, [session]);
+  }, []);
 
-  const deleteSession = (x: Session) => {
-    const notes = study.observations.filter((o) => o.participantId === x.id);
-    update((s) => ({ ...s, sessions: s.sessions.filter((y) => y.id !== x.id), observations: s.observations.filter((o) => o.participantId !== x.id) }));
-    let undone = false;
-    say({
-      text: `Deleted ${x.label} and ${notes.length} note${notes.length === 1 ? "" : "s"}`,
-      action: { label: "Undo", run: () => { undone = true; update((s) => ({ ...s, sessions: [...s.sessions, x].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })), observations: [...s.observations, ...notes] })); } },
-    });
-    if (x.recordings?.length) setTimeout(() => { if (!undone) x.recordings!.forEach((r) => void deleteRecording(r.id)); }, 9000);
-  };
-  const recSize = (x: Session) => (x.recordings ?? []).reduce((a, r) => a + (r.bytes ?? 0), 0);
-
-  if (!session) {
-    const done = study.sessions;
-    return (
-      <div className="plate-page live-idle">
-        <section className="idle-main">
-          <h1 className="display">Ready when they are.</h1>
-          <p className="lede">The clock starts on Start. Every note is stamped with the session time, so you can find the moment later.</p>
-          <form className="start-row" onSubmit={(e) => { e.preventDefault(); onStart(label.trim() || nextLabel); }}>
-            <label htmlFor="plabel" className="field-label">Participant code</label>
-            <div className="row">
-              <input id="plabel" className="input mono code-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={12} />
-              <button type="submit" className="btn primary" disabled={study.tasks.length === 0}>Start session</button>
-            </div>
-          </form>
-          {study.tasks.length === 0 && (
-            <p className="warn">Add at least one task before you start. <button type="button" className="link" onClick={() => go("script")}>Open test plan</button></p>
-          )}
-          {study.tasks.length > 0 && (
-            <div className="idle-tasks">
-              <h2 className="h-sm">You'll run {study.tasks.length} task{study.tasks.length === 1 ? "" : "s"}</h2>
-              <ol>
-                {study.tasks.map((t, i) => (
-                  <li key={t.id}>
-                    <span className="tn">{i + 1}</span>
-                    <span className="it-main"><b>{t.title}</b>{t.prompt && <span className="muted small">{t.prompt}</span>}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-          <ul className="idle-tips">
-            <li><kbd>1</kbd>–<kbd>5</kbd> pick a tag</li>
-            <li><kbd>Enter</kbd> saves the note</li>
-            <li>Refreshing the page keeps the session running</li>
-            {canRecord() && <li>You can record the screen and mic once the session starts</li>}
-          </ul>
-        </section>
-        <section className="idle-side" aria-label="Earlier sessions">
-          <h2 className="h-sm">Earlier sessions</h2>
-          {done.length === 0 ? (
-            <p className="empty">No sessions yet. They'll show up here.</p>
-          ) : (
-            <ul className="past">
-              {done.map((s) => (
-                <li key={s.id}>
-                  <span className="mono pcode">{s.label}</span>
-                  <span className="muted">{study.observations.filter((o) => o.participantId === s.id).length} {study.observations.filter((o) => o.participantId === s.id).length === 1 ? "note" : "notes"}</span>
-                  <span className="mono muted">{fmt(s.durationSec)}</span>
-                  {susScore(s.sus) !== null ? (
-                    <button type="button" className="sus-chip" title="Edit questionnaire answers" onClick={() => onSus(s.id)}>SUS {susScore(s.sus)} · {susGrade(susScore(s.sus)!)}</button>
-                  ) : (
-                    <button type="button" className="link small" onClick={() => onSus(s.id)}>Add SUS</button>
-                  )}
-                  {s.recordings?.length ? (
-                    <button type="button" className="icon-btn" aria-label={`Play ${s.label}'s recording`} title={`Play recording${recSize(s) ? " · " + mb(recSize(s)) : ""}`} onClick={() => onPlay(s.id, s.recordings![0].start)}><I n="play" size={16} /></button>
-                  ) : <span />}
-                  <button type="button" className="link" onClick={() => onStart(s.label)}>Continue</button>
-                  <button type="button" className="icon-btn del" aria-label={`Delete session ${s.label} and its notes`} title="Delete session" onClick={() => deleteSession(s)}><I n="trash" size={16} /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-    );
-  }
-
-  const task = study.tasks[Math.min(live.taskIdx, study.tasks.length - 1)];
+  const idx = Math.min(live.taskIdx, study.tasks.length - 1);
+  const task = study.tasks[idx];
   const now = elapsed();
-  const notes = study.observations.filter((o) => o.participantId === session.id).sort((a, b) => b.t - a.t);
-  const outcome = task ? session.outcomes[task.id] : undefined;
-  const hint = task ? suggest(study.observations.filter((o) => o.participantId === session.id && o.taskId === task.id)) : null;
+  const rolling = !!live.since;
+  const mine = study.observations.filter((o) => o.participantId === session.id);
+  const notesFor = (t: Task) => mine.filter((o) => o.taskId === t.id).sort((a, b) => b.t - a.t);
+  const hintFor = (t: Task) => suggest(notesFor(t));
 
-  const setOutcome = (o: (typeof OUTCOMES)[number]["id"]) => {
-    if (!task) return;
+  const setOutcome = (t: Task, o: Outcome) =>
     update((s) => ({
       ...s,
       sessions: s.sessions.map((x) => {
         if (x.id !== session.id) return x;
         const outcomes = { ...x.outcomes };
-        if (outcomes[task.id] === o) delete outcomes[task.id]; // pressing the chosen outcome again clears it
-        else outcomes[task.id] = o;
+        if (outcomes[t.id] === o) delete outcomes[t.id]; // pressing the chosen outcome again clears it
+        else outcomes[t.id] = o;
         return { ...x, outcomes };
       }),
     }));
-  };
+  const setSeq = (t: Task, v: number | undefined) =>
+    update((s) => ({ ...s, sessions: s.sessions.map((x) => {
+      if (x.id !== session.id) return x;
+      const seq = { ...(x.seq ?? {}) };
+      if (v) seq[t.id] = v; else delete seq[t.id];
+      return { ...x, seq };
+    }) }));
 
   const add = () => {
     const note = text.trim();
@@ -171,200 +101,183 @@ export function LiveView({ study, update, live, setLive, elapsed, session, onSta
     setText("");
     stamp.current = null;
   };
-
   const remove = (o: Observation) => {
     update((s) => ({ ...s, observations: s.observations.filter((x) => x.id !== o.id) }));
     say({ text: "Note deleted", action: { label: "Undo", run: () => update((s) => ({ ...s, observations: [...s.observations, o] })) } });
   };
-
   const saveEdit = (o: Observation) => {
     const note = draft.trim();
     if (note && note !== o.note) update((s) => ({ ...s, observations: s.observations.map((x) => (x.id === o.id ? { ...x, note } : x)) }));
     setEditing(null);
   };
-
   const cycleTag = (o: Observation) => {
     const i = TAGS.findIndex((t) => t.id === o.tag);
     const next = TAGS[(i + 1) % TAGS.length].id;
     update((s) => ({ ...s, observations: s.observations.map((x) => (x.id === o.id ? { ...x, tag: next } : x)) }));
   };
 
-  // moving on keeps the suggestion when nothing was picked by hand
+  // moving on keeps the suggested outcome when nothing was picked by hand
   const keepSuggestion = () => {
-    if (!task || outcome || !hint) return;
-    update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === session.id ? { ...x, outcomes: { ...x.outcomes, [task.id]: hint.id } } : x)) }));
+    if (!task || session.outcomes[task.id]) return;
+    const h = hintFor(task);
+    if (h) update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === session.id ? { ...x, outcomes: { ...x.outcomes, [task.id]: h.id } } : x)) }));
   };
-  const goTo = (i: number) => { keepSuggestion(); setLive((l) => ({ ...l, taskIdx: i })); };
-  const finish = () => { keepSuggestion(); onFinish(); };
-
+  const goTo = (i: number) => {
+    if (i === idx) return;
+    keepSuggestion();
+    setLive((l) => ({ ...l, taskIdx: i }));
+    requestAnimationFrame(() => {
+      document.querySelector(".flow-body")?.scrollTo({ top: 0, behavior: "smooth" });
+      input.current?.focus();
+    });
+  };
+  const [atSus, setAtSus] = useState(false);
+  const toSus = () => { keepSuggestion(); setAtSus(true); document.querySelector(".flow-body")?.scrollTo(0, 0); };
   const toggleClock = () => setLive((l) => (l.since ? { ...l, base: elapsed(l), since: null } : { ...l, since: Date.now() }));
-  const taskTitle = (id: string) => study.tasks.findIndex((t) => t.id === id) + 1;
 
-  const rolling = !!live.since;
+  const recOn = recSession() === session.id && (rec.startsWith("on") || rec.startsWith("paused"));
+  const last = idx >= study.tasks.length - 1;
+  const doneCount = study.tasks.filter((t) => session.outcomes[t.id]).length;
 
+  const n = task ? notesFor(task) : [];
+  const outcome = task ? session.outcomes[task.id] : undefined;
+  const hint = task ? hintFor(task) : null;
+  const seq = task ? session.seq?.[task.id] : undefined;
+  const total = study.tasks.length + 1;
+
+  const tools = (
+    <>
+      <span className={"ss-clock md-title-medium" + (rolling ? "" : " held")}>
+        <span className={"rec-dot" + (rolling ? "" : " held")} aria-hidden="true" />
+        <span className="mono" role="timer" aria-label={`Session time ${fmt(now)}${rolling ? "" : ", paused"}`}>{fmt(now)}</span>
+      </span>
+      {canRecord() && (recOn ? (
+        <IconButton icon="stop_circle" label={`Stop recording (${mb(recBytes())})`} onClick={stopRecording} />
+      ) : (
+        <IconButton icon="videocam" label={rec.startsWith("starting") ? "Choose a screen or tab to share" : "Record screen and mic, saved on this device only"} disabled={rec !== "off:0:"} onClick={onRecord} />
+      ))}
+      <Button variant={rolling ? "outlined" : "filled"} icon={rolling ? "pause" : "timer"} onClick={toggleClock} className="ss-timer-btn">
+        {rolling ? "Pause" : now < 1 ? "Start timer" : "Resume"}
+      </Button>
+      {themeButton}
+    </>
+  );
+  const common = { title: `Session ${session.label}`, sub: study.title, total, onClose: onLeave, closeLabel: "Leave the session (it stays open)", tools };
+
+  /* ---------- last step: questionnaire ---------- */
+  if (atSus || !task) {
+    return (
+      <Flow
+        {...common} step={total}
+        eyebrow="Last step · Wrap-up questionnaire"
+        headline={`Hand the screen to ${session.label}`}
+        lede="Ten quick statements about the whole product, or read each one aloud. 1 means strongly disagree, 5 strongly agree. It takes about a minute."
+        back={<Button variant="text" icon="arrow_back" onClick={() => setAtSus(false)}>Back to tasks</Button>}
+        actions={null}
+      >
+        <SusForm intro={false} session={session} onSave={(a) => onFinish(a)} onSkip={() => onFinish()} />
+      </Flow>
+    );
+  }
+
+  /* ---------- one task ---------- */
   return (
-    <div className="plate-page live">
-      <div className="live-main">
-        {task && (
-          <section className="task" aria-label="Current task">
-            <h1 className="display"><span className="task-n">Task {live.taskIdx + 1}:</span> {task.title}</h1>
-            {task.prompt && <p className="lede">{task.prompt}</p>}
-            {task.success && <p className="success-line"><I n="target" size={16} /><span><b>Success looks like:</b> {task.success}</span></p>}
-          </section>
-        )}
-
-        <section className="composer" aria-label="Write a note">
-          <input
-            ref={input}
-            className="note-input"
-            aria-label="Observation"
-            placeholder="What did you just see?"
-            value={text}
-            autoFocus
-            onChange={(e) => {
-              if (!text && e.target.value) stamp.current = elapsed();
-              setText(e.target.value);
-            }}
-            onKeyDown={(e) => {
-              if (!text && KEYS[e.code] && !e.altKey) { e.preventDefault(); setTag(KEYS[e.code]); return; }
-              if (e.key === "Enter") { e.preventDefault(); add(); }
-              if (e.key === "Escape") { setText(""); stamp.current = null; }
-            }}
-          />
-          <div className="composer-foot">
-            <div className="chips" role="radiogroup" aria-label="Note tag">
-              {TAGS.map((t, i) => (
-                <button key={t.id} type="button" role="radio" aria-checked={tag === t.id} className={"chip" + (tag === t.id ? " t-" + t.id : "")} onClick={() => { setTag(t.id); input.current?.focus(); }}>
-                  <kbd>{i + 1}</kbd>{t.label}{tag === t.id && <I n={MARK[t.id]} size={12} />}
-                </button>
-              ))}
-            </div>
-            <span className="hint">Number keys pick the tag. Enter saves.</span>
-          </div>
-        </section>
-
-        <section aria-label="Notes from this session" className="log-sec">
-          <div className="log-head" aria-hidden="true"><span>Time</span><span>Tag</span><span>Note</span><span /></div>
-          {notes.length === 0 ? (
-            <p className="empty log-empty">Your notes land here, newest first.</p>
-          ) : (
-            <ul className="log">
-              {notes.map((o) => (
-                <li key={o.id}>
-                  <span className="mono ts">{fmt(o.t)}</span>
-                  <span><button type="button" className={"tagchip t-" + o.tag} title="Change tag" onClick={() => cycleTag(o)}><I n={MARK[o.tag]} size={11} />{TAGS.find((t) => t.id === o.tag)?.label}</button></span>
-                  {editing === o.id ? (
-                    <input
-                      className="input edit-note" aria-label="Edit note" value={draft} autoFocus
-                      onChange={(e) => setDraft(e.target.value)}
-                      onBlur={() => saveEdit(o)}
-                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveEdit(o); } if (e.key === "Escape") setEditing(null); }}
-                    />
-                  ) : (
-                    <p onDoubleClick={() => { setEditing(o.id); setDraft(o.note); }}>{o.note} <span className="mono muted tnum">T{taskTitle(o.taskId)}</span></p>
-                  )}
-                  <span className="note-tools">
-                    {session.recordings?.some((r) => r.start <= o.t) && <button type="button" className="icon-btn del" aria-label={`Play the recording at ${fmt(o.t)}`} title="Play this moment" onClick={() => onPlay(session.id, o.t)}><I n="play" size={16} /></button>}
-                    <button type="button" className="icon-btn del" aria-label={`Edit note: ${o.note}`} title="Edit" onClick={() => { setEditing(o.id); setDraft(o.note); }}><I n="pencil" size={16} /></button>
-                    <button type="button" className="icon-btn del" aria-label={`Delete note: ${o.note}`} title="Delete" onClick={() => remove(o)}><I n="trash" size={16} /></button>
-                  </span>
-                </li>
-              ))}
-            </ul>
+    <Flow
+      {...common} step={idx + 1}
+      eyebrow={`Task ${idx + 1} of ${study.tasks.length}${doneCount ? ` · ${doneCount} done` : ""}`}
+      headline={task.title || `Task ${idx + 1}`}
+      back={idx > 0 ? <Button variant="text" icon="arrow_back" onClick={() => goTo(idx - 1)}>Back</Button> : <Button variant="text" onClick={onHome}>Home</Button>}
+      actions={last
+        ? <Button variant="filled" trailingIcon="arrow_forward" onClick={toSus}>Finish tasks</Button>
+        : <Button variant="filled" trailingIcon="arrow_forward" onClick={() => goTo(idx + 1)}>Next task</Button>}
+    >
+      {(task.prompt || task.success) && (
+        <div className="card say">
+          {task.prompt && (
+            <>
+              <p className="md-label-large say-label"><I n="format_quote" size={20} />Read to the participant</p>
+              <p className="md-title-large say-text">{task.prompt}</p>
+            </>
           )}
-        </section>
-      </div>
-
-      <aside className="live-rail" aria-label="Session">
-        <div className="clockblock">
-          <div className="rec-row">
-            <span className={"rec-dot" + (rolling ? "" : " held")} aria-hidden="true" />
-            <span>{rolling ? "Clock running" : "Paused"}</span>
-            <span className="pchip">{session.label}</span>
-          </div>
-          <div className="clock-read">
-            <span className={"clock" + (rolling ? "" : " held")} role="timer" aria-label={`Session time ${fmt(now)}${rolling ? "" : ", paused"}`}>{fmt(now)}</span>
-            <span className="muted small">Task {live.taskIdx + 1} of {study.tasks.length}</span>
-          </div>
-          <div className="row clock-btns">
-              <button type="button" className="btn" onClick={toggleClock}><I n={rolling ? "pause" : "play"} size={14} />{rolling ? "Pause" : "Resume"}</button>
-              <button type="button" className="btn primary" onClick={finish}>Finish session</button>
-          </div>
-          {canRecord() && (
-            <div className="rec-ctl">
-              {recSession() === session.id && rec.startsWith("on") || recSession() === session.id && rec.startsWith("paused") ? (
-                <>
-                  <span className="rec-live"><span className={"rec-dot" + (rec.startsWith("paused") ? " held" : "")} aria-hidden="true" />{rec.startsWith("paused") ? "Video paused" : "Recording video"} · {mb(recBytes())}</span>
-                  <button type="button" className="btn" onClick={stopRecording}>Stop recording</button>
-                </>
-              ) : rec.startsWith("starting") ? (
-                <span className="muted small">Choose a screen or tab to share…</span>
-              ) : (
-                <>
-                  <span className="muted small">{session.recordings?.length ? `${session.recordings.length} recording${session.recordings.length > 1 ? "s" : ""} saved on this device` : "Screen + mic, saved on this device only"}</span>
-                  <button type="button" className="btn" onClick={onRecord} disabled={rec !== "off:0:"}><I n="rec" size={14} />Record screen</button>
-                </>
-              )}
-            </div>
-          )}
+          {task.success && <p className="md-body-medium say-goal"><I n="flag" size={20} /><span><b>Success looks like</b> {task.success}</span></p>}
         </div>
+      )}
 
-        <nav className="taskindex" aria-label="Tasks">
-          <h2 className="h-sm">Tasks</h2>
-          <ol>
-            {study.tasks.map((t, i) => {
-              const oc = session.outcomes[t.id];
-              return (
-                <li key={t.id}>
-                  <button type="button" aria-current={i === live.taskIdx ? "step" : undefined} onClick={() => goTo(i)}>
-                    <span className="n">{oc ? <I n="check" size={14} /> : i + 1}</span>
-                    <span className="tt">{t.title}</span>
-                    {oc && <span className={"oc-mark t-" + oc} title={oc}><I n={MARK[oc]} size={12} /><span className="oc-word">{OUTCOMES.find((x) => x.id === oc)?.label}</span></span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+      <section className="ss-composer" aria-label="Write a note">
+        <TextField
+          ref={input}
+          leadingIcon="edit_note"
+          aria-label="Observation"
+          label="What did you just see?"
+          supportingText="Enter saves · keys 1–5 pick a tag · Esc clears"
+          value={text}
+          autoFocus
+          onValue={(v) => {
+            if (!text && v) stamp.current = elapsed();
+            setText(v);
+          }}
+          onKeyDown={(e) => {
+            if (!text && KEYS[e.code] && !e.altKey) { e.preventDefault(); setTag(KEYS[e.code]); return; }
+            if (e.key === "Enter") { e.preventDefault(); add(); }
+            if (e.key === "Escape") { setText(""); stamp.current = null; }
+          }}
+        />
+        <ChipSet role="radiogroup" aria-label="Note tag" className="ss-tags">
+          {TAGS.map((tg, k) => (
+            <FilterChip key={tg.id} className={"t-" + tg.id} label={`${k + 1}  ${tg.label}`} icon={MARK[tg.id]} selected={tag === tg.id} onToggle={() => { setTag(tg.id); input.current?.focus(); }} />
+          ))}
+        </ChipSet>
+      </section>
 
-        {task && (
-          <div className="outcome">
-            <span className="h-sm" id="oc-label">Task {live.taskIdx + 1} outcome</span>
-            <p className="oc-hint" aria-live="polite">
-              {outcome ? (
-                hint && hint.id !== outcome ? <>You chose {ocLabel(outcome)}. Your notes suggest {ocLabel(hint.id)}.</> : <>Saved as {ocLabel(outcome)}.</>
-              ) : hint ? (
-                <><I n="spark" size={16} /> Suggested: <b>{ocLabel(hint.id)}</b>, from {hint.why}. Saved when you move on.</>
+      {n.length > 0 && (
+        <ul className="list card outlined ss-log" aria-label="Notes for this task">
+          {n.map((o) => (
+            <li key={o.id} className="list-item ss-note">
+              <span className="md-label-large mono muted ss-ts">{fmt(o.t)}</span>
+              <button type="button" className={"pill pill-btn t-" + o.tag} title="Change tag" onClick={() => cycleTag(o)}><I n={MARK[o.tag]} size={16} />{tagLabel(o.tag)}</button>
+              {editing === o.id ? (
+                <TextField className="ss-edit" aria-label="Edit note" value={draft} autoFocus onValue={setDraft} onBlur={() => saveEdit(o)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveEdit(o); } if (e.key === "Escape") setEditing(null); }} />
               ) : (
-                <>Tag a note and we'll suggest an outcome.</>
+                <p className="md-body-large ss-note-text" onDoubleClick={() => { setEditing(o.id); setDraft(o.note); }}>{o.note}</p>
               )}
-            </p>
-            <div className="seg-ctrl" role="group" aria-labelledby="oc-label">
-              {OUTCOMES.map((o) => (
-                <button key={o.id} type="button" className={(outcome === o.id ? "t-" + o.id : "") + (!outcome && hint?.id === o.id ? " suggested" : "")} aria-pressed={outcome === o.id} onClick={() => setOutcome(o.id)}>{(outcome === o.id || (!outcome && hint?.id === o.id)) && <I n={MARK[o.id]} size={14} />}{o.label}</button>
-              ))}
-            </div>
-            <SeqRow
-              n={live.taskIdx + 1}
-              value={session.seq?.[task.id]}
-              onChange={(v) => update((s) => ({ ...s, sessions: s.sessions.map((x) => {
-                if (x.id !== session.id) return x;
-                const seq = { ...(x.seq ?? {}) };
-                if (v) seq[task.id] = v; else delete seq[task.id];
-                return { ...x, seq };
-              }) }))}
-            />
-            <div className="row stepper">
-              <button type="button" className="btn" disabled={live.taskIdx === 0} onClick={() => goTo(live.taskIdx - 1)}><I n="left" size={14} />Back</button>
-              {live.taskIdx < study.tasks.length - 1 ? (
-                <button type="button" className="btn primary grow" onClick={() => goTo(live.taskIdx + 1)}>Next task<I n="right" size={14} /></button>
-              ) : (
-                <button type="button" className="btn primary grow" onClick={finish}>Finish session</button>
-              )}
-            </div>
-          </div>
-        )}
-      </aside>
-    </div>
+              <span className="list-trail note-tools">
+                {session.recordings?.some((r) => r.start <= o.t) && <IconButton icon="play_circle" label={`Play the recording at ${fmt(o.t)}`} onClick={() => onPlay(session.id, o.t)} />}
+                <IconButton icon="edit" label={`Edit note: ${o.note}`} onClick={() => { setEditing(o.id); setDraft(o.note); }} />
+                <IconButton icon="delete" label={`Delete note: ${o.note}`} onClick={() => remove(o)} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <section className="card ss-wrap" aria-label={`Wrap up task ${idx + 1}`}>
+        <div className="ss-wrap-row">
+          <span className="ss-wrap-k">
+            <span className="md-title-medium">How did it go?</span>
+            <span className="md-body-medium muted">
+              {outcome ? (hint && hint.id !== outcome ? `Your notes suggest ${ocLabel(hint.id)}` : "Saved") : hint ? <span className="ss-sugg"><I n="auto_awesome" size={16} />Suggested from {hint.why}</span> : "Pick one when the task ends"}
+            </span>
+          </span>
+          <ChipSet aria-label={`Task ${idx + 1} outcome`}>
+            {OUTCOMES.map((o) => (
+              <FilterChip key={o.id} className={"t-" + o.id + (!outcome && hint?.id === o.id ? " suggested" : "")} label={o.label} icon={MARK[o.id]} selected={outcome === o.id} onToggle={() => setOutcome(task, o.id)} />
+            ))}
+          </ChipSet>
+        </div>
+        <hr className="divider" />
+        <div className="ss-wrap-row">
+          <span className="ss-wrap-k">
+            <span className="md-title-medium ss-ask"><I n="format_quote" size={20} />Ask: “How easy or hard was that task?”</span>
+            <span className="md-body-medium muted">1 is very hard, 7 is very easy</span>
+          </span>
+          <ChipSet aria-label={`Ease of task ${idx + 1}, 1 very hard to 7 very easy`} className="ss-seq">
+            {[1, 2, 3, 4, 5, 6, 7].map((v) => (
+              <FilterChip key={v} label={String(v)} selected={seq === v} aria-label={`Ease ${v}`} onToggle={() => setSeq(task, seq === v ? undefined : v)} />
+            ))}
+          </ChipSet>
+        </div>
+      </section>
+    </Flow>
   );
 }

@@ -69,6 +69,7 @@ export interface Study {
   goal: string;
   questions?: string; // research questions, one per line
   backedUpAt?: number; // last time a backup file was downloaded
+  planReady?: boolean; // the researcher marked the plan ready, which opens the Sessions step
   observer: string;
   tasks: Task[];
   sessions: Session[];
@@ -86,4 +87,8 @@ export interface StudyMeta {
   savedAt: number;
   sessions: number;
   notes: number;
+  goal?: string;
+  tasks?: number;
+  step?: 1 | 2 | 3; // which step the study is on
+  complete?: boolean; // every note is sorted into a finding
 }
