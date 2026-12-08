@@ -628,3 +628,27 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 .bar__in { max-width: 1072px; }
 .page--home { max-width: 1120px; }
 .flist__bar i { background: var(--blue); opacity: 0.75; }
+
+/* ---------- Home: resume card ---------- */
+.resume { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; padding: 18px 18px 18px 20px; border-radius: 18px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgb(0 0 0 / 0.05); }
+.resume--live { box-shadow: 0 0 0 2px color-mix(in srgb, var(--rec) 55%, transparent), 0 8px 24px color-mix(in srgb, var(--rec) 12%, transparent); }
+.resume__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--fill); }
+.resume--live .resume__icon { background: color-mix(in srgb, var(--rec) 12%, transparent); }
+.resume__icon .mark { width: 24px; height: 24px; }
+.resume__b { display: grid; flex: 1; min-width: 0; }
+.resume__k { color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.resume--live .resume__k { color: var(--rec); }
+.resume__b b { overflow: hidden; font-size: 19px; line-height: 25px; font-weight: 700; letter-spacing: -0.2px; text-overflow: ellipsis; white-space: nowrap; }
+.resume__b > span:last-child { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.resume__acts { display: flex; gap: 8px; }
+.btn--lg { min-height: 48px; padding: 0 24px; font-size: 16px; font-weight: 600; }
+.rec-dot--pulse { width: 12px; height: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-dot--pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+}
+@media (max-width: 700px) {
+  .resume { flex-wrap: wrap; }
+  .resume > .btn, .resume__acts { width: 100%; }
+  .resume__acts .btn { flex: 1; }
+}

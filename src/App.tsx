@@ -280,7 +280,7 @@ function Shell() {
           </nav>
         )}
         {saved === "failed" && <span className="bar__info" role="status">Not saved. Download a backup.</span>}
-        {page !== "session" && session && <button type="button" className="btn btn--small btn--live" onClick={() => go("session")}><span className="rec-dot" aria-hidden="true" />{session.label}</button>}
+        {page !== "session" && page !== "home" && session && <button type="button" className="btn btn--small btn--live" onClick={() => go("session")}><span className="rec-dot" aria-hidden="true" />{session.label}</button>}
         {page !== "session" && (nudge
           ? <button type="button" className="nudge" onClick={() => setDataOpen(true)} title="You have notes that aren't backed up"><ShareIcon />Back up</button>
           : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
@@ -288,9 +288,10 @@ function Shell() {
       </header>
       <main className={"page" + (TABS.includes(page) ? " page--ws" : page === "home" || page === "guide" ? " page--home" : "")} id="main">
         {page === "home" && (
-          <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
+          <Home study={study} hasTest={hasTest} next={nextLabel(study)}
+            live={session ? { label: session.label, task: Math.min(live.taskIdx + 1, study.tasks.length), elapsed: elapsed() } : null}
             onNew={() => (hasTest ? void newTest() : create())} onTemplate={() => setTplOpen(true)} onSample={() => void sample()} onRestore={() => pickFile("restore")}
-            onStart={() => setNewOpen(true)} onResume={() => go("session")} onSessions={() => go("sessions")} />
+            onStart={() => setNewOpen(true)} onResume={() => go("session")} onOpen={() => go(lastTab)} />
         )}
         {TABS.includes(page) && (
           <Workspace study={study} tab={page as Tab} onTab={(t) => go(t)} liveLabel={session?.label ?? null} next={nextLabel(study)}

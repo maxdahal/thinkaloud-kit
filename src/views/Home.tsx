@@ -1,35 +1,41 @@
 import type { Study } from "../types";
-import { Mark, plural } from "../shared";
+import { Mark, mmss, plural } from "../shared";
 import { STEPS } from "../content";
 
 /* Home always explains what the app is and how to start. If a test is underway,
    one slim line offers to carry on; its details live under Sessions. */
-export function Home({ study, hasTest, liveLabel, next, onNew, onTemplate, onSample, onRestore, onStart, onResume, onSessions }: {
-  study: Study; hasTest: boolean; liveLabel: string | null; next: string;
+export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, onRestore, onStart, onResume, onOpen }: {
+  study: Study; hasTest: boolean; live: { label: string; task: number; elapsed: number } | null; next: string;
   onNew: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
-  onStart: () => void; onResume: () => void; onSessions: () => void;
+  onStart: () => void; onResume: () => void; onOpen: () => void;
 }) {
   const done = study.sessions.filter((x) => x.done).length;
   return (
     <>
+      {hasTest && (
+        <section className={"resume" + (live ? " resume--live" : "")} aria-label={live ? "Session in progress" : "Your test"}>
+          <span className="resume__icon" aria-hidden="true">{live ? <span className="rec-dot rec-dot--pulse" /> : <Mark o="pass" />}</span>
+          <span className="resume__b">
+            <span className="resume__k">{live ? "Session in progress" : "Your test"}</span>
+            <b>{live ? `Session with ${live.label}` : study.title}</b>
+            <span>{live ? `${study.title} · task ${live.task} of ${study.tasks.length} · ${mmss(live.elapsed)}` : `${plural(study.tasks.length, "task")} · ${plural(done, "session")} done`}</span>
+          </span>
+          {live ? (
+            <button type="button" className="btn btn--primary btn--lg" onClick={onResume}>Resume session</button>
+          ) : (
+            <span className="resume__acts">
+              <button type="button" className="btn" onClick={onStart}>Start session {next}</button>
+              <button type="button" className="btn btn--primary btn--lg" onClick={onOpen}>Open test</button>
+            </span>
+          )}
+        </section>
+      )}
+
       <header className="hero">
         <h1>Run usability tests without losing track</h1>
         <p>Thinkaloud Kit shows one task at a time, so you can watch the person instead of the screen.</p>
       </header>
 
-      {hasTest && (
-        <div className="continue">
-          <span className="continue__icon" aria-hidden="true">{liveLabel ? <span className="rec-dot" /> : <Mark o="pass" />}</span>
-          <span className="continue__b">
-            <b>{study.title}</b>
-            <span>{liveLabel ? `Session with ${liveLabel} in progress` : `${plural(study.tasks.length, "task")} · ${plural(done, "session")}`}</span>
-          </span>
-          {done > 0 && !liveLabel && <button type="button" className="link" onClick={onSessions}>Details</button>}
-          {liveLabel
-            ? <button type="button" className="btn btn--primary btn--small" onClick={onResume}>Back to {liveLabel}</button>
-            : <button type="button" className="btn btn--primary btn--small" onClick={onStart}>Start session {next}</button>}
-        </div>
-      )}
 
       <div className="tiles">
         <button type="button" className="tile" onClick={onNew}>
