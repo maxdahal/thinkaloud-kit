@@ -218,12 +218,14 @@ function Shell() {
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="bar">
-        <button type="button" className="bar__name" onClick={() => go("home")}>Thinkaloud Kit</button>
+        <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon />Thinkaloud Kit</button>
         <span className="bar__sp" />
-        <span className="bar__info" role="status">{saved === "failed" ? "Not saved. Download a backup." : "Saved on this device"}</span>
-        {page !== "session" && <button type="button" className={"btn btn--small" + (nudge ? " btn--nudge" : "")} onClick={() => setDataOpen(true)}>{nudge ? "Back up your notes" : "Backup & export"}</button>}
+        <span className="bar__info" role="status">{saved === "failed" ? "Not saved. Download a backup." : ""}</span>
+        {page !== "session" && (nudge
+          ? <button type="button" className="btn btn--small btn--nudge" onClick={() => setDataOpen(true)}>Back up</button>
+          : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
       </header>
-      <main className="page" id="main">
+      <main className={"page" + (page === "home" ? " page--home" : "")} id="main">
         {page === "home" && (
           <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
             onCreate={create} onSample={() => void sample()} onRestore={() => pickFile("restore")}
@@ -288,5 +290,26 @@ function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, on
       ) : <p className="dialog__new"><button type="button" className="link" onClick={() => setConfirmNew(true)}>Start a new test</button></p>)}
       <div className="dialog__foot"><span /><button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Done</button></div>
     </dialog>
+  );
+}
+
+/* The app's mark: a speech bubble (thinking aloud) with a check, on Apple-style blue. */
+export function AppIcon() {
+  return (
+    <svg className="appicon" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+      <defs><linearGradient id="ai" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a9bff" /><stop offset="1" stopColor="#0060df" /></linearGradient></defs>
+      <rect width="32" height="32" rx="7.5" fill="url(#ai)" />
+      <path d="M9 9.5h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6.5L12 25v-3.5H9a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z" fill="#fff" />
+      <path d="m12.2 15.6 2.6 2.6 5-5" fill="none" stroke="#0a6ae6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 2.5v10M6.5 6 10 2.5 13.5 6" />
+      <path d="M7 8.5H5.5A1.5 1.5 0 0 0 4 10v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 16v-6a1.5 1.5 0 0 0-1.5-1.5H13" />
+    </svg>
   );
 }
