@@ -1,8 +1,8 @@
 # Thinkaloud Kit
 
-Free, private note-taking for moderated usability tests. Plan the tasks, take timestamped notes during each session, then sort them into findings on a rainbow sheet and copy a research brief.
+Free, private note-taking for moderated usability tests. Write your tasks once. During each session the app shows one task at a time: read it aloud, type notes, say how it went, and the next task opens. Afterwards, Review lets you tick notes that describe the same problem and name them as findings, then copy a report.
 
-There's no server and no account. Every study is stored in the browser (IndexedDB, mirrored to localStorage) and nothing is uploaded. Backups are plain `.json` files you download.
+There's no server and no account. Your test is stored in the browser (IndexedDB, mirrored to localStorage) and nothing is uploaded. Backups are plain `.json` files you download.
 
 ## Run it
 
@@ -17,29 +17,31 @@ npm run build    # static site in dist/
 
 ## How data is kept
 
-- **Library:** each study is saved under its own key, with an index for the study list. Older single-study saves are moved into the library automatically on first load.
+- **One test at a time.** "Start a new test" (in Backup & export) keeps the old one on this device and offers a way back to it. Older single-study saves are carried over on first load.
 - **Running sessions** are saved too, so refreshing or closing the tab mid-session keeps the clock going.
 - **Schema versions:** `migrate()` in `src/store.ts` upgrades any saved or imported study to the current version without dropping data.
-- **Persistence:** the app asks the browser for persistent storage so it is less likely to clear the data. Home also nudges you to download a backup when there are notes that aren't backed up.
-- **Teams:** each observer takes notes in their own browser. "Merge a teammate's notes" imports their backup; their notes arrive ungrouped in Findings.
+- **Persistence:** the app asks the browser for persistent storage so it is less likely to clear the data. The top bar button turns into "Back up your notes" to download a backup when there are notes that aren't backed up.
+- **Teams:** each observer takes notes in their own browser. "Merge a teammate's notes" imports their backup; their notes arrive unsorted in Review.
 
 ## Features
 
-- **Test plan** with tasks, scenarios, success criteria and templates.
-- **Run session:** timestamped notes with tag keys, outcome suggestions, and an ease rating (SEQ, 1 to 7) after each task.
-- **Screen + mic recording** in the browser. Video is saved to IndexedDB in 4-second chunks, so a refresh keeps it, and a play button on any note jumps to that moment. Recordings stay in the browser that made them and are not part of backups.
-- **Wrap-up questionnaire:** the System Usability Scale opens when a session ends, scored 0 to 100 with a letter grade.
-- **Findings:** rainbow sheet, severity rating per finding (cosmetic to critical), stats for task success, SUS and ease, a Markdown brief, CSV export, and a printable HTML report.
+- **Create:** test name, what you want to learn, and tasks (name, what you read aloud, what success looks like).
+- **Session:** one task open at a time, timestamped notes (start with `"` for a quote), Passed / Struggled / Failed, and an optional ease rating (SEQ, 1 to 7) after each task. Pause, resume, or end early.
+- **Screen + mic recording** in the browser. Video is saved to IndexedDB in chunks, so a refresh keeps it, and a play button on any note jumps to that moment. Recordings stay in the browser that made them and are not part of backups.
+- **Wrap-up questionnaire:** the System Usability Scale, offered when a session ends, scored 0 to 100 with a letter grade.
+- **Review:** findings per task with who they happened to, pass rate, ease and SUS averages, Copy report (Markdown), plus an HTML report and CSV in Backup & export.
 
 ## Code map
 
 - `src/store.ts` storage, library, migration, session persistence
-- `src/logic.ts` outcome suggestion, plan readiness, progress steps, backup nudge, task templates
+- `src/logic.ts` SUS and ease scoring, task stats, backup nudge
 - `src/exporters.ts` CSV, Markdown brief, HTML report, merge
 - `src/recorder.ts` screen + mic recording
-- `src/views/Extras.tsx` video player, SUS form, ease rating
-- `src/views/` Home, Test plan, Run session, Findings
-- `DESIGN.md` the design system (Material 3 structure, Thinkaloud Kit theme)
+- `src/App.tsx` saving, the running session, recording, Backup & export dialog
+- `src/shared.tsx` small shared helpers and icons
+- `src/views/` Home, Create, Ready, Session, Done, Review, and Extras (video player, SUS form)
+- `src/app.css` all styles
+- `DESIGN.md` the design system (Apple HIG, one thing open at a time)
 
 ## Name
 

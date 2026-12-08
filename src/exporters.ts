@@ -34,7 +34,7 @@ export function rainbowCsv(s: Study): string {
   for (const t of s.tasks) {
     for (const g of s.groups.filter((x) => x.taskId === t.id)) {
       const cells = groupCells(s, g);
-      lines.push([t.title, g.title, ...ps.map((p) => (cells[p] || []).map((o) => `${fmt(o.t)} ${o.tag}: ${o.note}`).join(" | ")), `${Object.keys(cells).length}/${ps.length}`]);
+      lines.push([t.title, g.title, ...ps.map((p) => (cells[p] || []).map((o) => (o.tag === "note" ? `${fmt(o.t)} ${o.note}` : `${fmt(o.t)} ${o.tag}: ${o.note}`)).join(" | ")), `${Object.keys(cells).length}/${ps.length}`]);
     }
   }
   return lines.map((r) => r.map(csvCell).join(",")).join("\n");
@@ -74,7 +74,7 @@ export function notesMarkdown(s: Study, participantId: string): string {
     const obs = s.observations.filter((o) => o.participantId === participantId && o.taskId === t.id).sort((a, b) => a.t - b.t);
     if (!obs.length) continue;
     lines.push(`## ${t.title}`, "");
-    for (const o of obs) lines.push(`- ${fmt(o.t)} · ${tagLabel(o.tag)} · ${o.note}`);
+    for (const o of obs) lines.push(o.tag === "note" ? `- ${fmt(o.t)} · ${o.note}` : `- ${fmt(o.t)} · ${tagLabel(o.tag)} · ${o.note}`);
     lines.push("");
   }
   return lines.join("\n");

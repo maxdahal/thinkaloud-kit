@@ -1,4 +1,5 @@
-export type Tag = "pass" | "struggle" | "fail" | "quote" | "friction";
+/* "note" is a plain note (the redesign). The others come from studies made before it and still show. */
+export type Tag = "note" | "pass" | "struggle" | "fail" | "quote" | "friction";
 export type Outcome = "pass" | "struggle" | "fail" | "skipped";
 
 export const TAGS: { id: Tag; label: string }[] = [
@@ -69,7 +70,8 @@ export interface Study {
   goal: string;
   questions?: string; // research questions, one per line
   backedUpAt?: number; // last time a backup file was downloaded
-  planReady?: boolean; // the researcher marked the plan ready, which opens the Sessions step
+  planReady?: boolean;
+  askEase?: boolean; // ask the Single Ease Question after each task (default on)
   observer: string;
   tasks: Task[];
   sessions: Session[];
