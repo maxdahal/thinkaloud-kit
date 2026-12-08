@@ -2,7 +2,7 @@ import type { Observation, Outcome, Study } from "./types";
 
 /* Shared bits for the step-by-step screens. */
 
-export type View = "home" | "create" | "ready" | "session" | "done" | "review";
+export type View = "home" | "create" | "ready" | "session" | "done" | "review" | "sessions" | "guide";
 export type Update = (fn: (s: Study) => Study) => void;
 export type Say = (text: string, action?: { label: string; run: () => void }) => void;
 export interface LiveState {
@@ -16,6 +16,7 @@ export const IDLE: LiveState = { sessionId: null, taskIdx: 0, base: 0, since: nu
 
 export const OUT_LABEL: Record<Outcome, string> = { pass: "Passed", struggle: "Struggled", fail: "Failed", skipped: "Skipped" };
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+export const mins = (sec: number) => (sec < 60 ? `${Math.max(0, Math.round(sec))} sec` : `${Math.round(sec / 60)} min`);
 export const mmss = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 /** A note that starts with a quotation mark is a quote. Everything else is a plain note. */

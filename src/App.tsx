@@ -15,6 +15,8 @@ import { Ready } from "./views/Ready";
 import { Session } from "./views/Session";
 import { Done } from "./views/Done";
 import { Review } from "./views/Review";
+import { Sessions } from "./views/Sessions";
+import { Guide } from "./views/Guide";
 import { Player } from "./views/Extras";
 
 /* If anything throws while rendering, show a way out instead of a blank page. Data is already saved. */
@@ -34,8 +36,11 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
   }
 }
 
-const VIEWS: View[] = ["home", "create", "ready", "session", "done", "review"];
+const VIEWS: View[] = ["home", "create", "ready", "session", "done", "review", "sessions", "guide"];
 const hashView = (): View => { const h = location.hash.slice(1) as View; return VIEWS.includes(h) ? h : "home"; };
+const NAV: [View, string][] = [["home", "Home"], ["create", "Tasks"], ["sessions", "Sessions"], ["review", "Review"], ["guide", "Guide"]];
+// which nav item a screen belongs to
+const SECTION: Record<View, View> = { home: "home", create: "create", ready: "sessions", session: "sessions", done: "sessions", sessions: "sessions", review: "review", guide: "guide" };
 const hasContent = (s: Study) => s.sessions.length > 0 || s.tasks.some((t) => t.title.trim() !== "" || t.prompt.trim() !== "");
 
 function firstStudy(): Study {
@@ -209,7 +214,7 @@ function Shell() {
   let page: View = view;
   if (page === "session" && !session) page = "home";
   if (page === "done" && !study.sessions.find((x) => x.id === doneId)) page = hasTest ? "review" : "home";
-  if ((page === "review" || page === "ready") && !hasTest) page = "home";
+  if ((page === "review" || page === "ready" || page === "sessions") && !hasTest) page = "home";
   const doneSession = study.sessions.find((x) => x.id === doneId);
   const nudge = page !== "session" && needsBackup(study);
 
@@ -218,18 +223,34 @@ function Shell() {
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="bar">
-        <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon />Thinkaloud Kit</button>
+        <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon /><span>Thinkaloud Kit</span></button>
+        {page === "session" ? (
+          <span className="bar__live"><span className="rec-dot" aria-hidden="true" />Session in progress</span>
+        ) : (
+          <nav className="nav" aria-label="Main">
+            {NAV.map(([v, label]) => {
+              const off = !hasTest && v !== "home" && v !== "guide" && v !== "create";
+              const on = SECTION[page] === v;
+              return (
+                <button key={v} type="button" className={"nav__i" + (on ? " on" : "")} aria-current={on ? "page" : undefined} disabled={off}
+                  title={off ? "Create a test first" : undefined} onClick={() => (v === "create" && !hasTest ? create() : go(v))}>{label}</button>
+              );
+            })}
+          </nav>
+        )}
         <span className="bar__sp" />
-        <span className="bar__info" role="status">{saved === "failed" ? "Not saved. Download a backup." : ""}</span>
+        {saved === "failed" && <span className="bar__info" role="status">Not saved. Download a backup.</span>}
+        {page !== "session" && session && <button type="button" className="btn btn--small btn--live" onClick={() => go("session")}><span className="rec-dot" aria-hidden="true" />{session.label}</button>}
         {page !== "session" && (nudge
           ? <button type="button" className="btn btn--small btn--nudge" onClick={() => setDataOpen(true)}>Back up</button>
           : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
       </header>
-      <main className={"page" + (page === "home" ? " page--home" : "")} id="main">
+      <main className={"page" + (page === "home" || page === "sessions" || page === "guide" ? " page--home" : "")} id="main">
         {page === "home" && (
           <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
             onCreate={create} onSample={() => void sample()} onRestore={() => pickFile("restore")}
-            onStart={() => go("ready")} onResume={() => go("session")} onReview={() => go("review")} onEdit={() => go("create")} />
+            onStart={() => go("ready")} onResume={() => go("session")} onReview={() => go("review")} onEdit={() => go("create")}
+            onSessions={() => go("sessions")} onGuide={() => go("guide")} />
         )}
         {page === "create" && <Create study={study} update={update} onContinue={() => go("ready")} onBack={() => go("home")} />}
         {page === "ready" && <Ready study={study} update={update} next={nextLabel(study)} onStart={startSession} onEdit={() => go("create")} />}
@@ -240,6 +261,8 @@ function Shell() {
         {page === "done" && doneSession && (
           <Done study={study} session={doneSession} next={nextLabel(study)} onSus={saveSus} onNext={() => go("ready")} onReview={() => go("review")} />
         )}
+        {page === "sessions" && <Sessions study={study} next={nextLabel(study)} onStart={() => (session ? go("session") : go("ready"))} onPlay={(sid, t) => setPlay({ sid, t })} />}
+        {page === "guide" && <Guide />}
         {page === "review" && <Review study={study} update={update} say={say} next={nextLabel(study)} onNext={() => go("ready")} onPlay={(sid, t) => setPlay({ sid, t })} />}
       </main>
 

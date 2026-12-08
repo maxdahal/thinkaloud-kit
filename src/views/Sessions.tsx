@@ -1,0 +1,73 @@
+import { useState } from "react";
+import type { Study } from "../types";
+import { susScore } from "../logic";
+import { Mark, OUT_LABEL, isQuote, mins, mmss, plural } from "../shared";
+
+/* Every session in one list. Open one to read its notes, task by task. */
+export function Sessions({ study, next, onStart, onPlay }: { study: Study; next: string; onStart: () => void; onPlay: (sid: string, t: number) => void }) {
+  const list = [...study.sessions].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      <div className="page-h">
+        <div><h1>Sessions</h1><p className="r-sum">{plural(list.filter((x) => x.done).length, "session")} done{list.length < 5 ? ` · ${5 - list.length} more makes a good first round` : ""}</p></div>
+        <button type="button" className="btn btn--primary" onClick={onStart}>Start session {next}</button>
+      </div>
+      {!list.length ? (
+        <div className="emptycard">
+          <span className="avatar avatar--lg" aria-hidden="true">P1</span>
+          <b>No sessions yet</b>
+          <span>Each person you test with gets a row here, with how every task went.</span>
+        </div>
+      ) : (
+        <div className="slist slist--page">
+          <div className="slist__head" aria-hidden="true">
+            <span>Participant</span>
+            <span className="slist__tasks">{study.tasks.map((t, i) => <span key={t.id} title={t.title}>{i + 1}</span>)}</span>
+            <span>Notes</span><span>Score</span>
+          </div>
+          {list.map((x) => {
+            const notes = study.observations.filter((o) => o.participantId === x.id);
+            const sus = susScore(x.sus);
+            const isOpen = open === x.id;
+            return (
+              <div key={x.id} className={"srow" + (isOpen ? " srow--open" : "")}>
+                <button type="button" className="srow__btn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.id)}>
+                  <span className="srow__who">
+                    <span className="avatar" aria-hidden="true">{x.label.replace(/^P/, "")}</span>
+                    <span><b>{x.label}</b><span>{new Date(x.dateISO).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {x.done ? mins(x.durationSec) : "in progress"}</span></span>
+                  </span>
+                  <span className="slist__tasks">{study.tasks.map((t) => <Mark key={t.id} o={x.outcomes[t.id]} title={`${t.title}: ${x.outcomes[t.id] ? OUT_LABEL[x.outcomes[t.id]] : "not reached"}`} />)}</span>
+                  <span className="srow__num">{notes.length}</span>
+                  <span className="srow__num">{sus ?? "–"}</span>
+                </button>
+                {isOpen && (
+                  <div className="srow__body">
+                    {study.tasks.map((t, i) => {
+                      const mine = notes.filter((o) => o.taskId === t.id).sort((a, b) => a.t - b.t);
+                      const o = x.outcomes[t.id];
+                      return (
+                        <div key={t.id} className="srow__task">
+                          <p className="who"><Mark o={o} />{i + 1}. {t.title}<span className="o">{o ? OUT_LABEL[o] : "Not reached"}{x.seq?.[t.id] ? ` · ease ${x.seq[t.id]}/7` : ""}</span></p>
+                          {mine.length > 0 && (
+                            <ul className="notes">
+                              {mine.map((n) => (
+                                <li key={n.id}><time>{mmss(n.t)}</time><span className={isQuote(n) ? "q" : ""}>{n.note}</span>
+                                  {!!x.recordings?.length && <button type="button" className="link link--quiet" onClick={() => onPlay(x.id, n.t)}>Play</button>}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
