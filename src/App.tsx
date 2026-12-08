@@ -238,7 +238,9 @@ function Shell() {
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="bar">
+        <div className="bar__in">
         <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon /><span>Thinkaloud Kit</span></button>
+        <span className="bar__sp" />
         {page === "session" ? (
           <span className="bar__live"><span className="rec-dot" aria-hidden="true" />Session in progress</span>
         ) : (
@@ -253,18 +255,18 @@ function Shell() {
             })}
           </nav>
         )}
-        <span className="bar__sp" />
         {saved === "failed" && <span className="bar__info" role="status">Not saved. Download a backup.</span>}
         {page !== "session" && session && <button type="button" className="btn btn--small btn--live" onClick={() => go("session")}><span className="rec-dot" aria-hidden="true" />{session.label}</button>}
         {page !== "session" && (nudge
-          ? <button type="button" className="btn btn--small btn--nudge" onClick={() => setDataOpen(true)}>Back up</button>
+          ? <button type="button" className="nudge" onClick={() => setDataOpen(true)} title="You have notes that aren't backed up"><ShareIcon />Back up</button>
           : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
+        </div>
       </header>
       <main className={"page" + (page === "home" || page === "sessions" || page === "guide" ? " page--home" : "")} id="main">
         {page === "home" && (
           <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
             onCreate={create} onSample={() => void sample()} onRestore={() => pickFile("restore")}
-            onStart={() => go("ready")} onResume={() => go("session")} onReview={() => go("review")} onEdit={() => go("create")}
+            onStart={() => go("ready")} onResume={() => go("session")}
             onSessions={() => go("sessions")} onTemplate={() => setTplOpen(true)} onNewBlank={() => void newTest()} />
         )}
         {page === "create" && <Create study={study} update={update} say={say} onContinue={() => go("ready")} onBack={() => go("home")} />}

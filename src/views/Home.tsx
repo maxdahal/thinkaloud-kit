@@ -5,10 +5,10 @@ import { STEPS } from "../content";
 
 /* Start screen. New here: pick a tile, see how it works, keep some prompts handy.
    With a test underway: how it's going, the latest sessions, and what to do next. */
-export function Home({ study, hasTest, liveLabel, next, onCreate, onNewBlank, onTemplate, onSample, onRestore, onStart, onResume, onReview, onEdit, onSessions }: {
+export function Home({ study, hasTest, liveLabel, next, onCreate, onNewBlank, onTemplate, onSample, onRestore, onStart, onResume, onSessions }: {
   study: Study; hasTest: boolean; liveLabel: string | null; next: string;
   onCreate: () => void; onNewBlank: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
-  onStart: () => void; onResume: () => void; onReview: () => void; onEdit: () => void; onSessions: () => void;
+  onStart: () => void; onResume: () => void; onSessions: () => void;
 }) {
   const done = study.sessions.filter((x) => x.done);
   const all = taskStats(study);
@@ -69,8 +69,6 @@ export function Home({ study, hasTest, liveLabel, next, onCreate, onNewBlank, on
               {liveLabel
                 ? <button type="button" className="btn btn--primary" onClick={onResume}><span className="rec-dot" aria-hidden="true" />Back to the session with {liveLabel}</button>
                 : <button type="button" className="btn btn--primary" onClick={onStart}>Start session {next}</button>}
-              {done.length > 0 && <button type="button" className="btn" onClick={onReview}>Review</button>}
-              <button type="button" className="btn btn--plain" onClick={onEdit}>Edit tasks</button>
             </div>
           </header>
 
@@ -78,7 +76,7 @@ export function Home({ study, hasTest, liveLabel, next, onCreate, onNewBlank, on
             <Stat n={String(done.length)} label={done.length === 1 ? "session" : "sessions"} sub={done.length >= 5 ? "a full first round" : `${5 - done.length} more for a first round`} />
             <Stat n={all.rate === null ? "–" : `${all.rate}%`} label="tasks passed" sub={all.total ? `${all.pass} of ${all.total} attempts` : "no sessions yet"} />
             <Stat n={String(notes)} label={notes === 1 ? "note" : "notes"} sub={`${plural(study.groups.length, "finding")}`} />
-            <Stat n={sus ? String(Math.round(sus.avg)) : "–"} label="usability score" sub={sus ? (sus.avg >= 68 ? "above average (68)" : "below average (68)") : "asked at the end"} />
+            {sus && <Stat n={String(Math.round(sus.avg))} label="usability score" sub={sus.avg >= 68 ? "above average (68)" : "below average (68)"} />}
           </div>}
 
           <div className={"home-cols" + (done.length ? "" : " home-cols--one")}>
