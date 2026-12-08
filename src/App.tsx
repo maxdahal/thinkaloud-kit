@@ -6,7 +6,7 @@ import {
 } from "./store";
 import { blankStudy, demoStudy } from "./demo";
 import { download, mergeStudy, rainbowCsv, reportHtml, slug } from "./exporters";
-import { needsBackup } from "./logic";
+import { STUDY_TEMPLATES, needsBackup } from "./logic";
 import { onRec, pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
 import { IDLE, nextLabel, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
@@ -18,6 +18,7 @@ import { Review } from "./views/Review";
 import { Sessions } from "./views/Sessions";
 import { Guide } from "./views/Guide";
 import { Player } from "./views/Extras";
+import { TemplateDialog } from "./views/Templates";
 
 /* If anything throws while rendering, show a way out instead of a blank page. Data is already saved. */
 class Boundary extends Component<{ children: React.ReactNode }, { err: Error | null }> {
@@ -61,6 +62,7 @@ function Shell() {
   const [toast, setToast] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
   const [saved, setSaved] = useState<"saved" | "failed" | "idle">("idle");
   const [dataOpen, setDataOpen] = useState(false);
+  const [tplOpen, setTplOpen] = useState(false);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const rec = useSyncExternalStore(onRec, recState);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -209,6 +211,19 @@ function Shell() {
     say(`Started a new test. "${old.title}" is kept on this device.`, hasContent(old) ? { label: "Go back to it", run: () => { void replaceStudy(old); go("home"); } } : undefined);
   };
 
+  const applyTemplate = async (id: string) => {
+    const t = STUDY_TEMPLATES.find((x) => x.id === id);
+    if (!t) return;
+    const old = study;
+    const kept = hasContent(old);
+    const base = kept ? blankStudy() : old;
+    const filled: Study = { ...base, title: t.title, goal: t.goal, tasks: t.tasks.map((k) => ({ ...k, id: uid() })), savedAt: Date.now() };
+    if (kept) await replaceStudy(filled); else setStudy(filled);
+    go("create");
+    say(kept ? `Started "${t.title}". "${old.title}" is kept on this device.` : `Filled in "${t.title}". Change anything you like.`,
+      kept ? { label: "Go back to it", run: () => { void replaceStudy(old); go("home"); } } : undefined);
+  };
+
   /* ---------- which screen ---------- */
   const hasTest = hasContent(study);
   let page: View = view;
@@ -250,9 +265,9 @@ function Shell() {
           <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
             onCreate={create} onSample={() => void sample()} onRestore={() => pickFile("restore")}
             onStart={() => go("ready")} onResume={() => go("session")} onReview={() => go("review")} onEdit={() => go("create")}
-            onSessions={() => go("sessions")} onGuide={() => go("guide")} />
+            onSessions={() => go("sessions")} onTemplate={() => setTplOpen(true)} onNewBlank={() => void newTest()} />
         )}
-        {page === "create" && <Create study={study} update={update} onContinue={() => go("ready")} onBack={() => go("home")} />}
+        {page === "create" && <Create study={study} update={update} say={say} onContinue={() => go("ready")} onBack={() => go("home")} />}
         {page === "ready" && <Ready study={study} update={update} next={nextLabel(study)} onStart={startSession} onEdit={() => go("create")} />}
         {page === "session" && session && (
           <Session study={study} session={session} live={live} setLive={setLive} update={update} elapsed={elapsed}
@@ -270,6 +285,7 @@ function Shell() {
         onReport={() => { download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html"); say("Report downloaded. Open it to read, print or save as PDF."); }}
         onCsv={() => { download(`${slug(study.title)}-findings.csv`, rainbowCsv(study), "text/csv"); say("Spreadsheet downloaded."); }}
         onNew={() => void newTest()} />}
+      {tplOpen && <TemplateDialog onPick={(id) => void applyTemplate(id)} onClose={() => setTplOpen(false)} />}
       {play && (() => { const ss = study.sessions.find((x) => x.id === play.sid); return ss ? <Player session={ss} t={play.t} onClose={() => setPlay(null)} /> : null; })()}
       {toast && (
         <div className="toast" role="status">

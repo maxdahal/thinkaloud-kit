@@ -1,14 +1,14 @@
 import type { Study } from "../types";
 import { studySus, taskStats } from "../logic";
 import { Mark, mins, plural } from "../shared";
-import { PROMPTS, STEPS } from "../content";
+import { STEPS } from "../content";
 
 /* Start screen. New here: pick a tile, see how it works, keep some prompts handy.
    With a test underway: how it's going, the latest sessions, and what to do next. */
-export function Home({ study, hasTest, liveLabel, next, onCreate, onSample, onRestore, onStart, onResume, onReview, onEdit, onSessions, onGuide }: {
+export function Home({ study, hasTest, liveLabel, next, onCreate, onNewBlank, onTemplate, onSample, onRestore, onStart, onResume, onReview, onEdit, onSessions }: {
   study: Study; hasTest: boolean; liveLabel: string | null; next: string;
-  onCreate: () => void; onSample: () => void; onRestore: () => void;
-  onStart: () => void; onResume: () => void; onReview: () => void; onEdit: () => void; onSessions: () => void; onGuide: () => void;
+  onCreate: () => void; onNewBlank: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
+  onStart: () => void; onResume: () => void; onReview: () => void; onEdit: () => void; onSessions: () => void;
 }) {
   const done = study.sessions.filter((x) => x.done);
   const all = taskStats(study);
@@ -17,10 +17,14 @@ export function Home({ study, hasTest, liveLabel, next, onCreate, onSample, onRe
   const recent = [...done].sort((a, b) => b.dateISO.localeCompare(a.dateISO)).slice(0, 3);
 
   const tiles = (
-    <div className={"tiles" + (hasTest ? " tiles--small" : "")}>
+    <div className="tiles">
       <button type="button" className="tile" onClick={onCreate}>
         <span className="tile__art art-new" aria-hidden="true"><span className="plus" /></span>
         <span className="tile__name">New test</span>
+      </button>
+      <button type="button" className="tile" onClick={onTemplate}>
+        <span className="tile__art art-tpl" aria-hidden="true"><TemplateArt /></span>
+        <span className="tile__name">From a template</span>
       </button>
       <button type="button" className="tile" onClick={onSample}>
         <span className="tile__art art-sample" aria-hidden="true"><MiniSession /></span>
@@ -70,16 +74,16 @@ export function Home({ study, hasTest, liveLabel, next, onCreate, onSample, onRe
             </div>
           </header>
 
-          <div className="stats">
+          {done.length > 0 && <div className="stats">
             <Stat n={String(done.length)} label={done.length === 1 ? "session" : "sessions"} sub={done.length >= 5 ? "a full first round" : `${5 - done.length} more for a first round`} />
             <Stat n={all.rate === null ? "–" : `${all.rate}%`} label="tasks passed" sub={all.total ? `${all.pass} of ${all.total} attempts` : "no sessions yet"} />
             <Stat n={String(notes)} label={notes === 1 ? "note" : "notes"} sub={`${plural(study.groups.length, "finding")}`} />
             <Stat n={sus ? String(Math.round(sus.avg)) : "–"} label="usability score" sub={sus ? (sus.avg >= 68 ? "above average (68)" : "below average (68)") : "asked at the end"} />
-          </div>
+          </div>}
 
-          <div className="home-cols">
+          <div className={"home-cols" + (done.length ? "" : " home-cols--one")}>
             <section className="panel">
-              <div className="panel__h"><h2>Tasks</h2><button type="button" className="link" onClick={onEdit}>Edit</button></div>
+              <div className="panel__h"><h2>Tasks</h2></div>
               <ol className="tlist">
                 {study.tasks.map((t, i) => {
                   const st = taskStats(study, t.id);
@@ -97,6 +101,7 @@ export function Home({ study, hasTest, liveLabel, next, onCreate, onSample, onRe
               </ol>
             </section>
 
+            {done.length > 0 && (
             <section className="panel">
               <div className="panel__h"><h2>Recent sessions</h2>{done.length > 0 && <button type="button" className="link" onClick={onSessions}>See all</button>}</div>
               {recent.length ? (
@@ -111,30 +116,21 @@ export function Home({ study, hasTest, liveLabel, next, onCreate, onSample, onRe
                 </ul>
               ) : <p className="empty">Sessions you run show up here.</p>}
             </section>
+            )}
           </div>
         </>
       )}
 
-      <section className="prompts">
-        <div className="panel__h"><h2>Keep these handy</h2><button type="button" className="link" onClick={onGuide}>Moderating guide</button></div>
-        <p className="prompts__lead">Neutral things to say during a session, so you help without leading.</p>
-        <div className="prompts__cols">
-          {PROMPTS.map((p) => (
-            <div key={p.when}>
-              <p className="prompts__when">{p.when}</p>
-              {p.lines.map((l) => <p className="bubble" key={l}>{l}</p>)}
-            </div>
-          ))}
+
+      {hasTest && (
+        <div className="more">
+          <span>Start another test</span>
+          <button type="button" className="link" onClick={onNewBlank}>Blank</button>
+          <button type="button" className="link" onClick={onTemplate}>From a template</button>
+          <button type="button" className="link" onClick={onRestore}>Open a backup</button>
         </div>
-      </section>
-
-      {hasTest && (<><h2 className="home-sub">Start something else</h2>{tiles}</>)}
-
-      <ul className="facts">
-        <li><LockIcon /><span><b>Private</b>Everything stays in this browser. Nothing is uploaded.</span></li>
-        <li><OfflineIcon /><span><b>Works offline</b>After the first visit, no connection is needed.</span></li>
-        <li><BackupIcon /><span><b>Yours to keep</b>Download a backup file any time, or merge a teammate's notes.</span></li>
-      </ul>
+      )}
+      <p className="home-foot"><LockIcon /> Saved only in this browser. Nothing is uploaded.</p>
     </>
   );
 }
@@ -182,6 +178,15 @@ function StepArt({ kind }: { kind: "write" | "run" | "review" }) {
   );
 }
 
+function TemplateArt() {
+  return (
+    <span className="sa sa--tpl">
+      <span className="tplcard tplcard--back" />
+      <span className="tplcard"><span className="mini__t" />{[80, 64, 72].map((w, i) => <span className="sa__card" key={i}><b>{i + 1}</b><i style={{ width: `${w}%` }} /></span>)}</span>
+    </span>
+  );
+}
+
 function DocIcon() {
   return (
     <svg viewBox="0 0 48 60" width="44" height="56" fill="none">
@@ -193,6 +198,4 @@ function DocIcon() {
 }
 
 const ico = { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-function LockIcon() { return <svg {...ico}><rect x="4" y="9" width="12" height="8.5" rx="2" /><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" /></svg>; }
-function OfflineIcon() { return <svg {...ico}><path d="M2.5 7.5a11 11 0 0 1 15 0M5 10.5a7 7 0 0 1 10 0M7.5 13.3a3.5 3.5 0 0 1 5 0" /><circle cx="10" cy="16" r="0.8" fill="currentColor" /></svg>; }
-function BackupIcon() { return <svg {...ico}><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5" /><path d="M3.5 13v2.5A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5V13" /></svg>; }
+function LockIcon() { return <svg {...ico} width={13} height={13}><rect x="4" y="9" width="12" height="8.5" rx="2" /><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" /></svg>; }
