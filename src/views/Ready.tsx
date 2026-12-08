@@ -13,7 +13,7 @@ export function Ready({ study, update, next, onStart, onEdit }: {
   const taken = study.sessions.some((x) => x.label === label.trim() && x.done);
   return (
     <>
-      <p className="step">Step 2 of 2</p>
+      <p className="step">Step 2 · New session</p>
       <h1>{study.title}</h1>
       <p className="lead">{plural(study.tasks.length, "task")}. When the participant is ready, start the session. The timer starts with it.</p>
       <div className="field field--short">

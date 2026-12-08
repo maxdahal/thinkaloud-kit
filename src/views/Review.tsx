@@ -67,9 +67,7 @@ export function Review({ study, update, say, onPlay, onNext, next }: {
 
   return (
     <>
-      <p className="step">{study.title}</p>
-      <h1>Review</h1>
-      <p className="r-sum">
+      <p className="r-sum r-sum--top">
         {plural(N, "session")}
         {all.rate !== null && ` · ${all.rate}% of tasks passed`}
         {sus && ` · usability score ${sus.avg}`}

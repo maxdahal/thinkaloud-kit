@@ -5,7 +5,7 @@ import { TEMPLATES } from "../logic";
 import { plural, type Say, type Update } from "../shared";
 
 /* Step 1: the test and its tasks, edited in place. */
-export function Create({ study, update, say, onContinue, onBack }: { study: Study; update: Update; say: Say; onContinue: () => void; onBack: () => void }) {
+export function Create({ study, update, say }: { study: Study; update: Update; say: Say }) {
   const [menu, setMenu] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -43,20 +43,9 @@ export function Create({ study, update, say, onContinue, onBack }: { study: Stud
   };
   const remove = (id: string) => update((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }));
   const used = study.sessions.length > 0;
-  const go = () => {
-    // drop empty tasks, name the unnamed ones
-    update((s) => ({
-      ...s,
-      title: s.title.trim() && s.title !== "Untitled study" ? s.title : "Untitled test",
-      tasks: s.tasks.filter((t) => t.title.trim() || t.prompt.trim()).map((t, i) => ({ ...t, title: t.title.trim() || `Task ${i + 1}` })),
-    }));
-    if (!tasks.some((t) => t.title.trim() || t.prompt.trim())) { if (!tasks.length) add(); else list.current?.querySelector<HTMLInputElement>("input")?.focus(); return; }
-    onContinue();
-  };
   return (
     <>
-      <p className="step">Step 1 of 2</p>
-      <h1>{used ? "Edit your test" : "Create your test"}</h1>
+      <h2 className="ws-sec">Test details</h2>
       <div className="field">
         <label htmlFor="name">Test name</label>
         <input className="input" id="name" value={study.title === "Untitled study" ? "" : study.title} placeholder="e.g. Checkout test" onChange={(e) => update((s) => ({ ...s, title: e.target.value }))} />
@@ -113,10 +102,7 @@ export function Create({ study, update, say, onContinue, onBack }: { study: Stud
           </div>
         </div>
       </div>
-      <div className="actions">
-        <button type="button" className="btn btn--primary" onClick={go}>Continue</button>
-        <button type="button" className="link" onClick={onBack}>Back</button>
-      </div>
+      <p className="muted small saved-note">Changes save as you type. When your tasks are ready, start a session from the top.</p>
     </>
   );
 }
