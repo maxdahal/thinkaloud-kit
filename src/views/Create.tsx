@@ -102,7 +102,7 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
           </div>
         </div>
       </div>
-      <p className="muted small saved-note">Changes save as you type. When your tasks are ready, start a session from the top.</p>
+      <p className="muted small saved-note">Changes save as you type.</p>
     </>
   );
 }

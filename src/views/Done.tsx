@@ -51,9 +51,19 @@ export function Done({ study, session, next, onSus, onNext, onReview }: {
           <div><b>Usability score: {score}</b><span>Grade {susGrade(score)}. 68 is average. <button type="button" className="link link--quiet" onClick={() => setAsking(true)}>Change answers</button></span></div>
         )}
       </div>
-      <div className="actions">
-        <button type="button" className="btn btn--primary" onClick={onNext}>Start next session ({next})</button>
-        <button type="button" className="link" onClick={onReview}>Review {plural(done, "session")}</button>
+      <h2 className="next-h">What's next?</h2>
+      <p className="next-sub">You're on step 2 of 3, running sessions. {done < 5 ? `${done} of 5 done for a good first round.` : "You have a full first round."}</p>
+      <div className="next-opts">
+        <button type="button" className={"nopt" + (done < 5 ? " nopt--main" : "")} onClick={onNext}>
+          <span className="nopt__n" aria-hidden="true">2</span>
+          <span className="nopt__b"><b>Run the next session</b><span>Start with {next}{done < 5 ? `, ${5 - done} more for a first round` : ""}</span></span>
+          <span className="acc__chev nopt__go" aria-hidden="true" />
+        </button>
+        <button type="button" className={"nopt" + (done >= 5 ? " nopt--main" : "")} onClick={onReview}>
+          <span className="nopt__n" aria-hidden="true">3</span>
+          <span className="nopt__b"><b>Review results</b><span>See what you've found across {plural(done, "session")}</span></span>
+          <span className="acc__chev nopt__go" aria-hidden="true" />
+        </button>
       </div>
     </>
   );

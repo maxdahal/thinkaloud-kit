@@ -286,7 +286,7 @@ function Shell() {
           : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
         </div>
       </header>
-      <main className={"page" + (TABS.includes(page) ? " page--ws" : page === "home" || page === "guide" ? " page--home" : "")} id="main">
+      <main className={"page" + (TABS.includes(page) ? " page--acc" : page === "home" || page === "guide" ? " page--home" : "")} id="main">
         {page === "home" && (
           <Home study={study} hasTest={hasTest} next={nextLabel(study)}
             live={session ? { label: session.label, task: Math.min(live.taskIdx + 1, study.tasks.length), elapsed: elapsed() } : null}
@@ -295,12 +295,13 @@ function Shell() {
         )}
         {TABS.includes(page) && (
           <Workspace study={study} tab={page as Tab} onTab={(t) => go(t)} liveLabel={session?.label ?? null} next={nextLabel(study)}
-            onStart={() => setNewOpen(true)} onResume={() => go("session")} onBackup={backup} onDelete={() => void deleteTest()}>
-            {page === "create" && <Create study={study} update={update} say={say} />}
-            {page === "sessions" && <Sessions study={study} liveId={live.sessionId} onStart={() => (session ? go("session") : setNewOpen(true))}
-              onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))} onDelete={deleteSession} onPlay={(sid, t) => setPlay({ sid, t })} />}
-            {page === "review" && <Review study={study} update={update} say={say} onPlay={(sid, t) => setPlay({ sid, t })} />}
-          </Workspace>
+            onStart={() => setNewOpen(true)} onResume={() => go("session")} onBackup={backup} onDelete={() => void deleteTest()}
+            panels={{
+              create: <Create study={study} update={update} say={say} />,
+              sessions: <Sessions study={study} liveId={live.sessionId}
+                onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))} onDelete={deleteSession} onPlay={(sid, t) => setPlay({ sid, t })} />,
+              review: <Review study={study} update={update} say={say} onPlay={(sid, t) => setPlay({ sid, t })} />,
+            }} />
         )}
         {page === "session" && session && (
           <Session study={study} session={session} live={live} setLive={setLive} update={update} elapsed={elapsed}
