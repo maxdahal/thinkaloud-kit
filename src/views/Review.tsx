@@ -7,8 +7,8 @@ import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural,
 
 /* Review: one task open at a time. Tick notes that describe the same problem and name them:
    that's a finding. Tasks everyone passed fold away, since there's nothing to sort. */
-export function Review({ study, update, say, onPlay, onNext, next }: {
-  study: Study; update: Update; say: Say; onPlay: (sessionId: string, t: number) => void; onNext: () => void; next: string;
+export function Review({ study, update, say, onPlay }: {
+  study: Study; update: Update; say: Say; onPlay: (sessionId: string, t: number) => void;
 }) {
   const sessions = study.sessions.filter((x) => x.done || Object.keys(x.outcomes).length);
   const N = sessions.length;
@@ -30,6 +30,10 @@ export function Review({ study, update, say, onPlay, onNext, next }: {
   const label = (pid: string) => study.sessions.find((x) => x.id === pid)?.label ?? pid;
   const hasRec = (pid: string) => !!study.sessions.find((x) => x.id === pid)?.recordings?.length;
 
+  const ranked = study.groups
+    .map((g) => ({ g, ppl: new Set(study.observations.filter((o) => o.groupId === g.id).map((o) => o.participantId)).size, task: study.tasks.find((t) => t.id === g.taskId)?.title ?? "" }))
+    .sort((a, b) => b.ppl - a.ppl);
+  const jump = (taskId: string) => { setOpen(taskId); setSel(new Set()); requestAnimationFrame(() => document.getElementById("sort")?.scrollIntoView({ behavior: "smooth" })); };
   const toggleOpen = (id: string) => { setOpen(open === id ? null : id); setSel(new Set()); setName(""); };
   const pick = (id: string, on: boolean) => setSel((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
   const makeFinding = (e: React.FormEvent) => {
@@ -67,12 +71,54 @@ export function Review({ study, update, say, onPlay, onNext, next }: {
 
   return (
     <>
-      <p className="r-sum r-sum--top">
-        {plural(N, "session")}
-        {all.rate !== null && ` · ${all.rate}% of tasks passed`}
-        {sus && ` · usability score ${sus.avg}`}
-        {` · ${left ? plural(left, "note") + " to sort" : "all notes sorted"}`}
-      </p>
+      <div className="stats stats--review">
+        <Stat n={all.rate === null ? "–" : `${all.rate}%`} label="of tasks passed" sub={`${all.pass} of ${all.total} attempts`} />
+        <Stat n={String(N)} label={N === 1 ? "person tested" : "people tested"} sub={`${plural(study.observations.length, "note")}`} />
+        <Stat n={String(study.groups.length)} label={study.groups.length === 1 ? "finding" : "findings"} sub={left ? `${left} notes still to sort` : "all notes sorted"} />
+        {all.seq !== null && <Stat n={String(all.seq)} label="average ease" sub="out of 7" />}
+        {sus && <Stat n={String(Math.round(sus.avg))} label="usability score" sub={sus.avg >= 68 ? "above average (68)" : "below average (68)"} />}
+      </div>
+
+      <section className="panel rsec">
+        <div className="panel__h"><h2>Top findings</h2><span className="muted small">people who ran into it</span></div>
+        {ranked.length ? (
+          <ol className="flist">
+            {ranked.map(({ g, ppl, task }) => (
+              <li key={g.id}>
+                <button type="button" className="flist__btn" onClick={() => jump(g.taskId)}>
+                  <span className="flist__t"><b>{g.title}</b><span>{task}</span></span>
+                  <span className="flist__bar" aria-hidden="true"><i style={{ width: `${(ppl / Math.max(1, N)) * 100}%` }} /></span>
+                  <span className="flist__n">{ppl}/{N}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="empty">No findings yet. Sort notes below to make your first one.</p>}
+      </section>
+
+      <section className="panel rsec">
+        <div className="panel__h"><h2>Results by task</h2><span className="legend"><Mark o="pass" />Passed <Mark o="struggle" />Struggled <Mark o="fail" />Failed</span></div>
+        <div className="rgrid-wrap">
+          <table className="rgrid">
+            <thead><tr><th scope="col">Task</th>{sessions.map((x) => <th scope="col" key={x.id}>{x.label}</th>)}<th scope="col">Passed</th></tr></thead>
+            <tbody>
+              {study.tasks.map((t, i) => {
+                const st = taskStats(study, t.id);
+                return (
+                  <tr key={t.id}>
+                    <th scope="row"><span className="rgrid__n">{i + 1}</span>{t.title}</th>
+                    {sessions.map((x) => <td key={x.id}><Mark o={x.outcomes[t.id]} title={`${x.label}: ${x.outcomes[t.id] ? OUT_LABEL[x.outcomes[t.id]] : "not reached"}`} /></td>)}
+                    <td className="rgrid__p">{st.rate === null ? "–" : `${st.rate}%`}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <h2 className="sort-h" id="sort">Sort notes into findings</h2>
+      <p className="r-sum r-sum--top">{left ? `${plural(left, "note")} to sort. Open a task, tick notes about the same problem, and name it.` : "Every note is in a finding. Open a task to change them."}</p>
 
       <div className="list list--review">
         {study.tasks.map((t, ti) => {
@@ -169,9 +215,12 @@ export function Review({ study, update, say, onPlay, onNext, next }: {
         <p>{left ? "You can copy the report now, or after sorting the rest." : "Everything is sorted. Your report is ready."}</p>
         <div className="actions actions--tight">
           <button type="button" className={"btn" + (left ? "" : " btn--primary")} onClick={copy}>Copy report</button>
-          <button type="button" className="link" onClick={onNext}>Start next session ({next})</button>
         </div>
       </div>
     </>
   );
+}
+
+function Stat({ n, label, sub }: { n: string; label: string; sub: string }) {
+  return <div className="stat"><b>{n}</b><span className="stat__l">{label}</span><span className="stat__s">{sub}</span></div>;
 }

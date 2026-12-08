@@ -11,7 +11,7 @@ import { onRec, pauseRecording, recSession, recState, resumeRecording, startReco
 import { IDLE, nextLabel, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
 import { Create } from "./views/Create";
-import { Ready } from "./views/Ready";
+import { NewSession } from "./views/Ready";
 import { Session } from "./views/Session";
 import { Done } from "./views/Done";
 import { Review } from "./views/Review";
@@ -66,6 +66,7 @@ function Shell() {
   const [saved, setSaved] = useState<"saved" | "failed" | "idle">("idle");
   const [dataOpen, setDataOpen] = useState(false);
   const [tplOpen, setTplOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const rec = useSyncExternalStore(onRec, recState);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -248,9 +249,10 @@ function Shell() {
   /* ---------- which screen ---------- */
   const hasTest = hasContent(study);
   let page: View = view;
+  if (page === "ready") page = "sessions";
   if (page === "session" && !session) page = "home";
   if (page === "done" && !study.sessions.find((x) => x.id === doneId)) page = hasTest ? "review" : "home";
-  if ((page === "review" || page === "ready" || page === "sessions") && !hasTest) page = "home";
+  if ((page === "review" || page === "sessions") && !hasTest) page = "home";
   const doneSession = study.sessions.find((x) => x.id === doneId);
   const lastTab: View = TABS.includes(view) ? view : study.sessions.some((x) => x.done) ? "sessions" : "create";
   const nudge = page !== "session" && needsBackup(study);
@@ -284,28 +286,27 @@ function Shell() {
           : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
         </div>
       </header>
-      <main className={"page" + (page === "home" || page === "guide" || TABS.includes(page) ? " page--home" : "")} id="main">
+      <main className={"page" + (TABS.includes(page) ? " page--ws" : page === "home" || page === "guide" ? " page--home" : "")} id="main">
         {page === "home" && (
           <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
             onNew={() => (hasTest ? void newTest() : create())} onTemplate={() => setTplOpen(true)} onSample={() => void sample()} onRestore={() => pickFile("restore")}
-            onStart={() => go("ready")} onResume={() => go("session")} onSessions={() => go("sessions")} />
+            onStart={() => setNewOpen(true)} onResume={() => go("session")} onSessions={() => go("sessions")} />
         )}
         {TABS.includes(page) && (
           <Workspace study={study} tab={page as Tab} onTab={(t) => go(t)} liveLabel={session?.label ?? null} next={nextLabel(study)}
-            onStart={() => go("ready")} onResume={() => go("session")} onBackup={backup} onDelete={() => void deleteTest()}>
+            onStart={() => setNewOpen(true)} onResume={() => go("session")} onBackup={backup} onDelete={() => void deleteTest()}>
             {page === "create" && <Create study={study} update={update} say={say} />}
-            {page === "sessions" && <Sessions study={study} liveId={live.sessionId} onStart={() => (session ? go("session") : go("ready"))}
+            {page === "sessions" && <Sessions study={study} liveId={live.sessionId} onStart={() => (session ? go("session") : setNewOpen(true))}
               onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))} onDelete={deleteSession} onPlay={(sid, t) => setPlay({ sid, t })} />}
-            {page === "review" && <Review study={study} update={update} say={say} next={nextLabel(study)} onNext={() => go("ready")} onPlay={(sid, t) => setPlay({ sid, t })} />}
+            {page === "review" && <Review study={study} update={update} say={say} onPlay={(sid, t) => setPlay({ sid, t })} />}
           </Workspace>
         )}
-        {page === "ready" && <Ready study={study} update={update} next={nextLabel(study)} onStart={startSession} onEdit={() => go("create")} />}
         {page === "session" && session && (
           <Session study={study} session={session} live={live} setLive={setLive} update={update} elapsed={elapsed}
             recording={rec === "on" || rec === "starting" ? "on" : rec === "paused" ? "paused" : "off"} onStopRec={stopRecording} onEnd={endSession} />
         )}
         {page === "done" && doneSession && (
-          <Done study={study} session={doneSession} next={nextLabel(study)} onSus={saveSus} onNext={() => go("ready")} onReview={() => go("review")} />
+          <Done study={study} session={doneSession} next={nextLabel(study)} onSus={saveSus} onNext={() => setNewOpen(true)} onReview={() => go("review")} />
         )}
         {page === "guide" && <Guide />}
       </main>
@@ -314,6 +315,7 @@ function Shell() {
         onReport={() => { download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html"); say("Report downloaded. Open it to read, print or save as PDF."); }}
         onCsv={() => { download(`${slug(study.title)}-findings.csv`, rainbowCsv(study), "text/csv"); say("Spreadsheet downloaded."); }}
         onNew={() => void newTest()} />}
+      {newOpen && <NewSession study={study} update={update} next={nextLabel(study)} onStart={startSession} onClose={() => setNewOpen(false)} />}
       {tplOpen && <TemplateDialog onPick={(id) => void applyTemplate(id)} onClose={() => setTplOpen(false)} />}
       {play && (() => { const ss = study.sessions.find((x) => x.id === play.sid); return ss ? <Player session={ss} t={play.t} onClose={() => setPlay(null)} /> : null; })()}
       {toast && (
