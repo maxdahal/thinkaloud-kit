@@ -1,18 +1,48 @@
 import { useState } from "react";
 import type { Study } from "../types";
-import { susScore } from "../logic";
+import { studySus, susScore, taskStats } from "../logic";
 import { Mark, OUT_LABEL, isQuote, mins, mmss, plural } from "../shared";
 
 /* Every session in one list. Open one to read its notes, task by task. */
 export function Sessions({ study, next, onStart, onPlay }: { study: Study; next: string; onStart: () => void; onPlay: (sid: string, t: number) => void }) {
   const list = [...study.sessions].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const [open, setOpen] = useState<string | null>(null);
+  const done = list.filter((x) => x.done).length;
+  const all = taskStats(study);
+  const sus = studySus(study);
   return (
     <>
       <div className="page-h">
-        <div><h1>Sessions</h1><p className="r-sum">{plural(list.filter((x) => x.done).length, "session")} done{list.length < 5 ? ` · ${5 - list.length} more makes a good first round` : ""}</p></div>
+        <div><p className="step">{study.title}</p><h1>Sessions</h1><p className="r-sum">{plural(list.filter((x) => x.done).length, "session")} done{list.length < 5 ? ` · ${5 - list.length} more makes a good first round` : ""}</p></div>
         <button type="button" className="btn btn--primary" onClick={onStart}>Start session {next}</button>
       </div>
+      {done > 0 && (
+        <>
+          <div className="stats">
+            <Stat n={all.rate === null ? "–" : `${all.rate}%`} label="tasks passed" sub={`${all.pass} of ${all.total} attempts`} />
+            <Stat n={String(study.observations.length)} label="notes" sub={plural(study.groups.length, "finding")} />
+            {all.seq !== null && <Stat n={String(all.seq)} label="average ease" sub="out of 7" />}
+            {sus && <Stat n={String(Math.round(sus.avg))} label="usability score" sub={sus.avg >= 68 ? "above average (68)" : "below average (68)"} />}
+          </div>
+          <section className="panel panel--tasks">
+            <div className="panel__h"><h2>How each task went</h2></div>
+            <ol className="tlist">
+              {study.tasks.map((t, i) => {
+                const st = taskStats(study, t.id);
+                return (
+                  <li key={t.id}>
+                    <span className="tlist__n">{i + 1}</span>
+                    <span className="tlist__t">{t.title}</span>
+                    <span className="tlist__bar" aria-label={st.rate === null ? "Not run yet" : `${st.rate}% passed`}>{st.rate !== null && <i style={{ width: `${st.rate}%` }} />}</span>
+                    <span className="tlist__p">{st.rate === null ? "–" : `${st.rate}%`}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+          <h2 className="home-sub home-sub--sm">People</h2>
+        </>
+      )}
       {!list.length ? (
         <div className="emptycard">
           <span className="avatar avatar--lg" aria-hidden="true">P1</span>
@@ -20,7 +50,7 @@ export function Sessions({ study, next, onStart, onPlay }: { study: Study; next:
           <span>Each person you test with gets a row here, with how every task went.</span>
         </div>
       ) : (
-        <div className="slist slist--page">
+        <div className={"slist slist--page" + (done ? " slist--after" : "")}>
           <div className="slist__head" aria-hidden="true">
             <span>Participant</span>
             <span className="slist__tasks">{study.tasks.map((t, i) => <span key={t.id} title={t.title}>{i + 1}</span>)}</span>
@@ -70,4 +100,8 @@ export function Sessions({ study, next, onStart, onPlay }: { study: Study; next:
       )}
     </>
   );
+}
+
+function Stat({ n, label, sub }: { n: string; label: string; sub: string }) {
+  return <div className="stat"><b>{n}</b><span className="stat__l">{label}</span><span className="stat__s">{sub}</span></div>;
 }

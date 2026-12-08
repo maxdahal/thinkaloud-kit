@@ -1,140 +1,70 @@
 import type { Study } from "../types";
-import { studySus, taskStats } from "../logic";
-import { Mark, mins, plural } from "../shared";
+import { Mark, plural } from "../shared";
 import { STEPS } from "../content";
 
-/* Start screen. New here: pick a tile, see how it works, keep some prompts handy.
-   With a test underway: how it's going, the latest sessions, and what to do next. */
-export function Home({ study, hasTest, liveLabel, next, onCreate, onNewBlank, onTemplate, onSample, onRestore, onStart, onResume, onSessions }: {
+/* Home always explains what the app is and how to start. If a test is underway,
+   one slim line offers to carry on; its details live under Sessions. */
+export function Home({ study, hasTest, liveLabel, next, onNew, onTemplate, onSample, onRestore, onStart, onResume, onSessions }: {
   study: Study; hasTest: boolean; liveLabel: string | null; next: string;
-  onCreate: () => void; onNewBlank: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
+  onNew: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
   onStart: () => void; onResume: () => void; onSessions: () => void;
 }) {
-  const done = study.sessions.filter((x) => x.done);
-  const all = taskStats(study);
-  const sus = studySus(study);
-  const notes = study.observations.length;
-  const recent = [...done].sort((a, b) => b.dateISO.localeCompare(a.dateISO)).slice(0, 3);
-
-  const tiles = (
-    <div className="tiles">
-      <button type="button" className="tile" onClick={onCreate}>
-        <span className="tile__art art-new" aria-hidden="true"><span className="plus" /></span>
-        <span className="tile__name">New test</span>
-      </button>
-      <button type="button" className="tile" onClick={onTemplate}>
-        <span className="tile__art art-tpl" aria-hidden="true"><TemplateArt /></span>
-        <span className="tile__name">From a template</span>
-      </button>
-      <button type="button" className="tile" onClick={onSample}>
-        <span className="tile__art art-sample" aria-hidden="true"><MiniSession /></span>
-        <span className="tile__name">Sample test</span>
-      </button>
-      <button type="button" className="tile" onClick={onRestore}>
-        <span className="tile__art art-open" aria-hidden="true"><DocIcon /></span>
-        <span className="tile__name">Open a backup</span>
-      </button>
-    </div>
-  );
-
+  const done = study.sessions.filter((x) => x.done).length;
   return (
     <>
-      {!hasTest ? (
-        <>
-          <header className="hero">
-            <h1>Run usability tests without losing track</h1>
-            <p>Thinkaloud Kit shows one task at a time, so you can watch the person instead of the screen.</p>
-          </header>
-          {tiles}
-
-          <h2 className="home-sub">How it works</h2>
-          <div className="steps">
-            {STEPS.map((s, i) => (
-              <div className="stepcard" key={s.title}>
-                <span className="stepcard__art" aria-hidden="true"><StepArt kind={s.art} /></span>
-                <span className="stepcard__n">{i + 1}</span>
-                <b>{s.title}</b>
-                <span>{s.line}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <header className="hero hero--test">
-            <p className="hero__k">Your test</p>
-            <h1>{study.title}</h1>
-            {study.goal && <p>{study.goal}</p>}
-            <div className="current__acts">
-              {liveLabel
-                ? <button type="button" className="btn btn--primary" onClick={onResume}><span className="rec-dot" aria-hidden="true" />Back to the session with {liveLabel}</button>
-                : <button type="button" className="btn btn--primary" onClick={onStart}>Start session {next}</button>}
-            </div>
-          </header>
-
-          {done.length > 0 && <div className="stats">
-            <Stat n={String(done.length)} label={done.length === 1 ? "session" : "sessions"} sub={done.length >= 5 ? "a full first round" : `${5 - done.length} more for a first round`} />
-            <Stat n={all.rate === null ? "–" : `${all.rate}%`} label="tasks passed" sub={all.total ? `${all.pass} of ${all.total} attempts` : "no sessions yet"} />
-            <Stat n={String(notes)} label={notes === 1 ? "note" : "notes"} sub={`${plural(study.groups.length, "finding")}`} />
-            {sus && <Stat n={String(Math.round(sus.avg))} label="usability score" sub={sus.avg >= 68 ? "above average (68)" : "below average (68)"} />}
-          </div>}
-
-          <div className={"home-cols" + (done.length ? "" : " home-cols--one")}>
-            <section className="panel">
-              <div className="panel__h"><h2>Tasks</h2></div>
-              <ol className="tlist">
-                {study.tasks.map((t, i) => {
-                  const st = taskStats(study, t.id);
-                  return (
-                    <li key={t.id}>
-                      <span className="tlist__n">{i + 1}</span>
-                      <span className="tlist__t">{t.title}</span>
-                      <span className="tlist__bar" aria-label={st.rate === null ? "Not run yet" : `${st.rate}% passed`}>
-                        {st.rate !== null && <i style={{ width: `${st.rate}%` }} />}
-                      </span>
-                      <span className="tlist__p">{st.rate === null ? "–" : `${st.rate}%`}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-
-            {done.length > 0 && (
-            <section className="panel">
-              <div className="panel__h"><h2>Recent sessions</h2>{done.length > 0 && <button type="button" className="link" onClick={onSessions}>See all</button>}</div>
-              {recent.length ? (
-                <ul className="slist">
-                  {recent.map((x) => (
-                    <li key={x.id}>
-                      <span className="avatar" aria-hidden="true">{x.label.replace(/^P/, "")}</span>
-                      <span className="slist__b"><b>{x.label}</b><span>{new Date(x.dateISO).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {mins(x.durationSec)}</span></span>
-                      <span className="slist__m">{study.tasks.map((t) => <Mark key={t.id} o={x.outcomes[t.id]} />)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="empty">Sessions you run show up here.</p>}
-            </section>
-            )}
-          </div>
-        </>
-      )}
-
+      <header className="hero">
+        <h1>Run usability tests without losing track</h1>
+        <p>Thinkaloud Kit shows one task at a time, so you can watch the person instead of the screen.</p>
+      </header>
 
       {hasTest && (
-        <div className="more">
-          <span>Start another test</span>
-          <button type="button" className="link" onClick={onNewBlank}>Blank</button>
-          <button type="button" className="link" onClick={onTemplate}>From a template</button>
-          <button type="button" className="link" onClick={onRestore}>Open a backup</button>
+        <div className="continue">
+          <span className="continue__icon" aria-hidden="true">{liveLabel ? <span className="rec-dot" /> : <Mark o="pass" />}</span>
+          <span className="continue__b">
+            <b>{study.title}</b>
+            <span>{liveLabel ? `Session with ${liveLabel} in progress` : `${plural(study.tasks.length, "task")} · ${plural(done, "session")}`}</span>
+          </span>
+          {done > 0 && !liveLabel && <button type="button" className="link" onClick={onSessions}>Details</button>}
+          {liveLabel
+            ? <button type="button" className="btn btn--primary btn--small" onClick={onResume}>Back to {liveLabel}</button>
+            : <button type="button" className="btn btn--primary btn--small" onClick={onStart}>Start session {next}</button>}
         </div>
       )}
+
+      <div className="tiles">
+        <button type="button" className="tile" onClick={onNew}>
+          <span className="tile__art art-new" aria-hidden="true"><span className="plus" /></span>
+          <span className="tile__name">New test</span>
+        </button>
+        <button type="button" className="tile" onClick={onTemplate}>
+          <span className="tile__art art-tpl" aria-hidden="true"><TemplateArt /></span>
+          <span className="tile__name">From a template</span>
+        </button>
+        <button type="button" className="tile" onClick={onSample}>
+          <span className="tile__art art-sample" aria-hidden="true"><MiniSession /></span>
+          <span className="tile__name">Sample test</span>
+        </button>
+        <button type="button" className="tile" onClick={onRestore}>
+          <span className="tile__art art-open" aria-hidden="true"><DocIcon /></span>
+          <span className="tile__name">Open a backup</span>
+        </button>
+      </div>
+
+      <h2 className="home-sub">How it works</h2>
+      <div className="steps">
+        {STEPS.map((s, i) => (
+          <div className="stepcard" key={s.title}>
+            <span className="stepcard__art" aria-hidden="true"><StepArt kind={s.art} /></span>
+            <span className="stepcard__n">{i + 1}</span>
+            <b>{s.title}</b>
+            <span>{s.line}</span>
+          </div>
+        ))}
+      </div>
+
       <p className="home-foot"><LockIcon /> Saved only in this browser. Nothing is uploaded.</p>
     </>
   );
-}
-
-function Stat({ n, label, sub }: { n: string; label: string; sub: string }) {
-  return <div className="stat"><b>{n}</b><span className="stat__l">{label}</span><span className="stat__s">{sub}</span></div>;
 }
 
 /* Small pictures. Built from shapes, so they follow light and dark mode. */

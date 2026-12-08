@@ -265,9 +265,8 @@ function Shell() {
       <main className={"page" + (page === "home" || page === "sessions" || page === "guide" ? " page--home" : "")} id="main">
         {page === "home" && (
           <Home study={study} hasTest={hasTest} liveLabel={session?.label ?? null} next={nextLabel(study)}
-            onCreate={create} onSample={() => void sample()} onRestore={() => pickFile("restore")}
-            onStart={() => go("ready")} onResume={() => go("session")}
-            onSessions={() => go("sessions")} onTemplate={() => setTplOpen(true)} onNewBlank={() => void newTest()} />
+            onNew={() => (hasTest ? void newTest() : create())} onTemplate={() => setTplOpen(true)} onSample={() => void sample()} onRestore={() => pickFile("restore")}
+            onStart={() => go("ready")} onResume={() => go("session")} onSessions={() => go("sessions")} />
         )}
         {page === "create" && <Create study={study} update={update} say={say} onContinue={() => go("ready")} onBack={() => go("home")} />}
         {page === "ready" && <Ready study={study} update={update} next={nextLabel(study)} onStart={startSession} onEdit={() => go("create")} />}
