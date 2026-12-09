@@ -6,15 +6,14 @@ import { AppIcon } from "../App";
 export type ShellPage = "home" | "tests" | "guide" | "create" | "sessions" | "sort" | "review";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
-/* Unified Notion/Linear-style app shell: one persistent left sidebar across Home, Saved tests,
-   Guide, and the active test. When a test is open, a clear Active Test switcher button in the
-   sidebar and page header lets users always see which single test they are in. */
+/* Clean left sidebar with ONLY app-level destinations (Home, Saved tests, Guide, Backup & export).
+   Inside a test, steps run strictly sequentially (1 Script → 2 Sessions → 3 Sort notes → 4 Results)
+   via a calm progress bar at the top of the study canvas and inline Back / Next buttons underneath. */
 export function Workspace({
-  study, isActive, savedCount, page, onGo, onNew, onOpenData, onOpenSwitcher, needsBackup,
+  study, savedCount, page, onGo, onNew, onOpenData, onOpenSwitcher, needsBackup,
   liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, children,
 }: {
   study: Study;
-  isActive: boolean;
   savedCount: number;
   page: ShellPage;
   onGo: (p: ShellPage) => void;
@@ -36,56 +35,15 @@ export function Workspace({
   const left = study.observations.filter((o) => !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
   const stats = taskStats(study);
   const title = study.title && study.title !== "Untitled study" ? study.title : "New test";
-  const showStudyTree = isActive || page === "create";
   const inStudyPage = page === "create" || page === "sessions" || page === "sort" || page === "review";
 
-  type Step = {
-    id: Tab;
-    label: string;
-    short: string;
-    count: string;
-    tone?: "ok" | "accent" | "live";
-    done: boolean;
-    locked: string | null;
-  };
-
-  const steps: Step[] = [
-    {
-      id: "create",
-      label: "Script",
-      short: "Script",
-      count: named ? String(named) : "",
-      done: named > 0,
-      locked: null,
-    },
-    {
-      id: "sessions",
-      label: "Sessions",
-      short: "Sessions",
-      count: liveLabel ? "Live" : done ? String(done) : "",
-      tone: liveLabel ? "live" : undefined,
-      done: done > 0,
-      locked: named ? null : "Add a task first",
-    },
-    {
-      id: "sort",
-      label: "Sort notes",
-      short: "Sort",
-      count: !done ? "" : left ? `${left}` : "",
-      tone: done > 0 && left > 0 ? "accent" : undefined,
-      done: done > 0 && left === 0,
-      locked: done ? null : "Run a session first",
-    },
-    {
-      id: "review",
-      label: "Results",
-      short: "Results",
-      count: !done ? "" : study.completedAt ? "Done" : study.groups.length ? String(study.groups.length) : "",
-      tone: study.completedAt ? "ok" : undefined,
-      done: !!study.completedAt,
-      locked: done ? null : "Run a session first",
-    },
+  const steps: { id: Tab; label: string; short: string }[] = [
+    { id: "create", label: "Script", short: "Script" },
+    { id: "sessions", label: "Sessions", short: "Sessions" },
+    { id: "sort", label: "Sort notes", short: "Sort" },
+    { id: "review", label: "Results", short: "Results" },
   ];
+  const currentIdx = steps.findIndex((s) => s.id === page);
 
   const nextAfterSessions: Tab = left > 0 ? "sort" : "review";
   const nextAfterSessionsLabel = left > 0 ? "Next: Sort notes →" : "Next: Results →";
@@ -140,7 +98,7 @@ export function Workspace({
     },
   };
 
-  const stepNext: Partial<Record<ShellPage, { hint?: string; action: React.ReactNode; narrow?: boolean }>> = {
+  const stepNext: Partial<Record<ShellPage, { back?: { label: string; to: Tab }; hint?: string; action: React.ReactNode; narrow?: boolean }>> = {
     create: {
       narrow: true,
       hint: named ? `${plural(named, "task")} ready` : "Add at least one task to continue",
@@ -150,15 +108,21 @@ export function Workspace({
         </button>
       ),
     },
-    sessions: done > 0 ? {
-      hint: left > 0 ? `${plural(left, "note")} ready to sort` : `${plural(done, "session")} finished`,
+    sessions: {
+      back: { label: "← Edit script", to: "create" },
+      hint: done === 0
+        ? "Run at least one session before moving on"
+        : left > 0
+          ? `${plural(left, "note")} ready to sort`
+          : `${plural(done, "session")} finished`,
       action: (
-        <button type="button" className="btn btn--primary" onClick={() => onGo(nextAfterSessions)}>
+        <button type="button" className="btn btn--primary" disabled={done === 0} onClick={() => onGo(nextAfterSessions)}>
           {nextAfterSessionsLabel}
         </button>
       ),
-    } : undefined,
+    },
     sort: {
+      back: { label: "← Sessions", to: "sessions" },
       hint: left ? `${plural(left, "note")} left to sort — you can still view Results anytime` : "All notes sorted into findings",
       action: (
         <button type="button" className="btn btn--primary" onClick={() => onGo("review")}>
@@ -167,6 +131,7 @@ export function Workspace({
       ),
     },
     review: {
+      back: { label: "← Edit notes", to: "sort" },
       hint: study.completedAt
         ? `Marked done on ${new Date(study.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
         : "Export your report or mark this test complete",
@@ -184,7 +149,8 @@ export function Workspace({
 
   return (
     <div className="studio">
-      <aside className="sb" aria-label="Workspace navigation">
+      {/* App-level sidebar ONLY: Home, Saved tests, Guide, Backup & export */}
+      <aside className="sb" aria-label="App navigation">
         <div className="sb__top">
           <button type="button" className="sb__brand" onClick={() => onGo("home")}>
             <AppIcon />
@@ -195,7 +161,7 @@ export function Workspace({
           </button>
         </div>
 
-        <nav className="sb__group" aria-label="General">
+        <nav className="sb__group" aria-label="Main">
           <button type="button" className={"sb__row" + (page === "home" ? " is-active" : "")} aria-current={page === "home" ? "page" : undefined} onClick={() => onGo("home")}>
             <HomeIcon /><span>Home</span>
           </button>
@@ -209,67 +175,6 @@ export function Workspace({
           </button>
         </nav>
 
-        <div className="sb__divider" />
-
-        {showStudyTree ? (
-          <nav className="sb__group sb__tree" aria-label="Current test">
-            <div className="sb__sec-row">
-              <span className="sb__sec">In test</span>
-              {study.completedAt && <span className="sb__done-tag">Done</span>}
-            </div>
-            <button type="button" className="sb__switcher" onClick={onOpenSwitcher} title="Switch, close, or delete active test">
-              <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
-              <span className="sb__switcher-title">{title}</span>
-              <ChevronDown />
-            </button>
-            {liveLabel && (
-              <button type="button" className="sb__live" onClick={onResume}>
-                <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
-                <span>{liveLabel} live</span>
-                <b>Resume</b>
-              </button>
-            )}
-            <ol className="sb__steps">
-              {steps.map((s, i) => {
-                const active = page === s.id;
-                const state = active ? "is-active" : s.locked ? "is-locked" : s.done ? "is-done" : "is-todo";
-                return (
-                  <li key={s.id} className={"sb__item " + state}>
-                    <button
-                      type="button"
-                      className="sb__btn"
-                      disabled={!!s.locked}
-                      aria-current={active ? "step" : undefined}
-                      title={s.locked ?? undefined}
-                      onClick={() => !active && onGo(s.id)}
-                    >
-                      <span className="sb__num" aria-hidden="true">
-                        {s.done && !active ? <CheckIcon /> : i + 1}
-                      </span>
-                      <span className="sb__label">{s.label}</span>
-                      {s.count && (
-                        <span className={"sb__badge" + (s.tone ? ` sb__badge--${s.tone}` : "")}>
-                          {s.count}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-        ) : (
-          <div className="sb__empty">
-            <span className="sb__sec">Active test</span>
-            <p>No test open.</p>
-            {savedCount > 0 && (
-              <button type="button" className="link sb__open-saved" onClick={onOpenSwitcher}>
-                Switch or open a test →
-              </button>
-            )}
-          </div>
-        )}
-
         <div className="sb__foot">
           <button type="button" className={"sb__row" + (needsBackup ? " sb__row--nudge" : "")} onClick={onOpenData}>
             <ShareIcon />
@@ -279,13 +184,12 @@ export function Workspace({
         </div>
       </aside>
 
-      {/* Mobile compact header (hidden on desktop) */}
-      <header className="mbar" aria-label="Workspace navigation">
+      {/* Mobile compact app bar */}
+      <header className="mbar" aria-label="App navigation">
         <div className="mbar__row">
-          <button type="button" className="mbar__home" onClick={() => (showStudyTree && inStudyPage ? onOpenSwitcher() : onGo("home"))}>
+          <button type="button" className="mbar__home" onClick={() => onGo("home")}>
             <AppIcon />
-            <span className="mbar__title">{showStudyTree && inStudyPage ? title : "Thinkaloud Kit"}</span>
-            {showStudyTree && inStudyPage && <ChevronDown />}
+            <span className="mbar__title">Thinkaloud Kit</span>
           </button>
           <div className="mbar__utils">
             <button type="button" className={"mbar__pill" + (page === "home" ? " is-active" : "")} onClick={() => onGo("home")}>Home</button>
@@ -294,28 +198,6 @@ export function Workspace({
             <button type="button" className="iconbtn" onClick={onOpenData} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>
           </div>
         </div>
-        {showStudyTree && (
-          <ol className="mbar__steps">
-            {steps.map((s, i) => {
-              const active = page === s.id;
-              const state = active ? "is-active" : s.locked ? "is-locked" : s.done ? "is-done" : "is-todo";
-              return (
-                <li key={s.id} className={"mbar__item " + state}>
-                  <button
-                    type="button"
-                    className="mbar__btn"
-                    disabled={!!s.locked}
-                    aria-current={active ? "step" : undefined}
-                    onClick={() => !active && onGo(s.id)}
-                  >
-                    <span className="mbar__n" aria-hidden="true">{s.done && !active ? <CheckIcon /> : i + 1}</span>
-                    <span>{s.short}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
       </header>
 
       <div className="studio__main">
@@ -323,11 +205,37 @@ export function Workspace({
           <div className={"studio__head-in" + (page === "sort" ? " studio__head-in--wide" : "")}>
             <div className="studio__hgroup">
               {inStudyPage && (
-                <button type="button" className="studio__ctx" onClick={onOpenSwitcher} title="Active test — click to switch, close, or delete">
-                  <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
-                  <span>{title}</span>
-                  <ChevronDown />
-                </button>
+                <div className="seq-top">
+                  <button type="button" className="studio__ctx" onClick={onOpenSwitcher} title="Active test — click to switch, close, or delete">
+                    <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
+                    <span>{title}</span>
+                    <ChevronDown />
+                  </button>
+                  <nav className="seq-bar" aria-label="Study progress">
+                    <ol className="seq-bar__list">
+                      {steps.map((s, i) => {
+                        const isCurrent = i === currentIdx;
+                        const isPast = i < currentIdx;
+                        return (
+                          <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : " is-next")}>
+                            {isPast ? (
+                              <button type="button" className="seq-link" onClick={() => onGo(s.id)} title={`Go back to edit ${s.label}`}>
+                                <span className="seq-n" aria-hidden="true"><CheckIcon /></span>
+                                <span>{s.short}</span>
+                              </button>
+                            ) : (
+                              <span className="seq-label" aria-current={isCurrent ? "step" : undefined}>
+                                <span className="seq-n" aria-hidden="true">{i + 1}</span>
+                                <span>{s.short}</span>
+                              </span>
+                            )}
+                            {i < steps.length - 1 && <span className="seq-sep" aria-hidden="true">›</span>}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </nav>
+                </div>
               )}
               <h1>{head.title}</h1>
               {head.sub && <p className="studio__sub">{head.sub}</p>}
@@ -347,7 +255,14 @@ export function Workspace({
           {children}
           {nextBar && (
             <div className={"step-next" + (nextBar.narrow ? " step-next--narrow" : "")}>
-              {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
+              <div className="step-next__left">
+                {nextBar.back && (
+                  <button type="button" className="btn btn--text" onClick={() => onGo(nextBar.back!.to)}>
+                    {nextBar.back.label}
+                  </button>
+                )}
+                {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
+              </div>
               <div className="step-next__act">{nextBar.action}</div>
             </div>
           )}
@@ -358,7 +273,7 @@ export function Workspace({
 }
 
 function CheckIcon() {
-  return <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
+  return <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 }
 function PlusIcon() {
   return <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>;

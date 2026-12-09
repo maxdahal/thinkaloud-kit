@@ -376,7 +376,6 @@ function Shell() {
         {inShell && (
           <Workspace
             study={study}
-            isActive={active}
             savedCount={studies.length}
             page={page as ShellPage}
             onGo={(p) => { if (p !== "sort") setSortTaskId(null); go(p); }}
@@ -445,7 +444,7 @@ function Shell() {
             recording={rec === "on" || rec === "starting" ? "on" : rec === "paused" ? "paused" : "off"} onStopRec={stopRecording} onEnd={endSession} />
         )}
         {page === "done" && doneSession && (
-          <Done study={study} session={doneSession} next={nextLabel(study)} unsorted={unsortedCount} onSus={saveSus} onNext={() => setNewOpen(true)} onReview={() => go(unsortedCount > 0 ? "sort" : "review")} />
+          <Done study={study} session={doneSession} next={nextLabel(study)} onSus={saveSus} onNext={() => setNewOpen(true)} onSessions={() => go("sessions")} />
         )}
       </main>
 
