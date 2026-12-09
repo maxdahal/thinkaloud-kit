@@ -114,7 +114,7 @@ export function briefMarkdown(s: Study): string {
 
 export function notesMarkdown(s: Study, participantId: string): string {
   const tagLabel = (id: string) => TAGS.find((t) => t.id === id)?.label ?? id;
-  const lines = [`# ${s.title} — ${participantId}`, ""];
+  const lines = [`# ${s.title} — ${pLabel(s, participantId)}`, ""];
   for (const t of s.tasks) {
     const obs = s.observations.filter((o) => o.participantId === participantId && o.taskId === t.id).sort((a, b) => a.t - b.t);
     if (!obs.length) continue;

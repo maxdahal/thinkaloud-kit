@@ -1,4 +1,5 @@
 import { idbGetValue, idbSetValue, uid } from "./store";
+import { normalizeQuoteText } from "./logic";
 
 export interface QuoteRef {
   studyId: string;
@@ -7,6 +8,7 @@ export interface QuoteRef {
   participantLabel: string;
   observationId?: string;
   t?: number;
+  originalQuote?: string; // verbatim pulled text used to detect manual edits
 }
 
 export interface Persona {
@@ -136,6 +138,21 @@ export function mergePersonas(existing: Persona[], incoming: Persona[]): { list:
   }
   const list = [...map.values()].sort((a, b) => b.updatedAt - a.updatedAt);
   return { list, added, updated };
+}
+
+/** Apply a manual edit to a persona's quote, clearing quoteRef/quoteSource if the edited text no longer matches the verbatim pulled quote. */
+export function applyPersonaQuoteEdit(persona: Persona, nextQuote: string): Partial<Persona> {
+  if (!nextQuote.trim()) {
+    return { quote: nextQuote, quoteSource: undefined, quoteRef: undefined };
+  }
+  const hasAttribution = !!(persona.quoteRef || persona.quoteSource);
+  if (!hasAttribution) return { quote: nextQuote };
+
+  const baseline = persona.quoteRef?.originalQuote ?? persona.quote;
+  if (normalizeQuoteText(nextQuote) !== normalizeQuoteText(baseline)) {
+    return { quote: nextQuote, quoteSource: undefined, quoteRef: undefined };
+  }
+  return { quote: nextQuote };
 }
 
 export function blankPersona(): Persona {

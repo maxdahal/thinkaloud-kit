@@ -81,6 +81,7 @@ function Shell() {
   const [restoreConflict, setRestoreConflict] = useState<{ incoming: Study; existingTitle: string } | null>(null);
   const [workspaceConflict, setWorkspaceConflict] = useState<{ studies: Study[]; personas: Persona[]; conflictCount: number } | null>(null);
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
+  const [openSessionId, setOpenSessionId] = useState<string | null>(null);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
 
@@ -219,16 +220,18 @@ function Shell() {
     go("home");
     say("Closed active test. It stays stored in Saved tests.");
   };
-  const openSavedStudy = async (id: string) => {
+  const openSavedStudy = async (id: string, opts?: { view?: View; sessionId?: string }) => {
     const loaded = await loadStudy(id);
     if (!loaded) return;
     await replaceStudy(loaded, true);
     setSwitchOpen(false);
-    const dest: View = loaded.completedAt
-      ? "review"
-      : loaded.sessions.some((x) => x.done)
-        ? "sessions"
-        : "create";
+    setOpenSessionId(opts?.sessionId ?? null);
+    const dest: View = opts?.view
+      ?? (loaded.completedAt
+        ? "review"
+        : loaded.sessions.some((x) => x.done)
+          ? "sessions"
+          : "create");
     go(dest);
   };
   const create = () => {
@@ -628,7 +631,7 @@ function Shell() {
             theme={theme}
             onTheme={setTheme}
             page={page as ShellPage}
-            onGo={(p) => { if (p !== "sort") setSortTaskId(null); go(p); }}
+            onGo={(p) => { if (p !== "sort") setSortTaskId(null); if (p !== "sessions") setOpenSessionId(null); go(p); }}
             onOpenNew={() => setNewTestOpen(true)}
             onOpenData={() => setDataOpen(true)}
             onOpenSwitcher={() => setSwitchOpen(true)}
@@ -661,7 +664,7 @@ function Shell() {
                 personas={personas}
                 studies={studies}
                 onChange={updatePersonas}
-                onOpenStudy={(id) => void openSavedStudy(id)}
+                onOpenStudy={(id, sid) => void openSavedStudy(id, { view: "sessions", sessionId: sid })}
                 say={say}
               />
             )}
@@ -671,6 +674,7 @@ function Shell() {
               <Sessions
                 study={study}
                 liveId={live.sessionId}
+                initialOpenId={openSessionId}
                 next={nextLabel(study)}
                 update={update}
                 say={say}

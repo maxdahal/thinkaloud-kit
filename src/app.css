@@ -1541,3 +1541,22 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 
 .toast__close { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; margin: -4px -6px -4px -4px; border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--bg) 70%, transparent); font-size: 18px; line-height: 1; }
 .toast__close:hover { color: var(--bg); background: color-mix(in srgb, var(--bg) 14%, transparent); }
+
+/* ---------- Phase 2: Post-session editing & Script task reorder ---------- */
+.srow__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.who--edit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.who__title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.who__ctrls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.srow__sel { width: auto; min-height: 34px; padding: 4px 10px; font-size: 13px; font-weight: 500; border-radius: 9px; }
+.srow__sel--ease { min-width: 96px; }
+.srow__addbtn { min-height: 34px; padding: 0 8px; border-radius: 8px; }
+.srow__addbtn:hover { background: var(--fill); text-decoration: none; }
+.srow__addform { margin-top: 8px; }
+.srow__addform .input { font-weight: 400; min-height: 36px; }
+.link--danger-hover:hover { color: var(--fail); }
+.dialog--sus { max-height: calc(100dvh - 48px); overflow-y: auto; }
+
+.tcard__move { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.tcard__mvbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink-2); font-size: 14px; line-height: 1; font-weight: 600; transition: background-color 130ms var(--ease), color 130ms var(--ease); }
+.tcard__mvbtn:hover:not(:disabled) { background: var(--fill); color: var(--ink); }
+.tcard__mvbtn:disabled { opacity: 0.35; cursor: default; }

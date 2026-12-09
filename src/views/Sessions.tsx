@@ -1,15 +1,26 @@
-import { useRef, useState } from "react";
-import type { Session, Study, TranscriptCue } from "../types";
+import { useEffect, useRef, useState } from "react";
+import type { Outcome, Session, Study, TranscriptCue } from "../types";
 import { uid } from "../store";
-import { susScore } from "../logic";
+import { isExactCueQuoted, susGrade, susScore } from "../logic";
+import { notesMarkdown } from "../exporters";
 import { parseTranscript } from "../transcript";
-import { Mark, OUT_LABEL, isQuote, mins, mmss, plural, tagFor, type Say, type Update } from "../shared";
+import { Mark, OUT_LABEL, closeOnBackdrop, isQuote, mins, mmss, plural, tagFor, type Say, type Update } from "../shared";
+import { SusForm } from "./Extras";
 
-/* Every session in one list. Open one to read its notes task by task, or import a
-   Zoom/Meet/Teams transcript (.vtt, .srt, .txt) and click lines to save verbatim quotes. */
-export function Sessions({ study, liveId, next, update, say, onStart, onResume, onDelete, onPlay }: {
+const OUTCOME_OPTS: { id: "" | Outcome; label: string }[] = [
+  { id: "", label: "Not reached" },
+  { id: "pass", label: "Passed" },
+  { id: "struggle", label: "Struggled" },
+  { id: "fail", label: "Failed" },
+  { id: "skipped", label: "Skipped" },
+];
+
+/* Every session in one list. Open one to edit outcomes, ease ratings, SUS answers,
+   add/edit/copy notes task by task, or import a Zoom/Meet/Teams transcript (.vtt, .srt, .txt). */
+export function Sessions({ study, liveId, initialOpenId, next, update, say, onStart, onResume, onDelete, onPlay }: {
   study: Study;
   liveId: string | null;
+  initialOpenId?: string | null;
   next: string;
   update: Update;
   say: Say;
@@ -19,7 +30,7 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
   onPlay: (sid: string, t: number) => void;
 }) {
   const [del, setDel] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => (initialOpenId && study.sessions.some((x) => x.id === initialOpenId) ? initialOpenId : null));
   const [trOpen, setTrOpen] = useState<string | null>(null);
   const [pasteFor, setPasteFor] = useState<string | null>(null);
   const [pasteText, setPasteText] = useState("");
@@ -27,10 +38,87 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
   const [targetTask, setTargetTask] = useState<Record<string, string>>({});
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editNoteDraft, setEditNoteDraft] = useState("");
+  const [addingNoteKey, setAddingNoteKey] = useState<string | null>(null); // `${sid}:${tid}`
+  const [newNoteDraft, setNewNoteDraft] = useState("");
+  const [susForId, setSusForId] = useState<string | null>(null);
   const trFileRef = useRef<HTMLInputElement>(null);
   const trTargetSession = useRef<string | null>(null);
 
+  useEffect(() => {
+    if (initialOpenId && study.sessions.some((x) => x.id === initialOpenId)) {
+      setOpen(initialOpenId);
+    }
+  }, [initialOpenId, study.sessions]);
+
   const list = [...study.sessions].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+
+  const setOutcome = (sid: string, tid: string, val: "" | Outcome) => {
+    update((s) => ({
+      ...s,
+      sessions: s.sessions.map((x) => {
+        if (x.id !== sid) return x;
+        const outcomes = { ...x.outcomes };
+        if (val) outcomes[tid] = val;
+        else delete outcomes[tid];
+        return { ...x, outcomes };
+      }),
+    }));
+  };
+
+  const setEase = (sid: string, tid: string, raw: string) => {
+    const num = Number(raw);
+    update((s) => ({
+      ...s,
+      sessions: s.sessions.map((x) => {
+        if (x.id !== sid) return x;
+        const seq = { ...(x.seq ?? {}) };
+        if (num >= 1 && num <= 7) seq[tid] = num;
+        else delete seq[tid];
+        return { ...x, seq: Object.keys(seq).length ? seq : undefined };
+      }),
+    }));
+  };
+
+  const saveSusFor = (sid: string, answers: number[]) => {
+    update((s) => ({
+      ...s,
+      sessions: s.sessions.map((x) => (x.id === sid ? { ...x, sus: answers } : x)),
+    }));
+    setSusForId(null);
+    const score = susScore(answers);
+    say(score !== null ? `Saved SUS score (${score} · Grade ${susGrade(score)}).` : "Saved SUS answers.");
+  };
+
+  const addManualNote = (sess: Session, tid: string) => {
+    const clean = newNoteDraft.trim();
+    if (!clean) return;
+    update((s) => ({
+      ...s,
+      observations: [
+        ...s.observations,
+        {
+          id: uid(),
+          participantId: sess.id,
+          taskId: tid,
+          t: Math.max(0, Math.round(sess.durationSec || 0)),
+          tag: tagFor(clean),
+          note: clean,
+          observer: s.observer || undefined,
+        },
+      ],
+    }));
+    setNewNoteDraft("");
+    setAddingNoteKey(null);
+  };
+
+  const copySessionNotes = async (sess: Session) => {
+    try {
+      await navigator.clipboard.writeText(notesMarkdown(study, sess.id));
+      say(`Copied notes for ${sess.label}.`);
+    } catch {
+      say("Couldn't copy notes in this browser.");
+    }
+  };
 
   const saveTranscript = (sid: string, raw: string) => {
     const cues = parseTranscript(raw);
@@ -46,6 +134,17 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
     setPasteFor(null);
     setPasteText("");
     say(`Imported ${plural(cues.length, "transcript line")}. Click any line to save it as a quote.`);
+  };
+
+  const removeTranscript = (sid: string) => {
+    const before = study;
+    const label = study.sessions.find((x) => x.id === sid)?.label ?? "session";
+    update((s) => ({
+      ...s,
+      sessions: s.sessions.map((x) => (x.id === sid ? { ...x, transcript: undefined } : x)),
+    }));
+    if (trOpen === sid) setTrOpen(null);
+    say(`Removed transcript from ${label}.`, { label: "Undo", run: () => update(() => before) });
   };
 
   const onTrFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,9 +167,8 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
   const quoteFromCue = (sess: Session, cue: TranscriptCue) => {
     const tid = targetTask[sess.id] || study.tasks[0]?.id;
     if (!tid) return;
+    if (isExactCueQuoted(study.observations, sess.id, cue.text)) return;
     const quoted = `"${cue.text.replace(/^["“]+|["”]+$/g, "")}"`;
-    const exists = study.observations.some((o) => o.participantId === sess.id && o.note === quoted);
-    if (exists) return;
     update((s) => ({
       ...s,
       observations: [
@@ -100,10 +198,9 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
     say("Note deleted.", { label: "Undo", run: () => update(() => before) });
   };
 
-  const isCueQuoted = (sid: string, cue: TranscriptCue) => {
-    const quoted = `"${cue.text.replace(/^["“]+|["”]+$/g, "")}"`;
-    return study.observations.some((o) => o.participantId === sid && (o.note === quoted || o.note.includes(cue.text)));
-  };
+  const isCueQuoted = (sid: string, cue: TranscriptCue) => isExactCueQuoted(study.observations, sid, cue.text);
+
+  const susSession = susForId ? study.sessions.find((x) => x.id === susForId) ?? null : null;
 
   return (
     <>
@@ -155,12 +252,82 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
                 </span>
                 {isOpen && (
                   <div className="srow__body">
+                    <div className="srow__tools">
+                      <button type="button" className="btn btn--small" onClick={() => setSusForId(x.id)}>
+                        {sus !== null ? `Edit SUS (${sus} · ${susGrade(sus)})` : "Add SUS questionnaire"}
+                      </button>
+                      <button type="button" className="btn btn--small" disabled={notes.length === 0} onClick={() => void copySessionNotes(x)}>
+                        Copy session notes
+                      </button>
+                    </div>
+
                     {study.tasks.map((t, i) => {
                       const mine = notes.filter((o) => o.taskId === t.id).sort((a, b) => a.t - b.t);
                       const o = x.outcomes[t.id];
+                      const ease = x.seq?.[t.id];
+                      const addKey = `${x.id}:${t.id}`;
+                      const isAdding = addingNoteKey === addKey;
                       return (
                         <div key={t.id} className="srow__task">
-                          <p className="who"><Mark o={o} />{i + 1}. {t.title}<span className="o">{o ? OUT_LABEL[o] : "Not reached"}{x.seq?.[t.id] ? ` · ease ${x.seq[t.id]}/7` : ""}</span></p>
+                          <div className="who who--edit">
+                            <span className="who__title">
+                              <Mark o={o} />
+                              <span>{i + 1}. {t.title}</span>
+                            </span>
+                            <div className="who__ctrls">
+                              <select
+                                className="input input--sm srow__sel"
+                                aria-label={`Outcome for ${x.label}, Task ${i + 1} ${t.title}`}
+                                value={o ?? ""}
+                                onChange={(e) => setOutcome(x.id, t.id, e.target.value as "" | Outcome)}
+                              >
+                                {OUTCOME_OPTS.map((opt) => (
+                                  <option key={opt.id || "none"} value={opt.id}>{opt.label}</option>
+                                ))}
+                              </select>
+                              <select
+                                className="input input--sm srow__sel srow__sel--ease"
+                                aria-label={`Ease rating for ${x.label}, Task ${i + 1} ${t.title}`}
+                                value={ease ?? ""}
+                                onChange={(e) => setEase(x.id, t.id, e.target.value)}
+                              >
+                                <option value="">Ease: –</option>
+                                {[1, 2, 3, 4, 5, 6, 7].map((v) => (
+                                  <option key={v} value={v}>Ease {v}/7</option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="link link--quiet srow__addbtn"
+                                onClick={() => {
+                                  setAddingNoteKey(isAdding ? null : addKey);
+                                  setNewNoteDraft("");
+                                }}
+                              >
+                                {isAdding ? "Cancel" : "+ Add note"}
+                              </button>
+                            </div>
+                          </div>
+
+                          {isAdding && (
+                            <form
+                              className="note-form note-form--row srow__addform"
+                              onSubmit={(e) => { e.preventDefault(); addManualNote(x, t.id); }}
+                            >
+                              <label className="sr" htmlFor={`addnote-${addKey}`}>Add note for {t.title}</label>
+                              <input
+                                id={`addnote-${addKey}`}
+                                className="input input--sm"
+                                value={newNoteDraft}
+                                autoFocus
+                                onChange={(e) => setNewNoteDraft(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === "Escape") setAddingNoteKey(null); }}
+                                placeholder='Type a note or start with " for a quote'
+                              />
+                              <button type="submit" className="btn btn--small btn--primary" disabled={!newNoteDraft.trim()}>Add</button>
+                            </form>
+                          )}
+
                           {mine.length > 0 && (
                             <ul className="notes notes--sess">
                               {mine.map((n) => (
@@ -208,6 +375,7 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
                             {showTr ? "Hide transcript" : `Open transcript (${cues.length})`}
                           </button>
                           <button type="button" className="link link--quiet" onClick={() => triggerFile(x.id)}>Replace file</button>
+                          <button type="button" className="link link--quiet link--danger-hover" onClick={() => removeTranscript(x.id)}>Remove transcript</button>
                         </>
                       ) : (
                         <>
@@ -291,7 +459,31 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
           })}
         </div>
       )}
+
+      {susSession && (
+        <SessionSusDialog
+          session={susSession}
+          onSave={(answers) => saveSusFor(susSession.id, answers)}
+          onClose={() => setSusForId(null)}
+        />
+      )}
     </>
+  );
+}
+
+function SessionSusDialog({ session, onSave, onClose }: {
+  session: Session;
+  onSave: (answers: number[]) => void;
+  onClose: () => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog dialog--wide dialog--sus" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="sus-dlg-h">
+      <h2 id="sus-dlg-h">SUS questionnaire · {session.label}</h2>
+      <p className="muted">1 means strongly disagree, 5 strongly agree.</p>
+      <SusForm initial={session.sus} onSave={onSave} onSkip={() => dlg.current?.close()} />
+    </dialog>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Group, Observation, Study } from "../types";
 import { uid } from "../store";
-import { SEVERITY, taskStats } from "../logic";
+import { SEVERITY, countedSessions, taskStats } from "../logic";
 import { outcomeCounts } from "../exporters";
 import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural, type Say, type Update } from "../shared";
 
@@ -16,7 +16,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
   initialTaskId?: string | null;
   onPlay: (sessionId: string, t: number) => void;
 }) {
-  const sessions = study.sessions.filter((x) => x.done || Object.keys(x.outcomes).length);
+  const sessions = countedSessions(study);
   const N = sessions.length;
   const toSort = (taskId: string) => (everyonePassed(study, taskId) ? [] : study.observations.filter((o) => o.taskId === taskId && !isSorted(study, o)));
   const firstNeedingSort = () => study.tasks.find((t) => toSort(t.id).length > 0)?.id ?? study.tasks[0]?.id ?? null;
@@ -174,7 +174,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
           {study.tasks.map((t, ti) => {
             const count = toSort(t.id).length;
             const allOk = everyonePassed(study, t.id);
-            const fCount = study.groups.filter((g) => g.taskId === t.id).length;
+            const fCount = study.groups.filter((g) => g.taskId === t.id && study.observations.some((o) => o.groupId === g.id)).length;
             const active = t.id === task.id;
             const statusText = allOk
               ? "All passed"
@@ -282,7 +282,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
 
           {un.length > 0 ? (
             <div className="wb-notes">
-              {sessions.map((x) => {
+              {study.sessions.map((x) => {
                 const mine = un.filter((o) => o.participantId === x.id).sort((a, b) => a.t - b.t);
                 if (!mine.length) return null;
                 const o = x.outcomes[task.id];
@@ -331,7 +331,15 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
                       <div className="fcard__title">
                         {renaming === g.id ? (
                           <form onSubmit={(e) => { e.preventDefault(); rename(g.id, (e.currentTarget.elements.namedItem("t") as HTMLInputElement).value); }}>
-                            <input className="input input--sm" name="t" defaultValue={g.title} aria-label="Finding name" autoFocus onBlur={(e) => rename(g.id, e.target.value)} />
+                            <input
+                              className="input input--sm"
+                              name="t"
+                              defaultValue={g.title}
+                              aria-label="Finding name"
+                              autoFocus
+                              onBlur={(e) => rename(g.id, e.target.value)}
+                              onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
+                            />
                           </form>
                         ) : (
                           <b>{g.title}</b>

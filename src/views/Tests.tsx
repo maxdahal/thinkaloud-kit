@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Study, StudyMeta } from "../types";
 import { loadStudy } from "../store";
-import { severityLabel } from "../logic";
+import { countedSessions, severityLabel } from "../logic";
 import { Mark, closeOnBackdrop, isQuote, mmss, plural } from "../shared";
 
 type RepoFilter = "all" | "critical" | "major" | "quotes";
@@ -21,15 +21,20 @@ export function Tests({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RepoFilter>("all");
   const [loaded, setLoaded] = useState<Study[]>([]);
+  const [loading, setLoading] = useState(false);
   const confirmItem = studies.find((s) => s.id === confirmId) ?? null;
 
   const searching = query.trim().length > 0 || filter !== "all";
 
   useEffect(() => {
-    if (!searching || !studies.length) return;
+    if (!searching || !studies.length) { setLoading(false); return; }
     let cancelled = false;
+    setLoading(true);
     Promise.all(studies.map((m) => loadStudy(m.id))).then((res) => {
-      if (!cancelled) setLoaded(res.filter((x): x is Study => x !== null));
+      if (!cancelled) {
+        setLoaded(res.filter((x): x is Study => x !== null));
+        setLoading(false);
+      }
     });
     return () => { cancelled = true; };
   }, [searching, studies]);
@@ -61,6 +66,8 @@ export function Tests({
           if (q && !hay.includes(q)) continue;
           const notes = st.observations.filter((o) => o.groupId === g.id);
           const ppl = new Set(notes.map((o) => o.participantId)).size;
+          if (ppl === 0) continue;
+          const totalCounted = countedSessions(st).length || st.sessions.length;
           findingHits.push({
             study: st,
             title: g.title,
@@ -68,7 +75,7 @@ export function Tests({
             severity: g.severity,
             task: st.tasks.find((t) => t.id === g.taskId)?.title ?? "",
             ppl,
-            total: st.sessions.length,
+            total: totalCounted,
           });
         }
       }
@@ -206,7 +213,10 @@ export function Tests({
 
           {quoteHits.length > 0 && (
             <section className="ws-section">
-              <h2 className="ws-sec-label">{filter === "quotes" ? `Participant quotes (${quoteHits.length})` : `Matching notes & quotes (${quoteHits.length})`}</h2>
+              <h2 className="ws-sec-label">
+                {filter === "quotes" ? `Participant quotes (${quoteHits.length})` : `Matching notes & quotes (${quoteHits.length})`}
+                {quoteHits.length > 40 ? " · showing first 40" : ""}
+              </h2>
               <div className="tlib">
                 {quoteHits.slice(0, 40).map((hit, i) => (
                   <button key={`${hit.study.id}-q-${i}`} type="button" className="repo-hit" onClick={() => onOpen(hit.study.id)}>
@@ -220,7 +230,9 @@ export function Tests({
             </section>
           )}
 
-          {findingHits.length === 0 && quoteHits.length === 0 && (
+          {loading ? (
+            <p className="muted small" role="status">Searching saved tests…</p>
+          ) : findingHits.length === 0 && quoteHits.length === 0 && (
             <div className="emptycard">
               <b>No matches found</b>
               <span>Try another keyword or switch back to All tests.</span>

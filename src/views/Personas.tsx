@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Study, StudyMeta } from "../types";
 import { loadStudy } from "../store";
 import { download, slug } from "../exporters";
-import { blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona, type QuoteRef } from "../personas";
+import { applyPersonaQuoteEdit, blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona, type QuoteRef } from "../personas";
 import { isQuote, mmss, type Say } from "../shared";
 
 const COLORS: Persona["color"][] = ["blue", "green", "amber", "violet"];
@@ -15,7 +15,7 @@ export function Personas({
   personas: Persona[];
   studies: StudyMeta[];
   onChange: (next: Persona[]) => void;
-  onOpenStudy: (studyId: string) => void;
+  onOpenStudy: (studyId: string, sessionId?: string) => void;
   say: Say;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(() => personas[0]?.id ?? null);
@@ -38,8 +38,9 @@ export function Personas({
         for (const o of st.observations) {
           if (!isQuote(o)) continue;
           const pLabel = st.sessions.find((s) => s.id === o.participantId)?.label ?? o.participantId;
+          const cleanQuote = o.note.replace(/^["“]+|["”]+$/g, "");
           found.push({
-            text: o.note.replace(/^["“]+|["”]+$/g, ""),
+            text: cleanQuote,
             source: `${pLabel} · ${mmss(o.t)} · ${st.title}`,
             ref: {
               studyId: st.id,
@@ -48,6 +49,7 @@ export function Personas({
               participantLabel: pLabel,
               observationId: o.id,
               t: o.t,
+              originalQuote: cleanQuote,
             },
           });
         }
@@ -232,10 +234,7 @@ export function Personas({
               className="input per-quote-input"
               value={active.quote}
               placeholder="A verbatim quote that captures their mindset"
-              onChange={(e) => {
-                const next = e.target.value;
-                patchActive(next.trim() ? { quote: next } : { quote: next, quoteSource: undefined, quoteRef: undefined });
-              }}
+              onChange={(e) => patchActive(applyPersonaQuoteEdit(active, e.target.value))}
             />
             {(() => {
               const ref = active.quoteRef;
@@ -248,7 +247,7 @@ export function Personas({
                 <div className="per-qsrc">
                   <span className="muted small">Source: {displaySource}</span>
                   {liveStudy && (
-                    <button type="button" className="link" onClick={() => onOpenStudy(liveStudy.id)}>
+                    <button type="button" className="link" onClick={() => onOpenStudy(liveStudy.id, ref?.sessionId)}>
                       Open study
                     </button>
                   )}

@@ -139,6 +139,33 @@ export const SEVERITY = [
 ] as const;
 export const severityLabel = (n?: number) => SEVERITY.find((x) => x.id === n)?.label ?? "Not rated";
 
+/** Reorder a task up (-1) or down (+1) without changing any task IDs or linked session data. */
+export function moveTask(tasks: Task[], id: string, dir: -1 | 1): Task[] {
+  const idx = tasks.findIndex((t) => t.id === id);
+  const target = idx + dir;
+  if (idx === -1 || target < 0 || target >= tasks.length) return tasks;
+  const next = [...tasks];
+  [next[idx], next[target]] = [next[target], next[idx]];
+  return next;
+}
+
+/** Normalize quote text (strip surrounding straight/curly quotes, collapse whitespace, lowercase) for exact matching. */
+export function normalizeQuoteText(text: string): string {
+  return text
+    .trim()
+    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/** Exact normalized check for whether a transcript cue has already been saved as a note/quote for this session. */
+export function isExactCueQuoted(observations: Observation[], sessionId: string, cueText: string): boolean {
+  const target = normalizeQuoteText(cueText);
+  if (!target) return false;
+  return observations.some((o) => o.participantId === sessionId && normalizeQuoteText(o.note) === target);
+}
+
 /** Synchronously clean empty tasks, name untitled ones, add/reopen the session, and compute the starting task index against the filtered task list. Returns null if no valid tasks exist. */
 export function prepareSessionStart(
   study: Study,

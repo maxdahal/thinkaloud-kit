@@ -136,7 +136,7 @@ export function Workspace({
       ),
     },
     review: {
-      back: study.observations.length > 0 ? { label: "← Edit notes", to: "sort" } : { label: "← Sessions", to: "sessions" },
+      back: study.observations.some((o) => validTaskIds.has(o.taskId)) ? { label: "← Edit notes", to: "sort" } : { label: "← Sessions", to: "sessions" },
       hint: study.completedAt
         ? `Marked done on ${new Date(study.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
         : "Export your report or mark this test complete",

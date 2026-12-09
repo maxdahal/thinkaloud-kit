@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Study, Task } from "../types";
 import { uid } from "../store";
-import { TEMPLATES, pruneTaskReferences } from "../logic";
+import { TEMPLATES, moveTask, pruneTaskReferences } from "../logic";
 import { plural, type Say, type Update } from "../shared";
 
 /* Step 1: the test and its tasks, edited in place. */
@@ -86,6 +86,7 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
     }
     commitRemove(id);
   };
+  const reorder = (id: string, dir: -1 | 1) => update((s) => ({ ...s, tasks: moveTask(s.tasks, id, dir) }));
   const used = study.sessions.length > 0;
   return (
     <>
@@ -131,6 +132,26 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
             <div className="tcard__top">
               <span className="tcard__n">Task {i + 1}</span>
               <input className="input input--title" aria-label={`Task ${i + 1} name`} value={t.title} placeholder="Short name, e.g. Find a bus" onChange={(e) => setTask(t.id, { title: e.target.value })} />
+              {tasks.length > 1 && (
+                <div className="tcard__move" role="group" aria-label={`Reorder task ${i + 1}`}>
+                  <button
+                    type="button"
+                    className="tcard__mvbtn"
+                    disabled={i === 0}
+                    aria-label={`Move task ${i + 1} up`}
+                    title="Move up"
+                    onClick={() => reorder(t.id, -1)}
+                  >↑</button>
+                  <button
+                    type="button"
+                    className="tcard__mvbtn"
+                    disabled={i === tasks.length - 1}
+                    aria-label={`Move task ${i + 1} down`}
+                    title="Move down"
+                    onClick={() => reorder(t.id, 1)}
+                  >↓</button>
+                </div>
+              )}
               <button type="button" className="remove" onClick={() => remove(t.id)} aria-label={`Remove task ${i + 1}`}>Remove</button>
             </div>
             {confirmTaskId === t.id && (
