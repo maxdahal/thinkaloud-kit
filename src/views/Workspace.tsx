@@ -217,7 +217,7 @@ export function Workspace({
               <ShareIcon />
               {needsBackup && <span className="topbar__dot" aria-hidden="true" />}
             </button>
-            <button type="button" className={"btn topbar__cta" + (inStudyPage ? "" : " btn--primary")} onClick={onOpenNew}>
+            <button type="button" className={"btn topbar__cta" + (inStudyPage || page === "home" ? "" : " btn--primary")} onClick={onOpenNew}>
               <PlusIcon /><span>New test</span>
             </button>
           </div>
