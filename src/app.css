@@ -754,6 +754,23 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 .live-banner--top { margin: 0 0 20px; }
 .guide--flush { margin-top: 0; }
 
+/* Inline next / done row directly underneath each step's content (never fixed to viewport bottom or top bar) */
+.step-next { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.step-next--narrow { max-width: 740px; }
+.step-next__hint { font-size: 13px; color: var(--ink-2); }
+.step-next__act { margin-left: auto; flex: none; }
+.step-next__act .btn { min-height: 40px; padding: 0 18px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+
+/* Notion-style breadcrumb bar for Session and Session-Done screens */
+.crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
+.crumbs__icon { display: inline-grid; place-items: center; flex: none; border: 0; background: none; padding: 3px; margin: -3px 2px -3px -3px; border-radius: 8px; }
+.crumbs__icon:hover { background: var(--fill); }
+.crumbs__icon .appicon { width: 24px; height: 24px; border-radius: 6px; }
+.crumbs__link { border: 0; background: none; padding: 4px 6px; border-radius: 6px; color: var(--ink-2); font-weight: 500; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs__link:hover { background: var(--fill); color: var(--ink); }
+.crumbs__sep { color: var(--line-strong); user-select: none; }
+.crumbs__cur { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 @keyframes studio-in { from { opacity: 0; transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .studio__body { animation: none; } }
 
@@ -961,6 +978,10 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 @media (max-width: 640px) {
   .mbar__n { display: none; }
   .studio__acts .btn { flex: 1; }
+  .step-next { flex-direction: column; align-items: stretch; gap: 10px; }
+  .step-next__act { margin-left: 0; }
+  .step-next__act .btn { width: 100%; }
+  .crumbs__link { max-width: 120px; }
   .proj-card { flex-direction: column; align-items: stretch; }
   .proj-card__acts { width: 100%; }
   .proj-card__acts .btn { flex: 1; }

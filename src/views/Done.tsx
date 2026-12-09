@@ -52,14 +52,18 @@ export function Done({ study, session, next, unsorted, onSus, onNext, onReview }
         )}
       </div>
       <h2 className="next-h">What's next?</h2>
-      <p className="next-sub">You're on step 2 of 4, running sessions. {done < 5 ? `${done} of 5 done for a good first round.` : "You have a full first round."}</p>
+      <p className="next-sub">
+        {done === 1
+          ? "You have 1 session saved. Run another participant or move on to your notes whenever you're ready."
+          : `You have ${done} sessions saved. Run another participant or move on to your notes whenever you're ready.`}
+      </p>
       <div className="next-opts">
-        <button type="button" className={"nopt" + (done < 5 ? " nopt--main" : "")} onClick={onNext}>
+        <button type="button" className="nopt" onClick={onNext}>
           <span className="nopt__n" aria-hidden="true">2</span>
-          <span className="nopt__b"><b>Run the next session</b><span>Start with {next}{done < 5 ? `, ${5 - done} more for a first round` : ""}</span></span>
+          <span className="nopt__b"><b>Run another session</b><span>Start a new session with {next}</span></span>
           <span className="acc__chev nopt__go" aria-hidden="true" />
         </button>
-        <button type="button" className={"nopt" + (done >= 5 ? " nopt--main" : "")} onClick={onReview}>
+        <button type="button" className="nopt" onClick={onReview}>
           <span className="nopt__n" aria-hidden="true">{unsorted > 0 ? "3" : "4"}</span>
           <span className="nopt__b"><b>{unsorted > 0 ? "Sort notes into findings" : "View results"}</b><span>{unsorted > 0 ? `${plural(unsorted, "note")} ready to group across ${plural(done, "session")}` : `See your findings across ${plural(done, "session")}`}</span></span>
           <span className="acc__chev nopt__go" aria-hidden="true" />

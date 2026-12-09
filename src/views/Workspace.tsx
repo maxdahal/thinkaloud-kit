@@ -89,7 +89,7 @@ export function Workspace({
   ];
 
   const nextAfterSessions: Tab = left > 0 ? "sort" : "review";
-  const nextAfterSessionsLabel = left > 0 ? "Done → Sort notes" : "Done → Results";
+  const nextAfterSessionsLabel = left > 0 ? "Next: Sort notes →" : "Next: Results →";
 
   const headerMeta: Record<ShellPage, { title: string; sub?: string; actions?: React.ReactNode }> = {
     home: {
@@ -104,11 +104,6 @@ export function Workspace({
     create: {
       title: "Script",
       sub: named ? `${plural(named, "task")} · saves as you type` : "Name your test and write the tasks to read aloud",
-      actions: (
-        <button type="button" className="btn btn--primary" disabled={!named} onClick={() => onGo("sessions")}>
-          Done → Sessions
-        </button>
-      ),
     },
     sessions: {
       title: "Sessions",
@@ -118,32 +113,16 @@ export function Workspace({
           ? `${done} of ${totalSessions} finished · click a row for notes`
           : "Run sessions one participant at a time",
       actions: liveLabel ? (
-        <>
-          {done > 0 && <button type="button" className="btn" onClick={() => onGo(nextAfterSessions)}>{left > 0 ? "Sort notes" : "Results"}</button>}
-          <button type="button" className="btn btn--primary" onClick={onResume}>
-            <span className="rec-dot" aria-hidden="true" />Resume {liveLabel}
-          </button>
-        </>
-      ) : done >= 5 ? (
-        <>
-          <button type="button" className="btn" onClick={onStart}>+ Start {next}</button>
-          <button type="button" className="btn btn--primary" onClick={() => onGo(nextAfterSessions)}>{nextAfterSessionsLabel}</button>
-        </>
+        <button type="button" className="btn btn--primary" onClick={onResume}>
+          <span className="rec-dot" aria-hidden="true" />Resume {liveLabel}
+        </button>
       ) : (
-        <>
-          {done > 0 && <button type="button" className="btn" onClick={() => onGo(nextAfterSessions)}>{left > 0 ? "Sort notes" : "Results"}</button>}
-          <button type="button" className="btn btn--primary" onClick={onStart}>+ Start {next}</button>
-        </>
+        <button type="button" className="btn" onClick={onStart}>+ Start {next}</button>
       ),
     },
     sort: {
       title: "Sort notes",
       sub: left ? `${plural(left, "note")} left to group` : "All notes grouped into findings",
-      actions: (
-        <button type="button" className="btn btn--primary" onClick={() => onGo("review")}>
-          Done → Results
-        </button>
-      ),
     },
     review: {
       title: "Results",
@@ -152,15 +131,51 @@ export function Workspace({
         <>
           <button type="button" className="btn" onClick={onCopyReport}>Copy report</button>
           <button type="button" className="btn" onClick={onOpenData}>Export</button>
-          <button type="button" className="btn btn--primary" onClick={onFinishStudy}>
-            {study.completedAt ? <><CheckIcon />Done</> : "Done"}
-          </button>
         </>
       ),
     },
   };
 
+  const stepNext: Partial<Record<ShellPage, { hint?: string; action: React.ReactNode; narrow?: boolean }>> = {
+    create: {
+      narrow: true,
+      hint: named ? `${plural(named, "task")} ready` : "Add at least one task to continue",
+      action: (
+        <button type="button" className="btn btn--primary" disabled={!named} onClick={() => onGo("sessions")}>
+          Next: Sessions →
+        </button>
+      ),
+    },
+    sessions: done > 0 ? {
+      hint: left > 0 ? `${plural(left, "note")} ready to sort` : `${plural(done, "session")} finished`,
+      action: (
+        <button type="button" className="btn btn--primary" onClick={() => onGo(nextAfterSessions)}>
+          {nextAfterSessionsLabel}
+        </button>
+      ),
+    } : undefined,
+    sort: {
+      hint: left ? `${plural(left, "note")} left to sort — you can still view Results anytime` : "All notes sorted into findings",
+      action: (
+        <button type="button" className="btn btn--primary" onClick={() => onGo("review")}>
+          Next: Results →
+        </button>
+      ),
+    },
+    review: {
+      hint: study.completedAt
+        ? `Marked done on ${new Date(study.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
+        : "Export your report or mark this test complete",
+      action: (
+        <button type="button" className="btn btn--primary" onClick={onFinishStudy}>
+          {study.completedAt ? <><CheckIcon />Done</> : "Done"}
+        </button>
+      ),
+    },
+  };
+
   const head = headerMeta[page];
+  const nextBar = stepNext[page];
 
   return (
     <div className="studio">
@@ -307,6 +322,12 @@ export function Workspace({
             </div>
           )}
           {children}
+          {nextBar && (
+            <div className={"step-next" + (nextBar.narrow ? " step-next--narrow" : "")}>
+              {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
+              <div className="step-next__act">{nextBar.action}</div>
+            </div>
+          )}
         </div>
       </div>
 

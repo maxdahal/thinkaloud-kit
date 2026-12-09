@@ -291,12 +291,23 @@ function Shell() {
       {!inShell && (
         <header className="bar">
           <div className="bar__in">
-            <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon /><span>Thinkaloud Kit</span></button>
+            <nav className="crumbs" aria-label="Breadcrumb">
+              <button type="button" className="crumbs__icon" onClick={() => go("home")} aria-label="Home" title="Home">
+                <AppIcon />
+              </button>
+              <button type="button" className="crumbs__link" onClick={() => go("sessions")}>
+                {study.title && study.title !== "Untitled study" ? study.title : "Your test"}
+              </button>
+              <span className="crumbs__sep" aria-hidden="true">/</span>
+              <button type="button" className="crumbs__link" onClick={() => go("sessions")}>Sessions</button>
+              <span className="crumbs__sep" aria-hidden="true">/</span>
+              <span className="crumbs__cur" aria-current="page">
+                {page === "session" ? (session?.label ?? "Session") : (doneSession?.label ? `${doneSession.label} summary` : "Summary")}
+              </span>
+            </nav>
             <span className="bar__sp" />
-            {page === "session" ? (
+            {page === "session" && (
               <span className="bar__live"><span className="rec-dot" aria-hidden="true" />Session in progress</span>
-            ) : (
-              <button type="button" className="btn btn--small" onClick={() => go("sessions")}>Back to study</button>
             )}
             {saved === "failed" && <span className="bar__info" role="status">Not saved. Download a backup.</span>}
           </div>

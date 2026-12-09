@@ -204,12 +204,6 @@ export function Review({ study, onPlay, onEditInSort }: {
           </div>
         )}
       </section>
-
-      <p className="muted small results-foot">
-        {study.completedAt
-          ? `Marked done on ${new Date(study.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}. Use Done above anytime to export or revisit your wrap-up checklist.`
-          : "Everything saves in this browser. Click Done at the top right to export your report or mark this test complete."}
-      </p>
     </>
   );
 }
