@@ -1,5 +1,7 @@
-/* Clean workspace Home: plain explanation of what the tool does, 4 real action buttons,
-   and a clear 4-step walkthrough of how a study runs. */
+import { Mark } from "../shared";
+
+/* Spacious, low-text workspace Home: open canvas hero, 4 clear action buttons,
+   minimalist visual 4-step workflow strip, and a quiet 1-line footer strip. */
 export function Home({ onNew, onTemplate, onSample, onRestore }: {
   onNew: () => void;
   onTemplate: () => void;
@@ -7,17 +9,10 @@ export function Home({ onNew, onTemplate, onSample, onRestore }: {
   onRestore: () => void;
 }) {
   return (
-    <div className="home-ws">
-      <section className="home-intro" aria-label="About Thinkaloud Kit">
-        <h2>Run usability tests without losing track</h2>
-        <p>
-          Thinkaloud Kit is a free note-taker for moderated usability sessions. Write your tasks,
-          take timestamped notes one task at a time while watching your participant, and turn them
-          into a rainbow sheet and a short report.
-        </p>
-        <p className="home-intro__sub">
-          Everything stays in your browser with no account, no uploads, and no spreadsheets to build by hand.
-        </p>
+    <div className="home-canvas">
+      <header className="home-hero">
+        <h1>Run usability tests without losing track</h1>
+        <p>Write tasks, take timestamped notes one task at a time, and turn them into a rainbow sheet.</p>
 
         <div className="home-btns" role="group" aria-label="Start a test">
           <button type="button" className="btn btn--primary home-btn" onClick={onNew}>
@@ -33,57 +28,85 @@ export function Home({ onNew, onTemplate, onSample, onRestore }: {
             <UploadIcon /><span>Open backup</span>
           </button>
         </div>
-      </section>
+      </header>
 
-      <section className="ws-section" aria-label="How a test works">
-        <h2 className="ws-sec-label">How a test works</h2>
-        <ol className="flow-strip flow-strip--2">
-          <li>
-            <span className="flow-strip__n">1</span>
-            <b>Write your script</b>
-            <span>Add each task with what you will read aloud and a private note on what success looks like.</span>
+      <section className="home-flow" aria-label="How a test works">
+        <p className="ws-sec-label">How a test works</p>
+        <ol className="hsteps">
+          <li className="hstep">
+            <div className="hstep__viz" aria-hidden="true">
+              <div className="hv-script">
+                <span><b>1</b><i style={{ width: "74%" }} /></span>
+                <span><b>2</b><i style={{ width: "58%" }} /></span>
+                <span><b>3</b><i style={{ width: "66%" }} /></span>
+              </div>
+            </div>
+            <div className="hstep__head">
+              <span className="hstep__n">1</span>
+              <b>Script</b>
+            </div>
+            <p>List tasks to read aloud.</p>
           </li>
-          <li>
-            <span className="flow-strip__n">2</span>
-            <b>Run sessions</b>
-            <span>Work through one task at a time. Type notes with timestamps, start with a quote mark for quotes, and mark how it went.</span>
+
+          <li className="hstep">
+            <div className="hstep__viz" aria-hidden="true">
+              <div className="hv-sess">
+                <div className="hv-sess__line"><time>02:14</time><i style={{ width: "68%" }} /></div>
+                <div className="hv-sess__line hv-sess__q"><time>02:41</time><i style={{ width: "52%" }} /></div>
+                <div className="hv-sess__outs">
+                  <Mark o="pass" /><Mark o="struggle" /><Mark o="fail" />
+                </div>
+              </div>
+            </div>
+            <div className="hstep__head">
+              <span className="hstep__n">2</span>
+              <b>Sessions</b>
+            </div>
+            <p>Take notes one task at a time.</p>
           </li>
-          <li>
-            <span className="flow-strip__n">3</span>
-            <b>Sort notes</b>
-            <span>Review notes task by task, check observations about the same issue, and save them as a finding.</span>
+
+          <li className="hstep">
+            <div className="hstep__viz" aria-hidden="true">
+              <div className="hv-sort">
+                <div className="hv-sort__row"><em className="on" /><i style={{ width: "72%" }} /></div>
+                <div className="hv-sort__row"><em className="on" /><i style={{ width: "56%" }} /></div>
+                <span className="hv-sort__tag">Finding</span>
+              </div>
+            </div>
+            <div className="hstep__head">
+              <span className="hstep__n">3</span>
+              <b>Sort notes</b>
+            </div>
+            <p>Group observations into findings.</p>
           </li>
-          <li>
-            <span className="flow-strip__n">4</span>
-            <b>Share results</b>
-            <span>Check the rainbow sheet and ranked findings, then copy a Markdown report or download CSV, HTML, and JSON backups.</span>
+
+          <li className="hstep">
+            <div className="hstep__viz" aria-hidden="true">
+              <div className="hv-res">
+                <div className="hv-res__row">
+                  <Mark o="pass" /><Mark o="pass" /><Mark o="struggle" />
+                  <span className="hv-res__bar"><i style={{ width: "78%" }} /></span>
+                </div>
+                <div className="hv-res__row">
+                  <Mark o="struggle" /><Mark o="fail" /><Mark o="pass" />
+                  <span className="hv-res__bar"><i style={{ width: "42%" }} /></span>
+                </div>
+              </div>
+            </div>
+            <div className="hstep__head">
+              <span className="hstep__n">4</span>
+              <b>Results</b>
+            </div>
+            <p>Share the rainbow sheet and report.</p>
           </li>
         </ol>
       </section>
 
-      <ul className="home-facts" aria-label="Key details">
-        <li>
-          <LockIcon />
-          <div>
-            <b>Private on this device</b>
-            <span>Notes and recordings never leave your browser.</span>
-          </div>
-        </li>
-        <li>
-          <MergeIcon />
-          <div>
-            <b>Merge teammate notes</b>
-            <span>Combine JSON backups from multiple observers into one study.</span>
-          </div>
-        </li>
-        <li>
-          <ExportIcon />
-          <div>
-            <b>Export anytime</b>
-            <span>Copy a Markdown brief or download a rainbow sheet CSV.</span>
-          </div>
-        </li>
-      </ul>
+      <footer className="home-meta" aria-label="Privacy and export">
+        <span><LockIcon />Saved only in your browser</span>
+        <span><MergeIcon />Merge teammate backups</span>
+        <span><ExportIcon />Export Markdown, CSV &amp; HTML</span>
+      </footer>
     </div>
   );
 }
@@ -93,6 +116,6 @@ function PlusIcon() { return <svg {...ico}><path d="M10 4.5v11M4.5 10h11" /></sv
 function TemplateIcon() { return <svg {...ico}><rect x="3.5" y="3.5" width="13" height="13" rx="2.5" /><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" /></svg>; }
 function SampleIcon() { return <svg {...ico}><path d="M4 14.5h12M6 11.5v3M10 8v6.5M14 5.5v9" /></svg>; }
 function UploadIcon() { return <svg {...ico}><path d="M10 13V4.5M6.5 8 10 4.5 13.5 8" /><path d="M4 13.5v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" /></svg>; }
-function LockIcon() { return <svg {...ico}><rect x="4.5" y="9" width="11" height="8" rx="2" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" /></svg>; }
-function MergeIcon() { return <svg {...ico}><circle cx="6" cy="5.5" r="2" /><circle cx="14" cy="5.5" r="2" /><circle cx="10" cy="14.5" r="2" /><path d="M6 7.5v1.5a3 3 0 0 0 3 3h1M14 7.5v1.5a3 3 0 0 1-3 3h-1" /></svg>; }
-function ExportIcon() { return <svg {...ico}><path d="M10 3v9M6.5 6.5 10 3l3.5 3.5" /><path d="M4 12.5v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" /></svg>; }
+function LockIcon() { return <svg {...ico} width={14} height={14}><rect x="4.5" y="9" width="11" height="8" rx="2" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" /></svg>; }
+function MergeIcon() { return <svg {...ico} width={14} height={14}><circle cx="6" cy="5.5" r="2" /><circle cx="14" cy="5.5" r="2" /><circle cx="10" cy="14.5" r="2" /><path d="M6 7.5v1.5a3 3 0 0 0 3 3h1M14 7.5v1.5a3 3 0 0 1-3 3h-1" /></svg>; }
+function ExportIcon() { return <svg {...ico} width={14} height={14}><path d="M10 3v9M6.5 6.5 10 3l3.5 3.5" /><path d="M4 12.5v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" /></svg>; }

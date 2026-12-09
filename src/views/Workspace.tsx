@@ -200,48 +200,50 @@ export function Workspace({
       </header>
 
       <div className="studio__main">
-        <header className="studio__head">
-          <div className={"studio__head-in" + (page === "sort" ? " studio__head-in--wide" : "")}>
-            <div className="studio__hgroup">
-              {inStudyPage && (
-                <div className="seq-top">
-                  <button type="button" className="studio__ctx" onClick={onOpenSwitcher} title="Active test — click to switch, close, or delete">
-                    <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
-                    <span>{title}</span>
-                    <ChevronDown />
-                  </button>
-                  <nav className="seq-bar" aria-label="Study progress">
-                    <ol className="seq-bar__list">
-                      {steps.map((s, i) => {
-                        const isCurrent = i === currentIdx;
-                        const isPast = i < currentIdx;
-                        return (
-                          <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : " is-next")}>
-                            {isPast ? (
-                              <button type="button" className="seq-link" onClick={() => onGo(s.id)} title={`Go back to edit ${s.label}`}>
-                                <span className="seq-n" aria-hidden="true"><CheckIcon /></span>
-                                <span>{s.short}</span>
-                              </button>
-                            ) : (
-                              <span className="seq-label" aria-current={isCurrent ? "step" : undefined}>
-                                <span className="seq-n" aria-hidden="true">{i + 1}</span>
-                                <span>{s.short}</span>
-                              </span>
-                            )}
-                            {i < steps.length - 1 && <span className="seq-sep" aria-hidden="true">›</span>}
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </nav>
-                </div>
-              )}
-              <h1>{head.title}</h1>
-              {head.sub && <p className="studio__sub">{head.sub}</p>}
+        {page !== "home" && (
+          <header className="studio__head">
+            <div className={"studio__head-in" + (page === "sort" ? " studio__head-in--wide" : "")}>
+              <div className="studio__hgroup">
+                {inStudyPage && (
+                  <div className="seq-top">
+                    <button type="button" className="studio__ctx" onClick={onOpenSwitcher} title="Active test — click to switch, close, or delete">
+                      <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
+                      <span>{title}</span>
+                      <ChevronDown />
+                    </button>
+                    <nav className="seq-bar" aria-label="Study progress">
+                      <ol className="seq-bar__list">
+                        {steps.map((s, i) => {
+                          const isCurrent = i === currentIdx;
+                          const isPast = i < currentIdx;
+                          return (
+                            <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : " is-next")}>
+                              {isPast ? (
+                                <button type="button" className="seq-link" onClick={() => onGo(s.id)} title={`Go back to edit ${s.label}`}>
+                                  <span className="seq-n" aria-hidden="true"><CheckIcon /></span>
+                                  <span>{s.short}</span>
+                                </button>
+                              ) : (
+                                <span className="seq-label" aria-current={isCurrent ? "step" : undefined}>
+                                  <span className="seq-n" aria-hidden="true">{i + 1}</span>
+                                  <span>{s.short}</span>
+                                </span>
+                              )}
+                              {i < steps.length - 1 && <span className="seq-sep" aria-hidden="true">›</span>}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </nav>
+                  </div>
+                )}
+                <h1>{head.title}</h1>
+                {head.sub && <p className="studio__sub">{head.sub}</p>}
+              </div>
+              {head.actions && <div className="studio__acts">{head.actions}</div>}
             </div>
-            {head.actions && <div className="studio__acts">{head.actions}</div>}
-          </div>
-        </header>
+          </header>
+        )}
 
         <div className={"studio__body" + (page === "sort" ? " studio__body--wide" : "")} key={page}>
           {liveLabel && page !== "sessions" && (
