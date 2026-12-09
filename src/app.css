@@ -749,26 +749,27 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 /* Right workspace canvas */
 .studio__main { min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
 .studio__head { position: sticky; top: 0; z-index: 4; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter: saturate(180%) blur(20px); }
-.studio__head-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 960px; margin: 0 auto; padding: 13px 32px; }
+.studio__head-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 960px; margin: 0 auto; padding: 14px 32px 16px; }
 .studio__head-in--wide { max-width: 1080px; }
 .studio__hgroup { min-width: 0; }
-.seq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 6px; }
-.studio__ctx { display: inline-flex; align-items: center; gap: 6px; max-width: 240px; padding: 3px 9px 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 12px; font-weight: 600; transition: border-color 130ms var(--ease); }
-.studio__ctx:hover { border-color: color-mix(in srgb, var(--blue) 50%, var(--line)); }
+.seq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 12px; }
+.studio__ctx { display: inline-flex; align-items: center; gap: 7px; max-width: 240px; min-height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--fill); color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1; transition: border-color 130ms var(--ease), background-color 130ms var(--ease); }
+.studio__ctx:hover { border-color: color-mix(in srgb, var(--blue) 55%, var(--line)); }
 .studio__ctx span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Strict sequential step indicator: past steps clickable to edit, current highlighted, future muted */
-.seq-bar__list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.seq-item { display: inline-flex; align-items: center; gap: 4px; }
-.seq-link, .seq-label { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border: 0; border-radius: 6px; background: none; font-size: 12px; font-weight: 500; color: var(--ink-2); }
-.seq-link { cursor: pointer; }
-.seq-link:hover { background: var(--fill); color: var(--ink); }
-.seq-item.is-current .seq-label { color: var(--blue); font-weight: 600; }
-.seq-item.is-next .seq-label { opacity: 0.48; }
-.seq-n { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--fill); color: var(--ink-2); font-size: 10px; font-weight: 700; }
+/* Prominent sequential step strip: past steps clickable to edit, current highlighted, future clearly readable */
+.seq-bar { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); max-width: 100%; }
+.seq-bar__list { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.seq-item { display: inline-flex; align-items: center; gap: 2px; }
+.seq-link, .seq-label { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 10px 3px 5px; border: 0; border-radius: 8px; background: none; font-size: 13px; line-height: 1; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.seq-link { cursor: pointer; color: var(--ink); transition: background-color 130ms var(--ease); }
+.seq-link:hover { background: var(--fill); }
+.seq-item.is-current .seq-label { background: color-mix(in srgb, var(--blue) 16%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 38%, transparent); color: var(--blue); font-weight: 600; }
+.seq-item.is-next .seq-label { color: var(--ink-2); opacity: 0.78; }
+.seq-n { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--fill); color: var(--ink-2); font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .seq-item.is-current .seq-n { background: var(--blue-fill); color: #fff; }
-.seq-item.is-past .seq-n { background: color-mix(in srgb, var(--pass) 16%, transparent); color: var(--pass); }
-.seq-sep { color: var(--line-strong); font-size: 13px; user-select: none; }
+.seq-item.is-past .seq-n { background: color-mix(in srgb, var(--pass) 18%, transparent); color: var(--pass); }
+.seq-sep { padding: 0 2px; color: var(--line-strong); font-size: 14px; line-height: 1; user-select: none; }
 
 .studio__head h1 { font-size: 21px; line-height: 26px; letter-spacing: -0.3px; font-weight: 600; }
 .studio__sub { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; line-height: 18px; }
@@ -873,7 +874,7 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 .flow-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 16px 18px; list-style: none; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .flow-strip--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; padding: 20px 22px; }
 .flow-strip li { display: grid; gap: 4px; align-content: start; }
-.flow-strip__n { display: grid; place-items: center; width: 22px; height: 22px; margin-bottom: 3px; border-radius: 50%; background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); font-size: 12px; font-weight: 700; }
+.flow-strip__n { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-bottom: 3px; border-radius: 50%; background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); font-size: 12px; line-height: 1; font-weight: 700; }
 .flow-strip b { font-size: 14px; font-weight: 600; }
 .flow-strip span:last-child { font-size: 13px; line-height: 19px; color: var(--ink-2); }
 
