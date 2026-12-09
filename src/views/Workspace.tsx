@@ -51,8 +51,7 @@ export function Workspace({
   const headerMeta: Record<ShellPage, { title: string; sub?: string; actions?: React.ReactNode }> = {
     home: {
       title: "Home",
-      sub: "Saved only in this browser. Nothing is uploaded.",
-      actions: <button type="button" className="btn btn--primary" onClick={onNew}>+ New test</button>,
+      sub: "Local-first usability testing in your browser.",
     },
     tests: {
       title: "Saved tests",

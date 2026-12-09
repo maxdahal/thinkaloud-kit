@@ -829,7 +829,18 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 @media (prefers-reduced-motion: reduce) { .studio__body { animation: none; } }
 
 /* Simplified Notion/Linear Workspace Home */
-.home-ws { max-width: 740px; display: grid; gap: 28px; }
+.home-ws { max-width: 780px; display: grid; gap: 28px; }
+.home-intro { padding: 24px 26px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.home-intro h2 { margin: 0; font-size: 24px; line-height: 30px; letter-spacing: -0.35px; font-weight: 700; }
+.home-intro p { margin: 10px 0 0; font-size: 15px; line-height: 23px; color: var(--ink); max-width: 640px; }
+.home-intro__sub { margin-top: 8px !important; font-size: 14px !important; line-height: 21px !important; color: var(--ink-2) !important; }
+.home-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.home-btn { min-height: 42px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+.home-btn svg { flex: none; }
+.home-btn:not(.btn--primary) { background: var(--card); border-color: var(--line); color: var(--ink); }
+.home-btn:not(.btn--primary):hover { background: var(--fill); border-color: var(--line-strong); }
+.home-btn.btn--primary { box-shadow: 0 1px 3px color-mix(in srgb, var(--blue-fill) 32%, transparent); }
+
 .ws-section { display: grid; gap: 10px; }
 .ws-sec-label { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.45px; color: var(--ink-2); }
 
@@ -860,10 +871,17 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 .qrow__go { color: var(--ink-2); font-size: 15px; flex: none; }
 
 .flow-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 16px 18px; list-style: none; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.flow-strip li { display: grid; gap: 3px; align-content: start; }
-.flow-strip__n { display: grid; place-items: center; width: 20px; height: 20px; margin-bottom: 3px; border-radius: 50%; background: var(--fill); color: var(--ink-2); font-size: 11px; font-weight: 600; }
-.flow-strip b { font-size: 13px; font-weight: 600; }
-.flow-strip span:last-child { font-size: 12px; line-height: 17px; color: var(--ink-2); }
+.flow-strip--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; padding: 20px 22px; }
+.flow-strip li { display: grid; gap: 4px; align-content: start; }
+.flow-strip__n { display: grid; place-items: center; width: 22px; height: 22px; margin-bottom: 3px; border-radius: 50%; background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); font-size: 12px; font-weight: 700; }
+.flow-strip b { font-size: 14px; font-weight: 600; }
+.flow-strip span:last-child { font-size: 13px; line-height: 19px; color: var(--ink-2); }
+
+.home-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 18px 2px 0; border-top: 1px solid var(--line); list-style: none; }
+.home-facts li { display: flex; align-items: flex-start; gap: 10px; }
+.home-facts svg { flex: none; margin-top: 2px; color: var(--blue); }
+.home-facts b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+.home-facts span { display: block; margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--ink-2); }
 
 /* Saved tests library */
 .tlib { border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
@@ -1078,7 +1096,10 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
   .proj-card__acts .btn { flex: 1; }
   .tlib__row { flex-direction: column; align-items: stretch; gap: 12px; }
   .tlib__acts { justify-content: flex-end; }
-  .flow-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow-strip, .flow-strip--2, .home-facts { grid-template-columns: 1fr; }
+  .home-intro { padding: 18px; }
+  .home-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .home-btn { padding: 0 10px; font-size: 13px; }
   .wb-pane { padding: 16px; }
   .wb-pane__head { flex-direction: column; }
   .wb-composer__form { flex-direction: column; }
