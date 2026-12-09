@@ -1,11 +1,14 @@
 import type { Study, StudyMeta } from "./types";
 import { STUDY_VERSION } from "./types";
 import { flow } from "./logic";
+import { isPersona, normalizePersona, type Persona } from "./personas";
 
 /* Storage, all on this device.
-   IndexedDB is the durable copy: one record per study plus a library index.
-   localStorage mirrors the current study so the page opens instantly, and it is the
-   fallback when IndexedDB is blocked (some private windows).
+   IndexedDB is the durable multi-study store: one record per study plus a library index.
+   localStorage mirrors ONLY the currently active study (evicting inactive study copies when
+   IndexedDB is available so transcripts never exhaust the ~5MB localStorage quota), plus the
+   compact library index. When IndexedDB is blocked (some private windows), localStorage acts
+   as the multi-study fallback without evicting studies.
    Nothing is ever sent anywhere. */
 
 const DB = "fieldnote";
@@ -14,7 +17,8 @@ const LEGACY_KEY = "fieldnote_study_v1"; // the single-study format before the l
 const INDEX_KEY = "fieldnote_index_v2";
 const INDEX_TS_KEY = "fieldnote_index_ts_v2";
 const CURRENT_KEY = "fieldnote_current";
-const studyKey = (id: string) => "study:" + id;
+const STUDY_PREFIX = "study:";
+const studyKey = (id: string) => STUDY_PREFIX + id;
 const liveKey = (id: string) => "fieldnote_live:" + id;
 
 export const uid = (): string =>
@@ -77,11 +81,17 @@ const isEmptyStudy = (s: Study) =>
 let dbPromise: Promise<IDBDatabase> | null = null;
 function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
+  if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB unavailable"));
   dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => { dbPromise = null; reject(req.error); };
+    try {
+      const req = indexedDB.open(DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => { dbPromise = null; reject(req.error); };
+    } catch (err) {
+      dbPromise = null;
+      reject(err);
+    }
   });
   return dbPromise;
 }
@@ -143,6 +153,21 @@ function lsSet(key: string, val: unknown): boolean {
 }
 function lsDel(key: string) {
   try { localStorage.removeItem(key); } catch { /* ignore */ }
+}
+
+/** Evict mirrored `study:*` copies from localStorage except `keepId`.
+    Call ONLY when IndexedDB is confirmed working so private-window fallback never loses data. */
+export function evictInactiveLocalStudies(keepId: string | null) {
+  try {
+    const toRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(STUDY_PREFIX) && k !== (keepId ? studyKey(keepId) : "")) {
+        toRemove.push(k);
+      }
+    }
+    for (const k of toRemove) localStorage.removeItem(k);
+  } catch { /* ignore */ }
 }
 
 /* ---------- serialized mutation queue (prevents concurrent index clobbering) ---------- */
@@ -214,6 +239,13 @@ export async function listStudies(): Promise<StudyMeta[]> {
   return [...list].sort((a, b) => b.savedAt - a.savedAt);
 }
 
+/** Load every full study in the library (used for full workspace backup and media reconciliation). */
+export async function loadAllStudies(): Promise<Study[]> {
+  const metas = await listStudies();
+  const loaded = await Promise.all(metas.map((m) => loadStudy(m.id)));
+  return loaded.filter((s): s is Study => s !== null);
+}
+
 async function writeIndex(list: StudyMeta[]) {
   const now = Date.now();
   lsSet(INDEX_KEY, list);
@@ -224,19 +256,43 @@ async function writeIndex(list: StudyMeta[]) {
   } catch { /* localStorage copy is enough */ }
 }
 
-/** Save a study and keep the library index in step. Returns false only if nothing could be written. */
+/** Save a study and keep the library index in step.
+    When IndexedDB succeeds, only the active study is mirrored in localStorage and inactive
+    copies are evicted to stay well below the ~5MB localStorage quota.
+    When IndexedDB is unavailable, localStorage keeps all studies as a fallback. */
 export function save(study: Study): Promise<boolean> {
   if (isEmptyStudy(study)) return Promise.resolve(true);
   return enqueue(async () => {
-    const quickOk = lsSet(studyKey(study.id), study);
     let durableOk = false;
     try { await idbSet(studyKey(study.id), study); durableOk = true; } catch { /* private mode */ }
+
+    const active = currentId();
+    let quickOk = false;
+    if (durableOk) {
+      evictInactiveLocalStudies(active);
+      if (active === study.id) quickOk = lsSet(studyKey(study.id), study);
+    } else {
+      quickOk = lsSet(studyKey(study.id), study);
+    }
+
     if (quickOk || durableOk) {
       const list = (await listStudies()).filter((m) => m.id !== study.id);
       await writeIndex([metaOf(study), ...list]);
     }
     return quickOk || durableOk;
   });
+}
+
+/** Evict inactive localStorage study copies when switching/closing studies (no-op if IDB is unavailable). */
+export async function syncActiveLocalMirror(activeStudy: Study | null): Promise<void> {
+  try {
+    await openDb();
+    const keepId = activeStudy ? activeStudy.id : null;
+    evictInactiveLocalStudies(keepId);
+    if (activeStudy && !isEmptyStudy(activeStudy)) lsSet(studyKey(activeStudy.id), activeStudy);
+  } catch {
+    /* IndexedDB unavailable: keep localStorage copies intact */
+  }
 }
 
 export function deleteStudy(id: string): Promise<void> {
@@ -275,6 +331,37 @@ export async function migrateLegacy(): Promise<Study | null> {
   return s;
 }
 
+/* ---------- full workspace backup & restore ---------- */
+
+export interface WorkspaceBackup {
+  kind: "thinkaloud-workspace";
+  version: 1;
+  exportedAt: number;
+  studies: Study[];
+  personas: Persona[];
+}
+
+export function workspaceBackupJson(studies: Study[], personas: Persona[]): string {
+  const payload: WorkspaceBackup = {
+    kind: "thinkaloud-workspace",
+    version: 1,
+    exportedAt: Date.now(),
+    studies,
+    personas,
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export function extractWorkspaceBackup(data: unknown): { studies: Study[]; personas: Persona[] } | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as { kind?: unknown; studies?: unknown; personas?: unknown };
+  if (d.kind !== "thinkaloud-workspace") return null;
+  if (!Array.isArray(d.studies)) return null;
+  const studies = d.studies.filter(isStudy).map(migrate);
+  const personas = Array.isArray(d.personas) ? d.personas.filter(isPersona).map(normalizePersona) : [];
+  return { studies, personas };
+}
+
 /* ---------- recordings: video chunks in IndexedDB, never in backups ---------- */
 const mediaKey = (rec: string, n: number) => `media:${rec}:${String(n).padStart(6, "0")}`;
 
@@ -286,6 +373,15 @@ async function mediaKeys(rec: string): Promise<IDBValidKey[]> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const r = db.transaction(STORE, "readonly").objectStore(STORE).getAllKeys(IDBKeyRange.bound(`media:${rec}:`, `media:${rec}:\uffff`));
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function allMediaKeys(): Promise<IDBValidKey[]> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(STORE, "readonly").objectStore(STORE).getAllKeys(IDBKeyRange.bound("media:", "media:\uffff"));
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
@@ -309,9 +405,38 @@ export async function deleteRecordings(study: Study) {
   for (const ss of study.sessions) for (const r of ss.recordings ?? []) await deleteRecording(r.id);
 }
 
+/** Delete any orphaned `media:<recId>:*` blobs in IndexedDB not referenced by any saved study
+    (e.g. if the browser closed during an 8-second delete Undo window). */
+export async function reconcileOrphanedMedia(extraKeepRecIds: string[] = []): Promise<number> {
+  try {
+    const keys = await allMediaKeys();
+    if (!keys.length) return 0;
+    const studies = await loadAllStudies();
+    const validRecIds = new Set<string>(extraKeepRecIds);
+    for (const s of studies) {
+      for (const ss of s.sessions) {
+        for (const r of ss.recordings ?? []) validRecIds.add(r.id);
+      }
+    }
+    let deleted = 0;
+    for (const k of keys) {
+      const ks = String(k);
+      const parts = ks.split(":");
+      const recId = parts[1];
+      if (recId && !validRecIds.has(recId)) {
+        await idbDelete(ks);
+        deleted++;
+      }
+    }
+    return deleted;
+  } catch {
+    return 0;
+  }
+}
+
 /* ---------- a running session survives a refresh ---------- */
 
-export interface SavedLive { sessionId: string | null; taskIdx: number; base: number; since: number | null }
+export interface SavedLive { sessionId: string | null; taskIdx: number; base: number; since: number | null; ease?: boolean }
 
 export function loadLive(studyId: string): SavedLive | null {
   return lsGet<SavedLive>(liveKey(studyId));

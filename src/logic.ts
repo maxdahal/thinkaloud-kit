@@ -54,9 +54,17 @@ export const nextStep = (s: Study) => steps(s).find((x) => !x.done)?.id ?? "find
 
 /* ---------- backups ---------- */
 const DAY = 24 * 3600 * 1000;
-/** Nudge when there are notes and either no backup exists, or there are changes since a backup over a day old. */
+/** Nudge when there is captured research data (notes, outcomes, ease ratings, or SUS) and either no backup exists, or there are changes since a backup over a day old. */
 export function needsBackup(s: Study, now = Date.now()): boolean {
-  if (s.observations.length === 0) return false;
+  const hasData =
+    s.observations.length > 0 ||
+    s.sessions.some(
+      (x) =>
+        Object.keys(x.outcomes).length > 0 ||
+        (x.seq && Object.keys(x.seq).length > 0) ||
+        (x.sus && x.sus.length > 0),
+    );
+  if (!hasData) return false;
   if (!s.backedUpAt) return true;
   return s.savedAt > s.backedUpAt && now - s.backedUpAt > DAY;
 }
@@ -130,6 +138,38 @@ export const SEVERITY = [
   { id: 4, label: "Critical", help: "Blocks most people" },
 ] as const;
 export const severityLabel = (n?: number) => SEVERITY.find((x) => x.id === n)?.label ?? "Not rated";
+
+/** Synchronously clean empty tasks, name untitled ones, add/reopen the session, and compute the starting task index against the filtered task list. Returns null if no valid tasks exist. */
+export function prepareSessionStart(
+  study: Study,
+  label: string,
+  nowISO = new Date().toISOString(),
+): { study: Study; sessionId: string; taskIdx: number; base: number } | null {
+  const validTasks = study.tasks
+    .filter((t) => t.title.trim() || t.prompt.trim())
+    .map((t, i) => ({ ...t, title: t.title.trim() || `Task ${i + 1}` }));
+  if (validTasks.length === 0) return null;
+
+  const cleanLabel = label.trim() || "P1";
+  const existing = study.sessions.find((x) => x.label === cleanLabel);
+  const sessionId = existing?.id ?? cleanLabel;
+  const sessions = existing
+    ? study.sessions.map((x) => (x.id === sessionId ? { ...x, done: false } : x))
+    : [...study.sessions, { id: sessionId, label: cleanLabel, dateISO: nowISO, durationSec: 0, outcomes: {}, done: false }];
+
+  const nextIdx = existing ? validTasks.findIndex((t) => !existing.outcomes[t.id]) : 0;
+  const taskIdx = nextIdx === -1 ? 0 : nextIdx;
+
+  const nextStudy: Study = {
+    ...study,
+    title: study.title.trim() && study.title !== "Untitled study" ? study.title : "Untitled test",
+    tasks: validTasks,
+    sessions,
+    savedAt: Date.now(),
+  };
+
+  return { study: nextStudy, sessionId, taskIdx, base: existing?.durationSec ?? 0 };
+}
 
 /** Findings that still belong to an existing task and have at least one observation. */
 export function rankedFindings(s: Study, freq: (g: Study["groups"][number]) => number) {

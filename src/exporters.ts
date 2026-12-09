@@ -126,16 +126,30 @@ export function notesMarkdown(s: Study, participantId: string): string {
 }
 
 /* Merge another observer's export into this study. Tasks match by title (then by
-   position), participants by label. Their groups are not copied: their notes arrive
-   ungrouped so the team groups them together. Returns how many notes were added. */
-export function mergeStudy(base: Study, incoming: unknown, fallbackObserver: string): { study: Study; added: number } {
+   position); any extra tasks in the incoming study are appended so notes are never
+   silently dropped. Any truly orphaned observations with no task are counted in `skipped`.
+   Participants match by label. Incoming groups are not copied so the team groups notes together. */
+export function mergeStudy(
+  base: Study,
+  incoming: unknown,
+  fallbackObserver: string,
+): { study: Study; added: number; skipped: number; addedTasks: number } {
   if (!isStudy(incoming)) throw new Error("That file isn't a Thinkaloud Kit study.");
   const other = incoming;
+  const tasks = [...base.tasks];
   const taskMap = new Map<string, string>();
+  let addedTasks = 0;
   other.tasks.forEach((t, i) => {
-    const byTitle = base.tasks.find((b) => b.title.trim().toLowerCase() === t.title.trim().toLowerCase());
+    const byTitle = tasks.find((b) => b.title.trim().toLowerCase() === t.title.trim().toLowerCase());
     const target = byTitle ?? base.tasks[i];
-    if (target) taskMap.set(t.id, target.id);
+    if (target) {
+      taskMap.set(t.id, target.id);
+    } else {
+      const freshId = uid();
+      tasks.push({ id: freshId, title: t.title || `Task ${tasks.length + 1}`, prompt: t.prompt ?? "", success: t.success ?? "" });
+      taskMap.set(t.id, freshId);
+      addedTasks++;
+    }
   });
   const sessions = base.sessions.map((x) => ({
     ...x,
@@ -179,16 +193,17 @@ export function mergeStudy(base: Study, incoming: unknown, fallbackObserver: str
   const seen = new Set(base.observations.map((o) => o.id));
   const who = other.observer || fallbackObserver || "Observer 2";
   const added: Observation[] = [];
+  let skipped = 0;
   for (const o of other.observations) {
     if (seen.has(o.id)) continue;
     const taskId = taskMap.get(o.taskId);
     const participantId = pMap.get(o.participantId) ?? o.participantId;
-    if (!taskId) continue;
+    if (!taskId) { skipped++; continue; }
     if (!sessions.find((x) => x.id === participantId)) sessions.push({ id: participantId, label: participantId, dateISO: new Date().toISOString(), durationSec: 0, outcomes: {}, done: true });
     added.push({ ...o, id: o.id || uid(), taskId, participantId, groupId: undefined, observer: o.observer || who });
   }
   sessions.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-  return { study: { ...base, sessions, observations: [...base.observations, ...added] }, added: added.length };
+  return { study: { ...base, tasks, sessions, observations: [...base.observations, ...added] }, added: added.length, skipped, addedTasks };
 }
 
 /* Downloads: work on a normal website; some embedded previews block them, so every

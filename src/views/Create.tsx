@@ -8,6 +8,7 @@ import { plural, type Say, type Update } from "../shared";
 export function Create({ study, update, say }: { study: Study; update: Update; say: Say }) {
   const [menu, setMenu] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [confirmTaskId, setConfirmTaskId] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const menuWrap = useRef<HTMLDivElement>(null);
   const focusNew = useRef(false);
@@ -61,18 +62,29 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
     setConfirmAll(false);
     say(`Deleted ${plural(before.tasks.length, "task")}.`, { label: "Undo", run: () => update(() => before) });
   };
-  const remove = (id: string) => {
-    const hasLinked =
-      study.observations.some((o) => o.taskId === id) ||
-      study.groups.some((g) => g.taskId === id) ||
-      study.sessions.some((ss) => ss.outcomes[id] !== undefined || ss.seq?.[id] !== undefined);
+  const taskHasLinkedData = (id: string) =>
+    study.observations.some((o) => o.taskId === id) ||
+    study.groups.some((g) => g.taskId === id) ||
+    study.sessions.some((ss) => ss.outcomes[id] !== undefined || ss.seq?.[id] !== undefined);
+
+  const commitRemove = (id: string) => {
+    const hasLinked = taskHasLinkedData(id);
     const before = study;
     const removedTask = study.tasks.find((t) => t.id === id);
     update((s) => pruneTaskReferences(s, new Set([id])));
+    setConfirmTaskId(null);
     if (hasLinked) {
       const label = removedTask?.title.trim() ? `"${removedTask.title.trim()}"` : "task";
       say(`Removed ${label} and its linked session notes.`, { label: "Undo", run: () => update(() => before) });
     }
+  };
+
+  const remove = (id: string) => {
+    if (taskHasLinkedData(id)) {
+      setConfirmTaskId(id);
+      return;
+    }
+    commitRemove(id);
   };
   const used = study.sessions.length > 0;
   return (
@@ -121,6 +133,15 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
               <input className="input input--title" aria-label={`Task ${i + 1} name`} value={t.title} placeholder="Short name, e.g. Find a bus" onChange={(e) => setTask(t.id, { title: e.target.value })} />
               <button type="button" className="remove" onClick={() => remove(t.id)} aria-label={`Remove task ${i + 1}`}>Remove</button>
             </div>
+            {confirmTaskId === t.id && (
+              <div className="confirm confirm--danger" role="alert">
+                <p>Remove "{t.title.trim() || `Task ${i + 1}`}"? Linked session notes, outcomes, ease ratings, and findings for this task will also be removed.</p>
+                <div className="actions actions--tight">
+                  <button type="button" className="btn btn--small btn--danger" onClick={() => commitRemove(t.id)}>Remove task</button>
+                  <button type="button" className="link" onClick={() => setConfirmTaskId(null)}>Cancel</button>
+                </div>
+              </div>
+            )}
             <div className="field">
               <label htmlFor={"say" + t.id}>What you'll read aloud</label>
               <textarea className="input" id={"say" + t.id} rows={2} value={t.prompt} placeholder="Describe the situation, not the steps" onChange={(e) => setTask(t.id, { prompt: e.target.value })} />

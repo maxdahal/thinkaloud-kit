@@ -1,12 +1,12 @@
 import { Component, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Study, StudyMeta } from "./types";
 import {
-  clearCurrentId, currentId, deleteRecording, deleteRecordings, deleteStudy, isStudy, listStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
-  requestPersistence, save, saveLive, saveQuick, setCurrentId, uid,
+  clearCurrentId, currentId, deleteRecording, deleteRecordings, deleteStudy, extractWorkspaceBackup, isStudy, listStudies, loadAllStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
+  reconcileOrphanedMedia, requestPersistence, save, saveLive, saveQuick, setCurrentId, syncActiveLocalMirror, uid, workspaceBackupJson,
 } from "./store";
 import { blankStudy, demoStudy } from "./demo";
 import { briefMarkdown, download, issuesCsv, mergeStudy, rainbowCsv, reportHtml, slideDeckHtml, slug } from "./exporters";
-import { STUDY_TEMPLATES, activeGroups, countedSessions, needsBackup, taskStats } from "./logic";
+import { STUDY_TEMPLATES, activeGroups, countedSessions, needsBackup, prepareSessionStart, taskStats } from "./logic";
 import { onRec, pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
 import { IDLE, closeOnBackdrop, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
@@ -79,6 +79,7 @@ function Shell() {
   const [wrapOpen, setWrapOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [restoreConflict, setRestoreConflict] = useState<{ incoming: Study; existingTitle: string } | null>(null);
+  const [workspaceConflict, setWorkspaceConflict] = useState<{ studies: Study[]; personas: Persona[]; conflictCount: number } | null>(null);
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
@@ -100,8 +101,10 @@ function Shell() {
   const mediaCleanupTimers = useRef<Map<string, number>>(new Map());
   const studyRef = useRef(study);
   const activeRef = useRef(active);
+  const liveRef = useRef(live);
   studyRef.current = study;
   activeRef.current = active;
+  liveRef.current = live;
 
   const refreshLibrary = useCallback(async () => {
     const list = await listStudies();
@@ -139,6 +142,8 @@ function Shell() {
       }
       const durablePersonas = await loadPersonasDurable();
       if (durablePersonas.length) setPersonas(durablePersonas);
+      await reconcileOrphanedMedia();
+      await syncActiveLocalMirror(activeRef.current && hasContent(studyRef.current) ? studyRef.current : null);
       await refreshLibrary();
       requestPersistence();
     })();
@@ -146,9 +151,16 @@ function Shell() {
   }, []);
 
   // Synchronous flush on tab close/refresh so edits within the 300ms debounce window are never lost
+  // and any running live session clock pauses cleanly instead of creating a runaway timer.
   useEffect(() => {
     const flush = () => {
-      if (activeRef.current && hasContent(studyRef.current)) saveQuick(studyRef.current);
+      if (!activeRef.current) return;
+      if (hasContent(studyRef.current)) saveQuick(studyRef.current);
+      const curLive = liveRef.current;
+      if (curLive.sessionId && curLive.since) {
+        const pausedBase = curLive.base + (Date.now() - curLive.since) / 1000;
+        saveLive(studyRef.current.id, { ...curLive, base: pausedBase, since: null });
+      }
     };
     addEventListener("pagehide", flush);
     addEventListener("beforeunload", flush);
@@ -192,6 +204,7 @@ function Shell() {
     setActive(keepActive);
     setLive(keepActive ? loadLive(s.id) ?? IDLE : IDLE);
     if (hasContent(s)) await save(s);
+    await syncActiveLocalMirror(keepActive && hasContent(s) ? s : null);
     await refreshLibrary();
   };
   const closeActiveTest = async () => {
@@ -201,6 +214,7 @@ function Shell() {
     setStudy(blankStudy());
     setActive(false);
     setSwitchOpen(false);
+    await syncActiveLocalMirror(null);
     await refreshLibrary();
     go("home");
     say("Closed active test. It stays stored in Saved tests.");
@@ -237,6 +251,18 @@ function Shell() {
     if (!ok) { say("Couldn't download the personas backup in this browser."); return; }
     say(`Backed up ${plural(personas.length, "persona")}.`);
   };
+  const backupWorkspace = async () => {
+    if (active && hasContent(study)) await save(study);
+    const allStudies = await loadAllStudies();
+    const map = new Map(allStudies.map((s) => [s.id, s]));
+    if (active && hasContent(study)) map.set(study.id, study);
+    const list = [...map.values()];
+    const stamp = new Date().toISOString().slice(0, 10);
+    const ok = download(`thinkaloud-workspace-${stamp}.json`, workspaceBackupJson(list, personas), "application/json");
+    if (!ok) { say("Couldn't download the workspace backup in this browser."); return; }
+    if (active && hasContent(study)) update((s) => ({ ...s, backedUpAt: Date.now() }));
+    say(`Backed up ${plural(list.length, "test")} and ${plural(personas.length, "persona")}.`);
+  };
   const copyReport = async () => {
     try { await navigator.clipboard.writeText(briefMarkdown(study)); say("Report copied. Paste it into a doc or an email."); return true; }
     catch { say("Couldn't copy here. Use Backup & export to download the report."); return false; }
@@ -269,6 +295,7 @@ function Shell() {
     setStudy(blankStudy());
     setActive(false);
     setWrapOpen(false);
+    await syncActiveLocalMirror(null);
     await refreshLibrary();
     go("home");
     const label = finished.title && finished.title !== "Untitled study" ? `"${finished.title}"` : "your test";
@@ -287,17 +314,17 @@ function Shell() {
     }
   };
   const startSession = (label: string, withRec: boolean) => {
-    // drop empty task cards and name unnamed ones before the clock starts
-    update((s) => ({ ...s, title: s.title.trim() && s.title !== "Untitled study" ? s.title : "Untitled test", tasks: s.tasks.filter((t) => t.title.trim() || t.prompt.trim()).map((t, i) => ({ ...t, title: t.title.trim() || `Task ${i + 1}` })) }));
-    const existing = study.sessions.find((x) => x.label === label);
-    const id = existing?.id ?? label;
-    if (existing) update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === id ? { ...x, done: false } : x)) }));
-    else update((s) => ({ ...s, sessions: [...s.sessions, { id, label, dateISO: new Date().toISOString(), durationSec: 0, outcomes: {}, done: false }] }));
-    // carry on from the first task this person hasn't done
-    const from = existing ? Math.max(0, study.tasks.findIndex((t) => !existing.outcomes[t.id])) : 0;
-    setLive({ sessionId: id, taskIdx: from === -1 ? 0 : from, base: existing?.durationSec ?? 0, since: Date.now() });
+    const prepared = prepareSessionStart(study, label);
+    if (!prepared) {
+      say("Add at least one task in Script before starting a session.");
+      return;
+    }
+    setStudy(prepared.study);
+    saveQuick(prepared.study);
+    void save(prepared.study).then((ok) => { setSaved(ok ? "saved" : "failed"); void refreshLibrary(); });
+    setLive({ sessionId: prepared.sessionId, taskIdx: prepared.taskIdx, base: prepared.base, since: Date.now(), ease: false });
     go("session");
-    if (withRec) void record(id);
+    if (withRec) void record(prepared.sessionId);
   };
   const endSession = () => {
     if (!live.sessionId) return;
@@ -344,12 +371,73 @@ function Shell() {
     say(asCopy ? `Imported "${target.title}" as a separate copy.` : `Restored "${target.title}".`);
   };
 
+  const finishWorkspaceRestore = async (incomingStudies: Study[], incomingPersonas: Persona[], mode: "copy" | "skip" | "replace") => {
+    const existingIds = new Set(studies.map((m) => m.id));
+    if (active && hasContent(study)) existingIds.add(study.id);
+
+    let imported = 0;
+    let skipped = 0;
+    for (const raw of incomingStudies) {
+      const collides = existingIds.has(raw.id);
+      if (collides && mode === "skip") { skipped++; continue; }
+      const target: Study = collides && mode === "copy"
+        ? {
+            ...raw,
+            id: uid(),
+            title: raw.title && raw.title !== "Untitled study" ? `${raw.title} (copy)` : "Restored test",
+            savedAt: Date.now(),
+          }
+        : { ...raw, savedAt: Date.now() };
+      await save(target);
+      if (collides && mode === "replace" && active && study.id === target.id) {
+        setStudy(target);
+      }
+      imported++;
+    }
+
+    let pAdded = 0;
+    let pUpdated = 0;
+    if (incomingPersonas.length) {
+      const merged = mergePersonas(personas, incomingPersonas);
+      updatePersonas(merged.list);
+      pAdded = merged.added;
+      pUpdated = merged.updated;
+    }
+
+    setWorkspaceConflict(null);
+    setDataOpen(false);
+    await refreshLibrary();
+    go(imported > 0 ? "tests" : pAdded || pUpdated ? "personas" : "home");
+    const parts: string[] = [];
+    if (imported) parts.push(`imported ${plural(imported, "test")}`);
+    if (skipped) parts.push(`skipped ${skipped} existing`);
+    if (pAdded || pUpdated) parts.push(`${pAdded + pUpdated} persona${pAdded + pUpdated === 1 ? "" : "s"}`);
+    say(parts.length ? `Workspace restored: ${parts.join(", ")}.` : "Everything in that workspace backup was already up to date.");
+  };
+
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
+      const incomingWorkspace = extractWorkspaceBackup(data);
+      if (incomingWorkspace) {
+        if (fileMode.current === "merge") {
+          say("To restore a full workspace backup, use Restore from a backup (.json).");
+          return;
+        }
+        const existingIds = new Set(studies.map((m) => m.id));
+        if (active && hasContent(study)) existingIds.add(study.id);
+        const conflictCount = incomingWorkspace.studies.filter((s) => existingIds.has(s.id)).length;
+        if (conflictCount > 0) {
+          setDataOpen(false);
+          setWorkspaceConflict({ ...incomingWorkspace, conflictCount });
+          return;
+        }
+        await finishWorkspaceRestore(incomingWorkspace.studies, incomingWorkspace.personas, "skip");
+        return;
+      }
       const incomingPersonas = extractPersonasBackup(data);
       if (incomingPersonas) {
         const { list, added, updated } = mergePersonas(personas, incomingPersonas);
@@ -369,10 +457,17 @@ function Shell() {
         }
         await finishRestore(migrate(data), false);
       } else {
-        const { study: merged, added } = mergeStudy(study, data, "");
+        const { study: merged, added, skipped, addedTasks } = mergeStudy(study, data, "");
         setStudy({ ...merged, savedAt: Date.now() });
         setDataOpen(false);
-        say(added ? `Merged ${plural(added, "note")}. Sort them in Sort notes.` : "No new notes in that file.");
+        if (!added && !skipped) {
+          say("No new notes in that file.");
+        } else {
+          const extras: string[] = [];
+          if (addedTasks) extras.push(`${plural(addedTasks, "new task")} added`);
+          if (skipped) extras.push(`${plural(skipped, "note")} skipped (missing task)`);
+          say(`Merged ${plural(added, "note")}${extras.length ? ` (${extras.join(", ")})` : ""}. Sort them in Sort notes.`);
+        }
       }
     } catch (err) {
       say(err instanceof Error && err.message.includes("Thinkaloud") ? err.message : "Couldn't read that file. Pick a Thinkaloud Kit .json backup.");
@@ -614,7 +709,7 @@ function Shell() {
         )}
       </main>
 
-      {dataOpen && <DataDialog study={study} personaCount={personas.length} onClose={() => setDataOpen(false)} onBackup={backup} onBackupPersonas={backupPersonas} onRestore={() => pickFile("restore")} onMerge={() => pickFile("merge")}
+      {dataOpen && <DataDialog study={study} savedCount={studies.length} personaCount={personas.length} onClose={() => setDataOpen(false)} onBackup={backup} onBackupPersonas={backupPersonas} onBackupWorkspace={() => void backupWorkspace()} onRestore={() => pickFile("restore")} onMerge={() => pickFile("merge")}
         onReport={downloadReport} onSlides={downloadSlides} onCsv={downloadCsv} onIssuesCsv={downloadIssuesCsv} onNew={() => void newTest()} />}
       {restoreConflict && (
         <RestoreConflictDialog
@@ -623,6 +718,17 @@ function Shell() {
           onReplace={() => void finishRestore(restoreConflict.incoming, false)}
           onCopy={() => void finishRestore(restoreConflict.incoming, true)}
           onClose={() => setRestoreConflict(null)}
+        />
+      )}
+      {workspaceConflict && (
+        <WorkspaceRestoreDialog
+          studyCount={workspaceConflict.studies.length}
+          personaCount={workspaceConflict.personas.length}
+          conflictCount={workspaceConflict.conflictCount}
+          onCopy={() => void finishWorkspaceRestore(workspaceConflict.studies, workspaceConflict.personas, "copy")}
+          onSkip={() => void finishWorkspaceRestore(workspaceConflict.studies, workspaceConflict.personas, "skip")}
+          onReplace={() => void finishWorkspaceRestore(workspaceConflict.studies, workspaceConflict.personas, "replace")}
+          onClose={() => setWorkspaceConflict(null)}
         />
       )}
       {wrapOpen && (
@@ -678,14 +784,15 @@ function Shell() {
 }
 
 /* Backup, restore, merge, export, and starting over: everything about the data in one quiet place. */
-function DataDialog({ study, personaCount, onClose, onBackup, onBackupPersonas, onRestore, onMerge, onReport, onSlides, onCsv, onIssuesCsv, onNew }: {
-  study: Study; personaCount: number; onClose: () => void; onBackup: () => void; onBackupPersonas: () => void; onRestore: () => void; onMerge: () => void;
+function DataDialog({ study, savedCount, personaCount, onClose, onBackup, onBackupPersonas, onBackupWorkspace, onRestore, onMerge, onReport, onSlides, onCsv, onIssuesCsv, onNew }: {
+  study: Study; savedCount: number; personaCount: number; onClose: () => void; onBackup: () => void; onBackupPersonas: () => void; onBackupWorkspace: () => void; onRestore: () => void; onMerge: () => void;
   onReport: () => void; onSlides: () => void; onCsv: () => void; onIssuesCsv: () => void; onNew: () => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [confirmNew, setConfirmNew] = useState(false);
   useEffect(() => { dlg.current?.showModal(); }, []);
   const has = hasContent(study);
+  const hasWorkspace = savedCount > 0 || has || personaCount > 0;
   const hasFindings = study.groups.some((g) => study.observations.some((o) => o.groupId === g.id));
   const last = study.backedUpAt ? new Date(study.backedUpAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
   return (
@@ -693,9 +800,15 @@ function DataDialog({ study, personaCount, onClose, onBackup, onBackupPersonas, 
       <h2 id="data-h">Backup &amp; export</h2>
       <p className="muted">Your tests and personas live only in this browser. Backup files keep them safe and let you move them to another computer.</p>
       <div className="dlist">
-        {has && <button type="button" className="drow" onClick={onBackup}><b>Download test backup (.json)</b><span>{last ? `Last backup ${last}` : "No backup yet"}</span></button>}
+        {hasWorkspace && (
+          <button type="button" className="drow" onClick={onBackupWorkspace}>
+            <b>Download full workspace backup (.json)</b>
+            <span>Saves all {plural(Math.max(savedCount, has ? 1 : 0), "saved test")} and {plural(personaCount, "persona")} in one file.</span>
+          </button>
+        )}
+        {has && <button type="button" className="drow" onClick={onBackup}><b>Download current test backup (.json)</b><span>{last ? `Last backup ${last}` : "No backup yet"}</span></button>}
         {personaCount > 0 && <button type="button" className="drow" onClick={onBackupPersonas}><b>Download personas backup (.json)</b><span>Saves all {plural(personaCount, "persona")} with their quote sources.</span></button>}
-        <button type="button" className="drow" onClick={onRestore}><b>Restore from a backup (.json)</b><span>Opens a saved test or merges a personas backup file.</span></button>
+        <button type="button" className="drow" onClick={onRestore}><b>Restore from a backup (.json)</b><span>Restores a full workspace, single test, or personas backup file.</span></button>
         {has && <button type="button" className="drow" onClick={onMerge}><b>Merge a teammate's notes</b><span>Adds notes from their backup. Sort them in Sort notes.</span></button>}
         {has && <button type="button" className="drow" onClick={onSlides}><b>Download 16:9 slide deck (HTML/PDF)</b><span>Stakeholder presentation slides ready to print or save as PDF.</span></button>}
         {has && <button type="button" className="drow" onClick={onReport}><b>Download printable report (HTML)</b><span>A single-page summary you can read, print, or save as PDF.</span></button>}
@@ -918,6 +1031,41 @@ function RestoreConflictDialog({ incomingTitle, existingTitle, onReplace, onCopy
         <button type="button" className="new-opt" onClick={onReplace}>
           <b>Replace "{existingTitle}"</b>
           <span>Overwrites the existing browser copy with this backup file.</span>
+        </button>
+      </div>
+      <div className="dialog__foot">
+        <span />
+        <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Cancel</button>
+      </div>
+    </dialog>
+  );
+}
+
+function WorkspaceRestoreDialog({ studyCount, personaCount, conflictCount, onCopy, onSkip, onReplace, onClose }: {
+  studyCount: number; personaCount: number; conflictCount: number;
+  onCopy: () => void; onSkip: () => void; onReplace: () => void; onClose: () => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog dialog--new" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="wrc-h">
+      <h2 id="wrc-h">Restore workspace backup</h2>
+      <p className="muted">
+        This backup has {plural(studyCount, "test")}{personaCount ? ` and ${plural(personaCount, "persona")}` : ""}.{" "}
+        {plural(conflictCount, "test")} already exist in this browser.
+      </p>
+      <div className="new-opts">
+        <button type="button" className="new-opt new-opt--primary" onClick={onCopy}>
+          <b>Import conflicting tests as copies</b>
+          <span>Keeps existing tests untouched and adds incoming duplicates as "(copy)".</span>
+        </button>
+        <button type="button" className="new-opt" onClick={onSkip}>
+          <b>Skip existing tests</b>
+          <span>Imports only new tests and merges any newer personas.</span>
+        </button>
+        <button type="button" className="new-opt" onClick={onReplace}>
+          <b>Replace existing tests</b>
+          <span>Overwrites matching browser tests with the versions in this backup.</span>
         </button>
       </div>
       <div className="dialog__foot">
