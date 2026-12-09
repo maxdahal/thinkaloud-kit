@@ -300,7 +300,7 @@ function Shell() {
               create: <Create study={study} update={update} say={say} />,
               sessions: <Sessions study={study} liveId={live.sessionId}
                 onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))} onDelete={deleteSession} onPlay={(sid, t) => setPlay({ sid, t })} />,
-              review: <Review study={study} update={update} say={say} onPlay={(sid, t) => setPlay({ sid, t })} />,
+              review: <Review study={study} update={update} say={say} onPlay={(sid, t) => setPlay({ sid, t })} onBack={() => go("sessions")} />,
             }} />
         )}
         {page === "session" && session && (

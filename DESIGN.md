@@ -6,6 +6,7 @@ Apple HIG on the web. The moderator is watching a person, not the app, so the sc
 
 Home → Create (step 1 of 2) → Ready (step 2 of 2) → Session → Done → Review.
 
+- **The test page is a Material vertical stepper** (Write your tasks → Run sessions → Review results). 28px numbered indicators joined by a 1px line; the active step's content sits beside the line. Indicator: filled blue = current, blue with a check = done, grey = not yet. Under each name, a one-line summary ("4 tasks", "5 sessions done"). Done steps can be reopened by clicking them; locked steps say why ("Run a session first"). Every open step ends with a short hint, then Continue (filled) and Back (text). On the last step Back sits next to Copy report. Phones drop the connector and the indent.
 - **One thing open.** In a session only the current task is a card. Finished tasks fold to one line (mark, title, outcome, note count) and can be peeked at. Upcoming tasks are grey rows.
 - **One choice closes a task.** Passed, Struggled or Failed. If ease ratings are on, the card asks the ease question (1 to 7, or skip) and then the next task opens.
 - **Review works the same way.** One task open at a time. Tasks everyone passed fold away and are not counted as work. Tick notes about the same problem, name them, and that's a finding.

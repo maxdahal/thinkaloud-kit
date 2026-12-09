@@ -7,8 +7,8 @@ import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural,
 
 /* Review: one task open at a time. Tick notes that describe the same problem and name them:
    that's a finding. Tasks everyone passed fold away, since there's nothing to sort. */
-export function Review({ study, update, say, onPlay }: {
-  study: Study; update: Update; say: Say; onPlay: (sessionId: string, t: number) => void;
+export function Review({ study, update, say, onPlay, onBack }: {
+  study: Study; update: Update; say: Say; onPlay: (sessionId: string, t: number) => void; onBack?: () => void;
 }) {
   const sessions = study.sessions.filter((x) => x.done || Object.keys(x.outcomes).length);
   const N = sessions.length;
@@ -215,6 +215,7 @@ export function Review({ study, update, say, onPlay }: {
         <p>{left ? "You can copy the report now, or after sorting the rest." : "Everything is sorted. Your report is ready."}</p>
         <div className="actions actions--tight">
           <button type="button" className={"btn" + (left ? "" : " btn--primary")} onClick={copy}>Copy report</button>
+          {onBack && <button type="button" className="btn btn--text" onClick={onBack}>Back</button>}
         </div>
       </div>
     </>

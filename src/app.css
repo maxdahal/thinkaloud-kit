@@ -653,38 +653,12 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
   .resume__acts .btn { flex: 1; }
 }
 
-/* ---------- Test page v3: numbered accordion ---------- */
+/* ---------- Test page (v3 accordion leftovers: the chevron is reused by Done) ---------- */
 .page--acc { max-width: 880px; padding-top: 48px; }
 .ws-h h1 { font-size: 34px; line-height: 40px; }
 .live-banner { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 12px 12px 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--rec) 10%, var(--card)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--rec) 35%, transparent); font-size: 14px; }
 .live-banner > span:nth-child(2) { flex: 1; }
-.acc { display: grid; gap: 10px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: none; }
-.acc__i { border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.acc__i.is-open { box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.06); }
-.acc__h { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 0 20px; border: 0; border-radius: 16px; background: none; text-align: left; }
-.acc__h:hover:not(:disabled) { background: color-mix(in srgb, var(--fill) 60%, transparent); }
-.acc__i.is-open .acc__h { border-radius: 16px 16px 0 0; }
-.acc__h:disabled { cursor: default; }
-.acc__i.locked { opacity: 0.55; }
-.acc__n { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-strong); color: var(--ink-2); font-size: 15px; font-weight: 700; }
-.acc__i.is-open .acc__n { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-.acc__i.ok:not(.is-open) .acc__n { border-color: transparent; background: color-mix(in srgb, var(--pass) 16%, transparent); color: var(--pass); }
-.acc__t { display: grid; flex: 1; }
-.acc__k { color: var(--ink-2); font-size: 12px; font-weight: 600; }
-.acc__t b { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
-.acc__s { color: var(--ink-2); font-size: 13px; text-align: right; }
-.acc__i.ok .acc__s { color: var(--pass); }
 .acc__chev { flex: none; width: 9px; height: 9px; margin: 0 4px 4px 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform 200ms var(--ease); }
-.acc__i.is-open .acc__chev { margin-bottom: -4px; transform: rotate(-135deg); }
-.acc__body { padding: 8px 20px 20px 68px; border-top: 1px solid var(--line); }
-.acc__body > :first-child { margin-top: 16px; }
-.acc__next { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 28px -20px -20px -68px; padding: 16px 20px 16px 68px; border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; background: color-mix(in srgb, var(--fill) 55%, var(--card)); }
-.acc__next > span:first-child { flex: 1; min-width: 220px; color: var(--ink-2); font-size: 14px; }
-.acc__btns { display: flex; gap: 8px; flex-wrap: wrap; }
-.acc__body .ws-sec { display: none; }
-.acc__body .field, .acc__body .tcard, .acc__body .tasks-h, .acc__body > div > .muted, .acc__body .addrow { max-width: none; }
-.acc__body .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.acc__body .report-end { margin-top: 28px; }
 .ws-foot { margin-top: 32px; text-align: right; }
 .ws-foot .confirm { text-align: left; }
 
@@ -703,9 +677,52 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 .nopt__go { transform: rotate(-45deg); margin: 0 4px; }
 
 @media (max-width: 640px) {
-  .acc__body { padding-left: 20px; }
-  .acc__next { margin-left: -20px; padding-left: 20px; }
-  .acc__s { display: none; }
 }
 .ws-h { display: block; }
 .ws-h .hero__k { margin-bottom: 4px !important; }
+
+/* ---------- Test page v4: Material vertical stepper ----------
+   24px indicators joined by a 1px line; the active step's content sits beside
+   the line; Continue (filled) then Back (text) end each step. */
+.stepper { margin: 28px 0 0; padding: 8px 24px 24px; list-style: none; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.stp { position: relative; }
+.stp:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 52px; bottom: -4px; width: 1px; background: var(--line); }
+.stp__h { display: flex; align-items: flex-start; gap: 16px; width: 100%; padding: 16px 0 12px; border: 0; background: none; text-align: left; }
+.stp__h:not(:disabled):hover .stp__t b { text-decoration: underline; text-underline-offset: 3px; }
+.stp__h:disabled { cursor: default; }
+.stp__n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--fill); color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.stp.is-active .stp__n, .stp.is-done .stp__n { background: var(--blue-fill); color: #fff; }
+.stp__t { display: grid; gap: 2px; padding-top: 3px; }
+.stp__t b { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.2px; }
+.stp__s { color: var(--ink-2); font-size: 13px; line-height: 18px; }
+.stp.is-locked .stp__t b { color: var(--ink-2); font-weight: 500; }
+.stp.is-done .stp__s { color: var(--pass); }
+.stp__body { margin-left: 44px; padding: 12px 0 8px; animation: stp-in 220ms var(--ease); }
+.stp__body .ws-sec { display: none; }
+.stp__body .field, .stp__body .tcard, .stp__body .tasks-h, .stp__body > div > .muted, .stp__body .addrow { max-width: none; }
+.stp__body .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.stp__body .report-end { margin-top: 28px; }
+.stp__body .report-end .actions { gap: 8px; }
+.stp__act { margin-top: 28px; }
+.stp__hint { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.stp__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn--text { border-color: transparent; background: none; color: var(--blue); padding: 0 14px; }
+.btn--text:hover { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+@keyframes stp-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .stp__body { animation: none; } }
+@media (max-width: 640px) {
+  .stepper { padding: 4px 16px 16px; }
+  .stp__body { margin-left: 0; }
+  .stp:not(:last-child)::after { display: none; }
+}
+/* Phone: the sessions list drops the Notes and Score columns (each row's notes
+   open below it) and keeps the delete button inside the card. */
+@media (max-width: 640px) {
+  .slist__head, .srow__btn { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 0 8px; }
+  .slist__head { margin-right: 40px; }
+  .slist__head > span:nth-child(n+3), .srow__num { display: none; }
+  .srow { grid-template-columns: minmax(0, 1fr) 40px; }
+  .srow__acts { padding-right: 0; }
+  .srow__who > span:last-child span { white-space: nowrap; }
+  .srow__body { padding-left: 12px; }
+}
