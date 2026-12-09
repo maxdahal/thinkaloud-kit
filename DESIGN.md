@@ -6,7 +6,7 @@ Apple HIG on the web. The moderator is watching a person, not the app, so the sc
 
 Home → Study Studio (1. Script → 2. Sessions → 3. Sort notes → 4. Results) with Live Session and Wrap-up.
 
-- **Clean App Sidebar + Sequential Study Flow (Notion/Linear simplicity + Apple HIG).** One persistent `244px` left sidebar holds a prominent **`+ New test`** button (opening the New Test dialog), app-level navigation (`Home`, `Saved tests`, `Personas`, `Guide`), a soft **`Light / Dark / Auto`** theme switcher, and `Backup & export` at the bottom. Home stays completely clean and informative — explaining what users can do without action clutter. Inside a test, the four steps run strictly sequentially (`1 Script › 2 Sessions › 3 Sort notes › 4 Results`) via a prominent bordered step strip beside the active-test switcher pill (`• Study Name ⌄`), with inline `← Back / Next →` (or `Done`) underneath each step.
+- **Clean Top Navigation Bar + Visual Open-Canvas Home.** One sticky frosted top bar (`.topbar`) holds the brand, app-level navigation (`Home`, `Saved tests`, `Personas`, `Guide`), a compact `Light / Dark / Auto` theme toggle, `Backup & export`, and a prominent **`+ New test`** button (opening the New Test dialog). Home stays clean and informative with a split hero showing a live product preview window (Rainbow Sheet + Critical Finding + Quote), a 4-step visual workflow strip, and 4 visual capability cards. Inside a test, the four steps run strictly sequentially (`1 Script › 2 Sessions › 3 Sort notes › 4 Results`) via a prominent bordered step strip beside the active-test switcher pill (`• Study Name ⌄`), with inline `← Back / Next →` (or `Done`) underneath each step.
 - **Evidence-backed Personas.** The `Personas` workspace lets researchers build structured user personas (bio, goals, pain points, environment tags, and verbatim quotes pulled directly from saved studies) and export them as Markdown or printable HTML/PDF cards.
 - **Eye-friendly warm Light & Dark themes.** Light uses soft warm alabaster/parchment surfaces (`#f2f1ed` canvas, `#faf9f6` cards, `#1f1f1d` charcoal text — no harsh pure white glare); Dark uses warm deep slate (`#18181a` canvas, `#202023` cards, `#ecebe6` soft off-white text — no harsh pure black halation). Both follow system preference by default or can be switched manually.
 - **One thing open during live sessions.** In a session only the current task is a card. Finished tasks fold to one line (mark, title, outcome, note count) and can be peeked at. Upcoming tasks are grey rows.
@@ -20,20 +20,21 @@ Home → Study Studio (1. Script → 2. Sessions → 3. Sort notes → 4. Result
 
 | | Light | Dark |
 |---|---|---|
-| Background | `#f5f5f7` | `#161618` |
-| Card | `#ffffff` | `#1c1c1e` |
-| Fill | `#f2f2f4` | `#2c2c2e` |
-| Text | `#1d1d1f` | `#f5f5f7` |
-| Secondary text | `#6e6e73` | `#aeaeb2` |
-| Line | `#e0e0e5` | `#38383a` |
-| Blue (links, focus) | `#0066cc` | `#0a84ff` |
-| Blue fill (buttons) | `#0066cc` | `#0068d6` |
-| Passed | `#1d7a33` | `#4ade80` |
-| Struggled | `#8a5200` | `#fbbf24` |
-| Failed | `#b91c1c` | `#f87171` |
-| Quote | `#6d28d9` | `#c4b5fd` |
+| Background | `#f2f1ed` | `#18181a` |
+| Surface chrome | `#eae9e4` | `#131315` |
+| Card | `#faf9f6` | `#202023` |
+| Fill | `#e7e6e0` | `#2a2a2e` |
+| Text | `#1f1f1d` | `#ecebe6` |
+| Secondary text | `#5e5d58` | `#a3a29c` |
+| Line | `#dcdad2` | `#323236` |
+| Blue (links, focus) | `#0b5fd6` | `#52a4ff` |
+| Blue fill (buttons) | `#0b62de` | `#1a73e8` |
+| Passed | `#1c7235` | `#5cd685` |
+| Struggled | `#8c5300` | `#f0b849` |
+| Failed | `#b52424` | `#f27474` |
+| Quote | `#6530b8` | `#c3b1f7` |
 
-The app follows the system light or dark setting. There is no theme switch. In dark mode buttons use the deeper blue fill so white text stays above 4.5:1.
+The app defaults to system light or dark (`Auto`) and lets the user switch manually between warm Light, warm Dark, and Auto in the top bar. In dark mode buttons use the deeper blue fill so white text stays above 4.5:1.
 
 Outcome is never shown by colour alone: each mark has its own icon (check, wave, cross) and a text label.
 

@@ -1,23 +1,87 @@
 import { Mark } from "../shared";
 
-/* Clean, purely informative Homepage: explains what Thinkaloud Kit does and what you can
-   build locally. Starting a test lives cleanly in the left sidebar's "+ New test" dialog. */
+/* Clean, visual, purely informative Homepage: shows what Thinkaloud Kit produces at a glance
+   and what you can build locally. Starting a new test lives in the top bar's "+ New test" button. */
 export function Home({ onSample }: {
   onSample: () => void;
 }) {
   return (
     <div className="home-canvas">
-      <header className="home-hero">
-        <h1>Run usability tests without losing track</h1>
-        <p>
-          Thinkaloud Kit is a free, local workspace for moderated usability research. Plan tasks,
-          capture timestamped notes and transcripts, synthesize findings, and build personas right in your browser.
-        </p>
+      <header className="home-hero-split">
+        <div className="home-hero">
+          <h1>Run usability tests without losing track</h1>
+          <p>
+            Thinkaloud Kit is a free, local workspace for moderated usability research. Plan tasks,
+            capture timestamped notes and transcripts, sort findings, and build personas right in your browser.
+          </p>
 
-        <div className="home-cta">
-          <button type="button" className="link home-sample-link" onClick={onSample}>
-            Explore the sample study →
-          </button>
+          <div className="home-cta">
+            <button type="button" className="btn home-sample-btn" onClick={onSample}>
+              Explore sample study →
+            </button>
+          </div>
+        </div>
+
+        {/* Live CSS/SVG product preview using the app's real Light & Dark theme tokens */}
+        <div className="hprev" aria-hidden="true">
+          <div className="hprev__bar">
+            <span className="hprev__dots"><i /><i /><i /></span>
+            <span className="hprev__title">Checkout Flow v2</span>
+            <span className="hprev__pill">5 sessions</span>
+          </div>
+
+          <div className="hprev__body">
+            <div className="hprev__kpis">
+              <div><b>67%</b><span>Pass rate</span></div>
+              <div><b>5</b><span>Participants</span></div>
+              <div><b>4</b><span>Findings</span></div>
+            </div>
+
+            <div className="hprev__sheet">
+              <div className="hprev__srow">
+                <span className="hprev__task">1. Find shipping cost</span>
+                <span className="hprev__marks">
+                  <Mark o="pass" /><Mark o="pass" /><Mark o="struggle" /><Mark o="pass" /><Mark o="pass" />
+                </span>
+                <span className="hprev__barwrap">
+                  <span className="hprev__mbar"><i className="is-pass" style={{ width: "80%" }} /><i className="is-str" style={{ width: "20%" }} /></span>
+                  <em>80%</em>
+                </span>
+              </div>
+              <div className="hprev__srow">
+                <span className="hprev__task">2. Apply promo code</span>
+                <span className="hprev__marks">
+                  <Mark o="struggle" /><Mark o="fail" /><Mark o="fail" /><Mark o="pass" /><Mark o="fail" />
+                </span>
+                <span className="hprev__barwrap">
+                  <span className="hprev__mbar"><i className="is-pass" style={{ width: "20%" }} /><i className="is-str" style={{ width: "20%" }} /><i className="is-fail" style={{ width: "60%" }} /></span>
+                  <em>20%</em>
+                </span>
+              </div>
+              <div className="hprev__srow">
+                <span className="hprev__task">3. Complete checkout</span>
+                <span className="hprev__marks">
+                  <Mark o="pass" /><Mark o="pass" /><Mark o="pass" /><Mark o="struggle" /><Mark o="pass" />
+                </span>
+                <span className="hprev__barwrap">
+                  <span className="hprev__mbar"><i className="is-pass" style={{ width: "80%" }} /><i className="is-str" style={{ width: "20%" }} /></span>
+                  <em>80%</em>
+                </span>
+              </div>
+            </div>
+
+            <div className="hprev__finding">
+              <div className="hprev__fhead">
+                <span className="sev-tag sev-tag--4">Critical</span>
+                <b>Promo field hidden under order summary</b>
+                <span className="hprev__fcnt">4 / 5</span>
+              </div>
+              <div className="hprev__quote">
+                <time>02:14</time>
+                <span>“I didn't notice the link under the total.”</span>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -43,7 +107,7 @@ export function Home({ onSample }: {
             <div className="hstep__viz" aria-hidden="true">
               <div className="hv-sess">
                 <div className="hv-sess__line"><time>02:14</time><i style={{ width: "68%" }} /></div>
-                <div className="hv-sess__line hv-sess__q"><time>02:41</time><i style={{ width: "52%" }} /></div>
+                <div className="hv-sess__line hv-sess__q"><time>02:41</time><i style={{ width: "56%" }} /></div>
                 <div className="hv-sess__outs">
                   <Mark o="pass" /><Mark o="struggle" /><Mark o="fail" />
                 </div>
@@ -59,9 +123,12 @@ export function Home({ onSample }: {
           <li className="hstep">
             <div className="hstep__viz" aria-hidden="true">
               <div className="hv-sort">
-                <div className="hv-sort__row"><em className="on" /><i style={{ width: "72%" }} /></div>
+                <div className="hv-sort__row"><em className="on" /><i style={{ width: "74%" }} /></div>
                 <div className="hv-sort__row"><em className="on" /><i style={{ width: "56%" }} /></div>
-                <span className="hv-sort__tag">Finding</span>
+                <div className="hv-sort__tags">
+                  <span className="hv-sort__tag">Finding</span>
+                  <span className="sev-tag sev-tag--4">Critical</span>
+                </div>
               </div>
             </div>
             <div className="hstep__head">
@@ -82,6 +149,10 @@ export function Home({ onSample }: {
                   <Mark o="struggle" /><Mark o="fail" /><Mark o="pass" />
                   <span className="hv-res__bar"><i style={{ width: "42%" }} /></span>
                 </div>
+                <div className="hv-res__row">
+                  <Mark o="pass" /><Mark o="pass" /><Mark o="pass" />
+                  <span className="hv-res__bar"><i style={{ width: "92%" }} /></span>
+                </div>
               </div>
             </div>
             <div className="hstep__head">
@@ -96,19 +167,56 @@ export function Home({ onSample }: {
       <section className="home-flow" aria-label="What you can do">
         <p className="ws-sec-label">What you can do here</p>
         <div className="cap-grid">
-          <div className="cap-item">
+          <div className="cap-item cap-card">
+            <div className="cap-viz" aria-hidden="true">
+              <div className="cv-tr">
+                <time>01:42</time>
+                <span className="cv-tr__txt">“Where do I enter the discount?”</span>
+                <span className="cv-chip cv-chip--q">+ Quote</span>
+              </div>
+            </div>
             <b>Transcripts &amp; live captions</b>
             <span>Import Zoom or Meet files and turn spoken lines into timestamped quotes.</span>
           </div>
-          <div className="cap-item">
+
+          <div className="cap-item cap-card">
+            <div className="cap-viz" aria-hidden="true">
+              <div className="cv-sev">
+                <span className="sev-tag sev-tag--4">Critical</span>
+                <span className="sev-tag sev-tag--3">Major</span>
+                <span className="sev-tag sev-tag--2">Minor</span>
+                <span className="cv-chip">Linear / Jira CSV</span>
+              </div>
+            </div>
             <b>Severity &amp; ticket export</b>
             <span>Rate findings from cosmetic to critical and export Linear or Jira CSVs.</span>
           </div>
-          <div className="cap-item">
+
+          <div className="cap-item cap-card">
+            <div className="cap-viz" aria-hidden="true">
+              <div className="cv-per">
+                <span className="per-av per-av--blue cv-per__av">MC</span>
+                <div className="cv-per__info">
+                  <strong>Maya Chen</strong>
+                  <span>“I check shipping before I sign in.”</span>
+                </div>
+              </div>
+            </div>
             <b>Evidence-backed personas</b>
             <span>Build printable persona cards linked to real quotes from your sessions.</span>
           </div>
-          <div className="cap-item">
+
+          <div className="cap-item cap-card">
+            <div className="cap-viz" aria-hidden="true">
+              <div className="cv-bench">
+                <span className="cv-bench__val">55% → 85%</span>
+                <span className="delta delta--up">+30%</span>
+                <span className="cv-bench__chips">
+                  <span className="cv-chip">16:9 PDF</span>
+                  <span className="cv-chip cv-chip--blue">▶ Reel</span>
+                </span>
+              </div>
+            </div>
             <b>Decks, reels &amp; benchmarks</b>
             <span>Export 16:9 slide decks, play video highlight reels, and compare rounds.</span>
           </div>
