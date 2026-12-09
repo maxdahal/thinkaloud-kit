@@ -4,6 +4,8 @@ import { fmt, isStudy, uid } from "./store";
 import { rankedFindings, severityLabel, studySus, susGrade, taskStats } from "./logic";
 
 export const participants = (s: Study) => s.sessions.map((x) => x.label);
+const pLabel = (s: Study, pid: string) => s.sessions.find((x) => x.id === pid)?.label ?? pid;
+const isQuoteNote = (o: Pick<Observation, "tag" | "note">) => o.tag === "quote" || /^["“'‘]/.test(o.note);
 
 export function groupCells(s: Study, g: Group) {
   const byP: Record<string, Observation[]> = {};
@@ -28,19 +30,21 @@ export function outcomeCounts(s: Study, taskId: string) {
 const csvCell = (v: string) => (/[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
 
 export function rainbowCsv(s: Study): string {
-  const ps = participants(s);
-  const head = ["Task", "Finding", "Severity", "Recommendation", ...ps, "Frequency"];
+  const ss = s.sessions;
+  const head = ["Task", "Finding", "Severity", "Recommendation", ...ss.map((x) => x.label), "Frequency"];
   const lines = [head];
   for (const t of s.tasks) {
     for (const g of s.groups.filter((x) => x.taskId === t.id)) {
       const cells = groupCells(s, g);
+      const hitCount = Object.keys(cells).length;
+      if (hitCount === 0) continue;
       lines.push([
         t.title,
         g.title,
         g.severity ? severityLabel(g.severity) : "",
         g.recommendation ?? "",
-        ...ps.map((p) => (cells[p] || []).map((o) => (o.tag === "note" ? `${fmt(o.t)} ${o.note}` : `${fmt(o.t)} ${o.tag}: ${o.note}`)).join(" | ")),
-        `${Object.keys(cells).length}/${ps.length}`,
+        ...ss.map((x) => (cells[x.id] || []).map((o) => (o.tag === "note" ? `${fmt(o.t)} ${o.note}` : `${fmt(o.t)} ${o.tag}: ${o.note}`)).join(" | ")),
+        `${hitCount}/${ss.length}`,
       ]);
     }
   }
@@ -63,7 +67,7 @@ export function issuesCsv(s: Study): string {
     if (r.g.recommendation) parts.push(`\nRecommendation:\n${r.g.recommendation}`);
     if (notes.length) {
       parts.push("\nEvidence:");
-      for (const o of notes) parts.push(`- ${o.participantId} (${fmt(o.t)}): ${o.note}`);
+      for (const o of notes) parts.push(`- ${pLabel(s, o.participantId)} (${fmt(o.t)}): ${o.note}`);
     }
     const labels = ["usability", r.g.severity ? severityLabel(r.g.severity).toLowerCase() : ""].filter(Boolean).join(", ");
     lines.push([
@@ -100,10 +104,10 @@ export function briefMarkdown(s: Study): string {
     out.push(`- ${r.g.severity ? `[${severityLabel(r.g.severity)}] ` : ""}**${r.g.title}** — ${r.f} of ${n} participants${r.t ? ` (${r.t.title})` : ""}`);
     if (r.g.recommendation) out.push(`  - Recommendation: ${r.g.recommendation}`);
   }
-  const quotes = s.observations.filter((o) => o.tag === "quote");
+  const quotes = s.observations.filter(isQuoteNote);
   if (quotes.length) {
     out.push("", "## Quotes", "");
-    for (const q of quotes) out.push(`- ${q.note} — ${q.participantId}, ${s.tasks.find((t) => t.id === q.taskId)?.title ?? ""}`);
+    for (const q of quotes) out.push(`- ${q.note} — ${pLabel(s, q.participantId)}, ${s.tasks.find((t) => t.id === q.taskId)?.title ?? ""}`);
   }
   return out.join("\n");
 }
@@ -133,14 +137,41 @@ export function mergeStudy(base: Study, incoming: unknown, fallbackObserver: str
     const target = byTitle ?? base.tasks[i];
     if (target) taskMap.set(t.id, target.id);
   });
-  const sessions = [...base.sessions];
+  const sessions = base.sessions.map((x) => ({
+    ...x,
+    outcomes: { ...x.outcomes },
+    ...(x.seq ? { seq: { ...x.seq } } : {}),
+  }));
   const pMap = new Map<string, string>();
   for (const ss of other.sessions) {
     let mine = sessions.find((x) => x.label === ss.label);
     if (!mine) {
-      mine = { ...ss, id: ss.label, outcomes: {} };
-      for (const [k, v] of Object.entries(ss.outcomes)) { const m = taskMap.get(k); if (m) mine.outcomes[m] = v; }
+      const mappedOutcomes: Record<string, Outcome> = {};
+      for (const [k, v] of Object.entries(ss.outcomes)) { const m = taskMap.get(k); if (m) mappedOutcomes[m] = v; }
+      const mappedSeq: Record<string, number> = {};
+      for (const [k, v] of Object.entries(ss.seq ?? {})) { const m = taskMap.get(k); if (m) mappedSeq[m] = v; }
+      mine = {
+        ...ss,
+        id: ss.label,
+        outcomes: mappedOutcomes,
+        ...(Object.keys(mappedSeq).length ? { seq: mappedSeq } : { seq: undefined }),
+      };
       sessions.push(mine);
+    } else {
+      for (const [k, v] of Object.entries(ss.outcomes)) {
+        const m = taskMap.get(k);
+        if (m && !mine.outcomes[m]) mine.outcomes[m] = v;
+      }
+      if (ss.seq) {
+        for (const [k, v] of Object.entries(ss.seq)) {
+          const m = taskMap.get(k);
+          if (m && !(mine.seq && mine.seq[m])) {
+            mine.seq = { ...(mine.seq ?? {}), [m]: v };
+          }
+        }
+      }
+      if (!mine.sus && ss.sus) mine.sus = [...ss.sus];
+      if (!mine.transcript?.length && ss.transcript?.length) mine.transcript = [...ss.transcript];
     }
     pMap.set(ss.id, mine.id);
     pMap.set(ss.label, mine.id);
@@ -162,15 +193,20 @@ export function mergeStudy(base: Study, incoming: unknown, fallbackObserver: str
 
 /* Downloads: work on a normal website; some embedded previews block them, so every
    download sits next to a Copy option. */
-export function download(name: string, text: string, type = "text/plain") {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+export function download(name: string, text: string, type = "text/plain"): boolean {
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "study";
@@ -183,7 +219,7 @@ export function reportHtml(s: Study): string {
   const all = taskStats(s);
   const sus = studySus(s);
   const ranked = rankedFindings(s, (g) => frequency(s, g));
-  const quotes = s.observations.filter((o) => o.tag === "quote");
+  const quotes = s.observations.filter(isQuoteNote);
   const qs = (s.questions ?? "").split("\n").map((q) => q.trim()).filter(Boolean);
   const stat = (label: string, value: string, note: string) => `<div class="stat"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
   const rows = s.tasks.map((t, i) => {
@@ -221,7 +257,7 @@ footer{margin-top:48px;font-size:12px;color:var(--mut)}
 ${qs.length ? `<h2>Research questions</h2><ul>${qs.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
 <h2>Findings, most severe first</h2>${findings}
 <h2>Tasks</h2><table><thead><tr><th>Task</th>${OUTCOMES.map((o) => `<th class="n">${o.label}</th>`).join("")}<th class="n">Success</th><th class="n">Ease</th></tr></thead><tbody>${rows}</tbody></table>
-${quotes.length ? `<h2>In their words</h2>${quotes.map((q) => `<blockquote>${esc(q.note)}<small>${esc(q.participantId)} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</small></blockquote>`).join("")}` : ""}
+${quotes.length ? `<h2>In their words</h2>${quotes.map((q) => `<blockquote>${esc(q.note)}<small>${esc(pLabel(s, q.participantId))} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</small></blockquote>`).join("")}` : ""}
 <footer>Made with Thinkaloud Kit. Success leaves out skipped tasks. SUS grades follow the Sauro-Lewis curve.</footer>
 </main></body></html>`;
 }
@@ -294,7 +330,7 @@ export function slideDeckHtml(s: Study): string {
           </div>
           <h3>${esc(r.g.title)}</h3>
           ${r.g.recommendation ? `<p class="rec"><strong>Recommendation:</strong> ${esc(r.g.recommendation)}</p>` : ""}
-          ${sampleQuote ? `<p class="ev">${esc(sampleQuote.note)} <span>— ${esc(sampleQuote.participantId)}</span></p>` : ""}
+          ${sampleQuote ? `<p class="ev">${esc(sampleQuote.note)} <span>— ${esc(pLabel(s, sampleQuote.participantId))}</span></p>` : ""}
         </div>
       `;
     }).join("");
@@ -314,7 +350,7 @@ export function slideDeckHtml(s: Study): string {
         <p class="eyebrow">Participant voices</p>
         <h2>In their own words</h2>
         <div class="quotes">
-          ${quotes.slice(0, 6).map((q) => `<blockquote>${esc(q.note)}<cite>${esc(q.participantId)} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</cite></blockquote>`).join("")}
+          ${quotes.slice(0, 6).map((q) => `<blockquote>${esc(q.note)}<cite>${esc(pLabel(s, q.participantId))} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</cite></blockquote>`).join("")}
         </div>
       </section>
     `);
@@ -365,8 +401,29 @@ blockquote cite{display:block;margin-top:10px;font-style:normal;font-size:12px;f
 </style></head><body>
 ${slides.join("\n")}
 <div class="toolbar">
-  <span>${slides.length} slides · Press Print (Cmd/Ctrl+P) to save as PDF</span>
+  <button type="button" id="prev-slide" aria-label="Previous slide">← Prev</button>
+  <span id="slide-counter">1 / ${slides.length} · Arrow keys to navigate</span>
+  <button type="button" id="next-slide" aria-label="Next slide">Next →</button>
   <button type="button" onclick="window.print()">Print / Save PDF</button>
 </div>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0;
+  var counter = document.getElementById('slide-counter');
+  function go(i) {
+    if (!slides.length) return;
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides[cur].scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    if (counter) counter.textContent = (cur + 1) + ' / ' + slides.length + ' · Arrow keys to navigate';
+  }
+  document.getElementById('prev-slide').addEventListener('click', function(){ go(cur - 1); });
+  document.getElementById('next-slide').addEventListener('click', function(){ go(cur + 1); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  });
+})();
+</script>
 </body></html>`;
 }

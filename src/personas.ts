@@ -1,4 +1,13 @@
-import { uid } from "./store";
+import { idbGetValue, idbSetValue, uid } from "./store";
+
+export interface QuoteRef {
+  studyId: string;
+  studyTitle?: string;
+  sessionId: string;
+  participantLabel: string;
+  observationId?: string;
+  t?: number;
+}
 
 export interface Persona {
   id: string;
@@ -6,7 +15,8 @@ export interface Persona {
   role: string;
   bio: string;
   quote: string;
-  quoteSource?: string; // e.g. "P2 · Campus Transit Study"
+  quoteSource?: string; // display fallback, e.g. "P2 · Campus Transit Study"
+  quoteRef?: QuoteRef; // structured provenance back to original study & observation
   goals: string[];
   pains: string[];
   tools: string[]; // behaviors, devices, or environment tags
@@ -15,24 +25,117 @@ export interface Persona {
 }
 
 const STORAGE_KEY = "fieldnote_personas_v1";
+const STORAGE_TS_KEY = "fieldnote_personas_ts_v1";
+const IDB_KEY = "personas:v1";
+const IDB_TS_KEY = "personas:ts:v1";
+
+export function isPersona(x: unknown): x is Persona {
+  const p = x as Persona;
+  return (
+    !!p &&
+    typeof p === "object" &&
+    typeof p.id === "string" &&
+    typeof p.name === "string" &&
+    Array.isArray(p.goals) &&
+    Array.isArray(p.pains)
+  );
+}
+
+export function normalizePersona(raw: Persona): Persona {
+  const colors: Persona["color"][] = ["blue", "green", "amber", "violet"];
+  return {
+    id: raw.id || uid(),
+    name: typeof raw.name === "string" ? raw.name : "",
+    role: typeof raw.role === "string" ? raw.role : "",
+    bio: typeof raw.bio === "string" ? raw.bio : "",
+    quote: typeof raw.quote === "string" ? raw.quote : "",
+    quoteSource: typeof raw.quoteSource === "string" ? raw.quoteSource : undefined,
+    quoteRef: raw.quoteRef && typeof raw.quoteRef.studyId === "string" ? raw.quoteRef : undefined,
+    goals: Array.isArray(raw.goals) && raw.goals.length ? raw.goals.map(String) : [""],
+    pains: Array.isArray(raw.pains) && raw.pains.length ? raw.pains.map(String) : [""],
+    tools: Array.isArray(raw.tools) ? raw.tools.map(String) : [],
+    color: colors.includes(raw.color) ? raw.color : "blue",
+    updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
+  };
+}
 
 export function loadPersonas(): Persona[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Persona[]) : [];
+    return Array.isArray(parsed) ? parsed.filter(isPersona).map(normalizePersona) : [];
   } catch {
     return [];
   }
 }
 
-export function savePersonas(list: Persona[]) {
+export async function loadPersonasDurable(): Promise<Persona[]> {
+  const lsList = loadPersonas();
+  let lsTs = 0;
+  try { lsTs = Number(localStorage.getItem(STORAGE_TS_KEY) ?? "0") || 0; } catch { /* ignore */ }
+
+  const idbRaw = await idbGetValue<unknown>(IDB_KEY);
+  const idbList = Array.isArray(idbRaw) ? idbRaw.filter(isPersona).map(normalizePersona) : null;
+  const idbTs = (await idbGetValue<number>(IDB_TS_KEY)) ?? 0;
+
+  if (idbList && lsList.length) {
+    if (idbTs || lsTs) return idbTs >= lsTs ? idbList : lsList;
+    const idbMax = Math.max(0, ...idbList.map((p) => p.updatedAt));
+    const lsMax = Math.max(0, ...lsList.map((p) => p.updatedAt));
+    return idbMax >= lsMax ? idbList : lsList;
+  }
+  if (idbList && idbList.length) return idbList;
+  return lsList;
+}
+
+/** Save personas to both localStorage (instant) and IndexedDB (durable). Returns false only if both fail. */
+export async function savePersonas(list: Persona[]): Promise<boolean> {
+  const now = Date.now();
+  let lsOk = false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    /* ignore */
+    localStorage.setItem(STORAGE_TS_KEY, String(now));
+    lsOk = true;
+  } catch { /* private mode or quota */ }
+
+  const idbOk = await idbSetValue(IDB_KEY, list);
+  if (idbOk) await idbSetValue(IDB_TS_KEY, now);
+  return lsOk || idbOk;
+}
+
+export function extractPersonasBackup(data: unknown): Persona[] | null {
+  if (Array.isArray(data) && data.length > 0 && data.every(isPersona)) {
+    return data.map(normalizePersona);
   }
+  if (data && typeof data === "object" && (data as { kind?: string }).kind === "thinkaloud-personas") {
+    const arr = (data as { personas?: unknown }).personas;
+    if (Array.isArray(arr)) return arr.filter(isPersona).map(normalizePersona);
+  }
+  return null;
+}
+
+export function personasBackupJson(list: Persona[]): string {
+  return JSON.stringify({ kind: "thinkaloud-personas", version: 1, exportedAt: Date.now(), personas: list }, null, 2);
+}
+
+export function mergePersonas(existing: Persona[], incoming: Persona[]): { list: Persona[]; added: number; updated: number } {
+  const map = new Map(existing.map((p) => [p.id, p]));
+  let added = 0;
+  let updated = 0;
+  for (const raw of incoming) {
+    const p = normalizePersona(raw);
+    const prev = map.get(p.id);
+    if (!prev) {
+      map.set(p.id, p);
+      added++;
+    } else if (p.updatedAt > prev.updatedAt) {
+      map.set(p.id, p);
+      updated++;
+    }
+  }
+  const list = [...map.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+  return { list, added, updated };
 }
 
 export function blankPersona(): Persona {

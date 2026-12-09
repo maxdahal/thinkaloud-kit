@@ -1,14 +1,14 @@
 import { Component, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Study, StudyMeta } from "./types";
 import {
-  clearCurrentId, currentId, deleteStudy, isStudy, listStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
-  requestPersistence, save, saveLive, setCurrentId, uid,
+  clearCurrentId, currentId, deleteRecording, deleteRecordings, deleteStudy, isStudy, listStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
+  requestPersistence, save, saveLive, saveQuick, setCurrentId, uid,
 } from "./store";
 import { blankStudy, demoStudy } from "./demo";
 import { briefMarkdown, download, issuesCsv, mergeStudy, rainbowCsv, reportHtml, slideDeckHtml, slug } from "./exporters";
-import { STUDY_TEMPLATES, needsBackup, taskStats } from "./logic";
+import { STUDY_TEMPLATES, activeGroups, countedSessions, needsBackup, taskStats } from "./logic";
 import { onRec, pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
-import { IDLE, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
+import { IDLE, closeOnBackdrop, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
 import { Tests } from "./views/Tests";
 import { Personas } from "./views/Personas";
@@ -23,7 +23,9 @@ import { Guide } from "./views/Guide";
 import { HighlightReel, Player } from "./views/Extras";
 import { TemplateDialog } from "./views/Templates";
 import { Workspace, type ShellPage } from "./views/Workspace";
-import { loadPersonas, savePersonas, type Persona } from "./personas";
+import {
+  extractPersonasBackup, loadPersonas, loadPersonasDurable, mergePersonas, personasBackupJson, savePersonas, type Persona,
+} from "./personas";
 import { applyTheme, loadTheme, type ThemeMode } from "./theme";
 
 /* If anything throws while rendering, show a way out instead of a blank page. Data is already saved. */
@@ -76,16 +78,30 @@ function Shell() {
   const [newOpen, setNewOpen] = useState(false);
   const [wrapOpen, setWrapOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [restoreConflict, setRestoreConflict] = useState<{ incoming: Study; existingTitle: string } | null>(null);
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
 
   const setTheme = (m: ThemeMode) => { setThemeState(m); applyTheme(m); };
-  const updatePersonas = (next: Persona[]) => { setPersonas(next); savePersonas(next); };
+  const updatePersonas = (next: Persona[]) => {
+    setPersonas(next);
+    void savePersonas(next).then((ok) => {
+      if (!ok) {
+        setSaved("failed");
+        say("Couldn't save personas to this browser. Download a backup from Backup & export.");
+      }
+    });
+  };
   const rec = useSyncExternalStore(onRec, recState);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileMode = useRef<"restore" | "merge">("restore");
   const toastTimer = useRef<number | undefined>(undefined);
+  const mediaCleanupTimers = useRef<Map<string, number>>(new Map());
+  const studyRef = useRef(study);
+  const activeRef = useRef(active);
+  studyRef.current = study;
+  activeRef.current = active;
 
   const refreshLibrary = useCallback(async () => {
     const list = await listStudies();
@@ -121,10 +137,25 @@ function Shell() {
         const durable = await loadStudy(study.id);
         if (durable && durable.savedAt > study.savedAt) setStudy(migrate(durable));
       }
+      const durablePersonas = await loadPersonasDurable();
+      if (durablePersonas.length) setPersonas(durablePersonas);
       await refreshLibrary();
       requestPersistence();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Synchronous flush on tab close/refresh so edits within the 300ms debounce window are never lost
+  useEffect(() => {
+    const flush = () => {
+      if (activeRef.current && hasContent(studyRef.current)) saveQuick(studyRef.current);
+    };
+    addEventListener("pagehide", flush);
+    addEventListener("beforeunload", flush);
+    return () => {
+      removeEventListener("pagehide", flush);
+      removeEventListener("beforeunload", flush);
+    };
   }, []);
 
   useEffect(() => {
@@ -196,29 +227,39 @@ function Shell() {
   };
   const sample = async () => { await replaceStudy(demoStudy(), true); go("review"); say("This is a sample with 5 sessions. Nothing in it is real."); };
   const backup = () => {
-    download(`thinkaloud-${slug(study.title)}.json`, JSON.stringify(study, null, 2), "application/json");
+    const ok = download(`thinkaloud-${slug(study.title)}.json`, JSON.stringify(study, null, 2), "application/json");
+    if (!ok) { say("Couldn't download the backup file in this browser."); return; }
     update((s) => ({ ...s, backedUpAt: Date.now() }));
     say("Backup downloaded. Keep it somewhere safe.");
+  };
+  const backupPersonas = () => {
+    const ok = download("thinkaloud-personas.json", personasBackupJson(personas), "application/json");
+    if (!ok) { say("Couldn't download the personas backup in this browser."); return; }
+    say(`Backed up ${plural(personas.length, "persona")}.`);
   };
   const copyReport = async () => {
     try { await navigator.clipboard.writeText(briefMarkdown(study)); say("Report copied. Paste it into a doc or an email."); return true; }
     catch { say("Couldn't copy here. Use Backup & export to download the report."); return false; }
   };
   const downloadReport = () => {
-    download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html");
-    say("Report downloaded. Open it to read, print or save as PDF.");
+    const ok = download(`${slug(study.title)}-report.html`, reportHtml(study), "text/html");
+    say(ok ? "Report downloaded. Open it to read, print or save as PDF." : "Couldn't download the report in this browser.");
+    return ok;
   };
   const downloadCsv = () => {
-    download(`${slug(study.title)}-findings.csv`, rainbowCsv(study), "text/csv");
-    say("Spreadsheet downloaded.");
+    const ok = download(`${slug(study.title)}-findings.csv`, rainbowCsv(study), "text/csv");
+    say(ok ? "Spreadsheet downloaded." : "Couldn't download the spreadsheet in this browser.");
+    return ok;
   };
   const downloadIssuesCsv = () => {
-    download(`${slug(study.title)}-issues.csv`, issuesCsv(study), "text/csv");
-    say("Issues CSV downloaded. Ready to import into Linear, Jira, or GitHub.");
+    const ok = download(`${slug(study.title)}-issues.csv`, issuesCsv(study), "text/csv");
+    say(ok ? "Issues CSV downloaded. Ready to import into Linear, Jira, or GitHub." : "Couldn't download the issues CSV in this browser.");
+    return ok;
   };
   const downloadSlides = () => {
-    download(`${slug(study.title)}-slides.html`, slideDeckHtml(study), "text/html");
-    say("16:9 slide deck downloaded. Open it in your browser and press Print to save as PDF.");
+    const ok = download(`${slug(study.title)}-slides.html`, slideDeckHtml(study), "text/html");
+    say(ok ? "16:9 slide deck downloaded. Open it in your browser and press Print to save as PDF." : "Couldn't download the slide deck in this browser.");
+    return ok;
   };
   const markStudyDone = async () => {
     const finished: Study = { ...study, completedAt: Date.now(), savedAt: Date.now() };
@@ -263,12 +304,45 @@ function Shell() {
     stopRecording();
     const dur = Math.round(elapsed());
     const id = live.sessionId;
-    update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === id ? { ...x, done: true, durationSec: dur } : x)) }));
+    const next: Study = {
+      ...study,
+      sessions: study.sessions.map((x) => (x.id === id ? { ...x, done: true, durationSec: dur } : x)),
+      savedAt: Date.now(),
+    };
+    setStudy(next);
+    saveQuick(next);
+    void save(next).then((ok) => { setSaved(ok ? "saved" : "failed"); void refreshLibrary(); });
     setLive(IDLE);
     setDoneId(id);
     go("done");
   };
-  const saveSus = (answers: number[]) => doneId && update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === doneId ? { ...x, sus: answers } : x)) }));
+  const saveSus = (answers: number[]) => {
+    if (!doneId) return;
+    const next: Study = {
+      ...study,
+      sessions: study.sessions.map((x) => (x.id === doneId ? { ...x, sus: answers } : x)),
+      savedAt: Date.now(),
+    };
+    setStudy(next);
+    saveQuick(next);
+    void save(next).then((ok) => { setSaved(ok ? "saved" : "failed"); void refreshLibrary(); });
+  };
+
+  const finishRestore = async (incoming: Study, asCopy: boolean) => {
+    const target: Study = asCopy
+      ? {
+          ...incoming,
+          id: uid(),
+          title: incoming.title && incoming.title !== "Untitled study" ? `${incoming.title} (copy)` : "Restored test",
+          savedAt: Date.now(),
+        }
+      : { ...incoming, savedAt: Date.now() };
+    await replaceStudy(target, true);
+    setRestoreConflict(null);
+    setDataOpen(false);
+    go(target.completedAt ? "review" : target.sessions?.some((x) => x.done) ? "sessions" : "create");
+    say(asCopy ? `Imported "${target.title}" as a separate copy.` : `Restored "${target.title}".`);
+  };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -276,17 +350,29 @@ function Shell() {
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      if (fileMode.current === "restore") {
-        if (!isStudy(data)) throw new Error("That file isn't a Thinkaloud Kit test.");
-        await replaceStudy({ ...data, savedAt: Date.now() }, true);
+      const incomingPersonas = extractPersonasBackup(data);
+      if (incomingPersonas) {
+        const { list, added, updated } = mergePersonas(personas, incomingPersonas);
+        updatePersonas(list);
         setDataOpen(false);
-        go(data.completedAt ? "review" : data.sessions?.some((x: { done?: boolean }) => x.done) ? "sessions" : "create");
-        say(`Restored "${data.title}"`);
+        go("personas");
+        say(added || updated ? `Restored personas (${added} added, ${updated} updated).` : "All personas in that file were already up to date.");
+        return;
+      }
+      if (fileMode.current === "restore") {
+        if (!isStudy(data)) throw new Error("That file isn't a Thinkaloud Kit backup.");
+        const existing = studies.find((m) => m.id === data.id) ?? (active && study.id === data.id && hasContent(study) ? { id: study.id, title: study.title } : null);
+        if (existing) {
+          setDataOpen(false);
+          setRestoreConflict({ incoming: migrate(data), existingTitle: existing.title || "Untitled test" });
+          return;
+        }
+        await finishRestore(migrate(data), false);
       } else {
         const { study: merged, added } = mergeStudy(study, data, "");
         setStudy({ ...merged, savedAt: Date.now() });
         setDataOpen(false);
-        say(added ? `Merged ${added} note${added === 1 ? "" : "s"}. Sort them in Review.` : "No new notes in that file.");
+        say(added ? `Merged ${plural(added, "note")}. Sort them in Sort notes.` : "No new notes in that file.");
       }
     } catch (err) {
       say(err instanceof Error && err.message.includes("Thinkaloud") ? err.message : "Couldn't read that file. Pick a Thinkaloud Kit .json backup.");
@@ -324,6 +410,23 @@ function Shell() {
       hadOld ? { label: "Go back to it", run: () => { void openSavedStudy(old.id); } } : undefined);
   };
 
+  const scheduleMediaCleanup = (key: string, run: () => Promise<void>) => {
+    const prev = mediaCleanupTimers.current.get(key);
+    if (prev) clearTimeout(prev);
+    const id = window.setTimeout(() => {
+      mediaCleanupTimers.current.delete(key);
+      void run();
+    }, 8000);
+    mediaCleanupTimers.current.set(key, id);
+  };
+  const cancelMediaCleanup = (key: string) => {
+    const prev = mediaCleanupTimers.current.get(key);
+    if (prev) {
+      clearTimeout(prev);
+      mediaCleanupTimers.current.delete(key);
+    }
+  };
+
   const deleteSavedStudy = async (id: string) => {
     const loaded = await loadStudy(id);
     const title = loaded?.title || studies.find((m) => m.id === id)?.title || "test";
@@ -338,15 +441,45 @@ function Shell() {
     await deleteStudy(id);
     await refreshLibrary();
     if (wasActive) go("home");
-    say(`Deleted "${title}".`, loaded ? { label: "Undo", run: () => { void replaceStudy(loaded, true).then(() => go(loaded.completedAt ? "review" : "sessions")); } } : undefined);
+    const cleanupKey = `study:${id}`;
+    if (loaded) scheduleMediaCleanup(cleanupKey, () => deleteRecordings(loaded));
+    say(`Deleted "${title}".`, loaded ? {
+      label: "Undo",
+      run: () => {
+        cancelMediaCleanup(cleanupKey);
+        void replaceStudy(loaded, true).then(() => go(loaded.completedAt ? "review" : "sessions"));
+      },
+    } : undefined);
   };
   const deleteTest = async () => { await deleteSavedStudy(study.id); };
   const deleteSession = (sid: string) => {
     const before = study;
-    const label = study.sessions.find((x) => x.id === sid)?.label ?? "";
+    const target = study.sessions.find((x) => x.id === sid);
+    const label = target?.label ?? "";
     if (live.sessionId === sid) { stopRecording(); setLive(IDLE); }
-    update((s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== sid), observations: s.observations.filter((o) => o.participantId !== sid) }));
-    say(`Deleted the session with ${label}.`, { label: "Undo", run: () => update(() => before) });
+    const next: Study = {
+      ...study,
+      sessions: study.sessions.filter((x) => x.id !== sid),
+      observations: study.observations.filter((o) => o.participantId !== sid),
+      savedAt: Date.now(),
+    };
+    setStudy(next);
+    saveQuick(next);
+    void save(next).then((ok) => { setSaved(ok ? "saved" : "failed"); void refreshLibrary(); });
+    const cleanupKey = `session:${study.id}:${sid}`;
+    const recs = target?.recordings ?? [];
+    if (recs.length) {
+      scheduleMediaCleanup(cleanupKey, async () => {
+        for (const r of recs) await deleteRecording(r.id);
+      });
+    }
+    say(`Deleted the session with ${label}.`, {
+      label: "Undo",
+      run: () => {
+        cancelMediaCleanup(cleanupKey);
+        update(() => before);
+      },
+    });
   };
 
   /* ---------- which screen ---------- */
@@ -357,7 +490,8 @@ function Shell() {
   if (page === "done" && !study.sessions.find((x) => x.id === doneId)) page = hasTest ? "review" : "home";
   if ((page === "sort" || page === "review" || page === "sessions") && !hasTest) page = "home";
   const doneSession = study.sessions.find((x) => x.id === doneId);
-  const unsortedCount = study.observations.filter((o) => !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
+  const validTaskIds = new Set(study.tasks.map((t) => t.id));
+  const unsortedCount = study.observations.filter((o) => validTaskIds.has(o.taskId) && !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
   const inShell = SHELL_PAGES.includes(page);
   const nudge = page !== "session" && active && needsBackup(study);
 
@@ -404,6 +538,8 @@ function Shell() {
             onOpenData={() => setDataOpen(true)}
             onOpenSwitcher={() => setSwitchOpen(true)}
             needsBackup={nudge}
+            saveFailed={saved === "failed"}
+            onBackup={backup}
             liveLabel={session?.label ?? null}
             next={nextLabel(study)}
             onStart={() => setNewOpen(true)}
@@ -430,6 +566,7 @@ function Shell() {
                 personas={personas}
                 studies={studies}
                 onChange={updatePersonas}
+                onOpenStudy={(id) => void openSavedStudy(id)}
                 say={say}
               />
             )}
@@ -455,7 +592,6 @@ function Shell() {
                 say={say}
                 initialTaskId={sortTaskId}
                 onPlay={(sid, t) => setPlay({ sid, t })}
-                onGoResults={() => go("review")}
               />
             )}
             {page === "review" && (
@@ -478,8 +614,17 @@ function Shell() {
         )}
       </main>
 
-      {dataOpen && <DataDialog study={study} onClose={() => setDataOpen(false)} onBackup={backup} onRestore={() => pickFile("restore")} onMerge={() => pickFile("merge")}
+      {dataOpen && <DataDialog study={study} personaCount={personas.length} onClose={() => setDataOpen(false)} onBackup={backup} onBackupPersonas={backupPersonas} onRestore={() => pickFile("restore")} onMerge={() => pickFile("merge")}
         onReport={downloadReport} onSlides={downloadSlides} onCsv={downloadCsv} onIssuesCsv={downloadIssuesCsv} onNew={() => void newTest()} />}
+      {restoreConflict && (
+        <RestoreConflictDialog
+          incomingTitle={restoreConflict.incoming.title}
+          existingTitle={restoreConflict.existingTitle}
+          onReplace={() => void finishRestore(restoreConflict.incoming, false)}
+          onCopy={() => void finishRestore(restoreConflict.incoming, true)}
+          onClose={() => setRestoreConflict(null)}
+        />
+      )}
       {wrapOpen && (
         <WrapUpDialog
           study={study}
@@ -522,9 +667,10 @@ function Shell() {
       {play && (() => { const ss = study.sessions.find((x) => x.id === play.sid); return ss ? <Player session={ss} t={play.t} onClose={() => setPlay(null)} /> : null; })()}
       {reelGroupId && <HighlightReel study={study} groupId={reelGroupId} onClose={() => setReelGroupId(null)} />}
       {toast && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" aria-live="polite" aria-atomic="true">
           <span>{toast.text}</span>
           {toast.action && <button type="button" className="toast__act" onClick={() => { toast.action!.run(); setToast(null); }}>{toast.action.label}</button>}
+          <button type="button" className="toast__close" onClick={() => setToast(null)} aria-label="Dismiss notification">×</button>
         </div>
       )}
     </>
@@ -532,27 +678,29 @@ function Shell() {
 }
 
 /* Backup, restore, merge, export, and starting over: everything about the data in one quiet place. */
-function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, onSlides, onCsv, onIssuesCsv, onNew }: {
-  study: Study; onClose: () => void; onBackup: () => void; onRestore: () => void; onMerge: () => void;
+function DataDialog({ study, personaCount, onClose, onBackup, onBackupPersonas, onRestore, onMerge, onReport, onSlides, onCsv, onIssuesCsv, onNew }: {
+  study: Study; personaCount: number; onClose: () => void; onBackup: () => void; onBackupPersonas: () => void; onRestore: () => void; onMerge: () => void;
   onReport: () => void; onSlides: () => void; onCsv: () => void; onIssuesCsv: () => void; onNew: () => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [confirmNew, setConfirmNew] = useState(false);
   useEffect(() => { dlg.current?.showModal(); }, []);
   const has = hasContent(study);
+  const hasFindings = study.groups.some((g) => study.observations.some((o) => o.groupId === g.id));
   const last = study.backedUpAt ? new Date(study.backedUpAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
   return (
-    <dialog ref={dlg} className="dialog" onClose={onClose} aria-labelledby="data-h">
+    <dialog ref={dlg} className="dialog" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="data-h">
       <h2 id="data-h">Backup &amp; export</h2>
-      <p className="muted">Your test lives only in this browser. A backup file keeps it safe and lets you move it to another computer.</p>
+      <p className="muted">Your tests and personas live only in this browser. Backup files keep them safe and let you move them to another computer.</p>
       <div className="dlist">
-        {has && <button type="button" className="drow" onClick={onBackup}><b>Download a backup</b><span>{last ? `Last backup ${last}` : "No backup yet"}</span></button>}
-        <button type="button" className="drow" onClick={onRestore}><b>Restore from a backup</b><span>Opens a .json backup in place of this test.</span></button>
+        {has && <button type="button" className="drow" onClick={onBackup}><b>Download test backup (.json)</b><span>{last ? `Last backup ${last}` : "No backup yet"}</span></button>}
+        {personaCount > 0 && <button type="button" className="drow" onClick={onBackupPersonas}><b>Download personas backup (.json)</b><span>Saves all {plural(personaCount, "persona")} with their quote sources.</span></button>}
+        <button type="button" className="drow" onClick={onRestore}><b>Restore from a backup (.json)</b><span>Opens a saved test or merges a personas backup file.</span></button>
         {has && <button type="button" className="drow" onClick={onMerge}><b>Merge a teammate's notes</b><span>Adds notes from their backup. Sort them in Sort notes.</span></button>}
         {has && <button type="button" className="drow" onClick={onSlides}><b>Download 16:9 slide deck (HTML/PDF)</b><span>Stakeholder presentation slides ready to print or save as PDF.</span></button>}
         {has && <button type="button" className="drow" onClick={onReport}><b>Download printable report (HTML)</b><span>A single-page summary you can read, print, or save as PDF.</span></button>}
-        {has && <button type="button" className="drow" onClick={onCsv}><b>Download Rainbow Sheet (CSV)</b><span>Spreadsheet with each finding, severity, recommendation, and participant.</span></button>}
-        {has && <button type="button" className="drow" onClick={onIssuesCsv}><b>Export issues for Linear / Jira (CSV)</b><span>Prioritized tickets with evidence and recommendations.</span></button>}
+        {has && hasFindings && <button type="button" className="drow" onClick={onCsv}><b>Download Rainbow Sheet (CSV)</b><span>Spreadsheet with each finding, severity, recommendation, and participant.</span></button>}
+        {has && hasFindings && <button type="button" className="drow" onClick={onIssuesCsv}><b>Export issues for Linear / Jira (CSV)</b><span>Prioritized tickets with evidence and recommendations.</span></button>}
       </div>
       {has && (confirmNew ? (
         <div className="confirm">
@@ -572,7 +720,7 @@ function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, on
 /* Wrap up & finish a study: quick export checklist + explicit "Mark done & go home" action. */
 function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onSlides, onCsv, onIssuesCsv, onReport, onBackup, onDone }: {
   study: Study; unsorted: number; onClose: () => void; onGoSort: () => void;
-  onCopy: () => Promise<boolean>; onSlides: () => void; onCsv: () => void; onIssuesCsv: () => void; onReport: () => void; onBackup: () => void; onDone: () => void;
+  onCopy: () => Promise<boolean>; onSlides: () => boolean; onCsv: () => boolean; onIssuesCsv: () => boolean; onReport: () => boolean; onBackup: () => void; onDone: () => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
@@ -583,15 +731,16 @@ function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onSlides, on
   const [backedUp, setBackedUp] = useState(() => !needsBackup(study));
   useEffect(() => { dlg.current?.showModal(); }, []);
 
-  const doneCount = study.sessions.filter((x) => x.done).length;
+  const doneCount = countedSessions(study).length;
+  const findingCount = activeGroups(study).length;
   const stats = taskStats(study);
   const title = study.title && study.title !== "Untitled study" ? study.title : "Your test";
 
   return (
-    <dialog ref={dlg} className="dialog dialog--wrap" onClose={onClose} aria-labelledby="wrap-h">
+    <dialog ref={dlg} className="dialog dialog--wrap" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="wrap-h">
       <h2 id="wrap-h">Wrap up "{title}"</h2>
       <p className="muted">
-        {plural(doneCount, "session")} · {stats.rate === null ? "No pass rate" : `${stats.rate}% passed`} · {plural(study.groups.length, "finding")}.
+        {plural(doneCount, "session")} · {stats.rate === null ? "No pass rate" : `${stats.rate}% passed`} · {plural(findingCount, "finding")}.
         {" "}Save what you need before marking this test done.
       </p>
 
@@ -607,19 +756,23 @@ function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onSlides, on
           <span className="wrap-row__txt"><b>Copy Markdown report</b><span>Paste directly into Notion, Google Docs, or Slack.</span></span>
           <span className="wrap-row__tag">{copied ? "Copied ✓" : "Copy"}</span>
         </button>
-        <button type="button" className={"wrap-row" + (slidesDone ? " is-done" : "")} onClick={() => { onSlides(); setSlidesDone(true); }}>
+        <button type="button" className={"wrap-row" + (slidesDone ? " is-done" : "")} onClick={() => { if (onSlides()) setSlidesDone(true); }}>
           <span className="wrap-row__txt"><b>Download 16:9 slide deck</b><span>Stakeholder presentation ready to share or print to PDF.</span></span>
           <span className="wrap-row__tag">{slidesDone ? "Downloaded ✓" : "Download"}</span>
         </button>
-        <button type="button" className={"wrap-row" + (csvDone ? " is-done" : "")} onClick={() => { onCsv(); setCsvDone(true); }}>
-          <span className="wrap-row__txt"><b>Download Rainbow Sheet (CSV)</b><span>Findings by participant, ready for spreadsheets.</span></span>
-          <span className="wrap-row__tag">{csvDone ? "Downloaded ✓" : "Download"}</span>
-        </button>
-        <button type="button" className={"wrap-row" + (issuesDone ? " is-done" : "")} onClick={() => { onIssuesCsv(); setIssuesDone(true); }}>
-          <span className="wrap-row__txt"><b>Export Linear / Jira issues (CSV)</b><span>Prioritized tickets with recommendations and evidence.</span></span>
-          <span className="wrap-row__tag">{issuesDone ? "Downloaded ✓" : "Download"}</span>
-        </button>
-        <button type="button" className={"wrap-row" + (htmlDone ? " is-done" : "")} onClick={() => { onReport(); setHtmlDone(true); }}>
+        {findingCount > 0 && (
+          <button type="button" className={"wrap-row" + (csvDone ? " is-done" : "")} onClick={() => { if (onCsv()) setCsvDone(true); }}>
+            <span className="wrap-row__txt"><b>Download Rainbow Sheet (CSV)</b><span>Findings by participant, ready for spreadsheets.</span></span>
+            <span className="wrap-row__tag">{csvDone ? "Downloaded ✓" : "Download"}</span>
+          </button>
+        )}
+        {findingCount > 0 && (
+          <button type="button" className={"wrap-row" + (issuesDone ? " is-done" : "")} onClick={() => { if (onIssuesCsv()) setIssuesDone(true); }}>
+            <span className="wrap-row__txt"><b>Export Linear / Jira issues (CSV)</b><span>Prioritized tickets with recommendations and evidence.</span></span>
+            <span className="wrap-row__tag">{issuesDone ? "Downloaded ✓" : "Download"}</span>
+          </button>
+        )}
+        <button type="button" className={"wrap-row" + (htmlDone ? " is-done" : "")} onClick={() => { if (onReport()) setHtmlDone(true); }}>
           <span className="wrap-row__txt"><b>Download printable report (HTML)</b><span>Single-page summary to read or save as PDF.</span></span>
           <span className="wrap-row__tag">{htmlDone ? "Downloaded ✓" : "Download"}</span>
         </button>
@@ -649,10 +802,11 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
   useEffect(() => { dlg.current?.showModal(); }, []);
   const activeTitle = study.title && study.title !== "Untitled study" ? study.title : "New test";
   const others = studies.filter((m) => !isActive || m.id !== study.id);
-  const doneCount = study.sessions.filter((x) => x.done).length;
+  const doneCount = countedSessions(study).length;
+  const findingCount = activeGroups(study).length;
 
   return (
-    <dialog ref={dlg} className="dialog dialog--wrap" onClose={onClose} aria-labelledby="sw-h">
+    <dialog ref={dlg} className="dialog dialog--wrap" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="sw-h">
       <h2 id="sw-h">{isActive ? "Active test" : "Saved tests"}</h2>
       <p className="muted">Thinkaloud Kit opens one test at a time. All finished and paused tests stay stored in Saved tests.</p>
 
@@ -664,7 +818,7 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
               {study.completedAt ? "Currently viewing (Completed)" : "Currently open"}
             </span>
             <b>{activeTitle}</b>
-            <span className="sw-current__meta">{plural(study.tasks.length, "task")} · {plural(doneCount, "session")} done · {plural(study.groups.length, "finding")}</span>
+            <span className="sw-current__meta">{plural(study.tasks.length, "task")} · {plural(doneCount, "session")} done · {plural(findingCount, "finding")}</span>
           </div>
           {confirmDel ? (
             <div className="confirm confirm--danger" role="alert">
@@ -718,7 +872,7 @@ function NewTestDialog({ onClose, onBlank, onTemplate, onSample, onRestore }: {
   const dlg = useRef<HTMLDialogElement>(null);
   useEffect(() => { dlg.current?.showModal(); }, []);
   return (
-    <dialog ref={dlg} className="dialog dialog--new" onClose={onClose} aria-labelledby="newtest-h">
+    <dialog ref={dlg} className="dialog dialog--new" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="newtest-h">
       <h2 id="newtest-h">Start a new test</h2>
       <p className="muted">Choose how you want to begin. Any existing test stays stored in Saved tests.</p>
       <div className="new-opts">
@@ -737,6 +891,33 @@ function NewTestDialog({ onClose, onBlank, onTemplate, onSample, onRestore }: {
         <button type="button" className="new-opt" onClick={onRestore}>
           <b>Open a backup (.json)</b>
           <span>Restore a study file saved on your computer.</span>
+        </button>
+      </div>
+      <div className="dialog__foot">
+        <span />
+        <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Cancel</button>
+      </div>
+    </dialog>
+  );
+}
+
+function RestoreConflictDialog({ incomingTitle, existingTitle, onReplace, onCopy, onClose }: {
+  incomingTitle: string; existingTitle: string; onReplace: () => void; onCopy: () => void; onClose: () => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog dialog--new" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="rc-h">
+      <h2 id="rc-h">This test is already saved</h2>
+      <p className="muted">A saved test named "{existingTitle}" has the same ID as "{incomingTitle}". Choose how to restore it without losing data.</p>
+      <div className="new-opts">
+        <button type="button" className="new-opt new-opt--primary" onClick={onCopy}>
+          <b>Import as a separate copy</b>
+          <span>Keeps "{existingTitle}" intact and opens the backup as a new saved test.</span>
+        </button>
+        <button type="button" className="new-opt" onClick={onReplace}>
+          <b>Replace "{existingTitle}"</b>
+          <span>Overwrites the existing browser copy with this backup file.</span>
         </button>
       </div>
       <div className="dialog__foot">

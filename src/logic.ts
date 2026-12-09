@@ -131,12 +131,49 @@ export const SEVERITY = [
 ] as const;
 export const severityLabel = (n?: number) => SEVERITY.find((x) => x.id === n)?.label ?? "Not rated";
 
-/** Findings ranked by severity, then by how many participants hit them. */
+/** Findings that still belong to an existing task and have at least one observation. */
 export function rankedFindings(s: Study, freq: (g: Study["groups"][number]) => number) {
+  const validTasks = new Set(s.tasks.map((t) => t.id));
   return s.groups
+    .filter((g) => validTasks.has(g.taskId))
     .map((g) => ({ g, f: freq(g), t: s.tasks.find((t) => t.id === g.taskId) }))
     .filter((x) => x.f > 0)
     .sort((a, b) => (b.g.severity ?? 0) - (a.g.severity ?? 0) || b.f - a.f);
+}
+
+/** Remove all references to deleted task IDs (observations, findings, outcomes, ease ratings) to preserve referential integrity. */
+export function pruneTaskReferences(s: Study, removedIds: Set<string>): Study {
+  if (!removedIds.size) return s;
+  const keptGroups = s.groups.filter((g) => !removedIds.has(g.taskId));
+  const keptGroupIds = new Set(keptGroups.map((g) => g.id));
+  return {
+    ...s,
+    tasks: s.tasks.filter((t) => !removedIds.has(t.id)),
+    groups: keptGroups,
+    observations: s.observations
+      .filter((o) => !removedIds.has(o.taskId))
+      .map((o) => (o.groupId && !keptGroupIds.has(o.groupId) ? { ...o, groupId: undefined } : o)),
+    sessions: s.sessions.map((ss) => {
+      const outcomes = { ...ss.outcomes };
+      const seq = ss.seq ? { ...ss.seq } : undefined;
+      for (const tid of removedIds) {
+        delete outcomes[tid];
+        if (seq) delete seq[tid];
+      }
+      return { ...ss, outcomes, ...(seq ? { seq } : {}) };
+    }),
+  };
+}
+
+/** Sessions that have finished or recorded at least one task outcome. */
+export function countedSessions(s: Study) {
+  return s.sessions.filter((x) => x.done || Object.keys(x.outcomes).length > 0);
+}
+
+/** Findings that still have at least one observation attached on an existing task. */
+export function activeGroups(s: Study) {
+  const validTasks = new Set(s.tasks.map((t) => t.id));
+  return s.groups.filter((g) => validTasks.has(g.taskId) && s.observations.some((o) => o.groupId === g.id));
 }
 
 /* ---------- the three steps, one state each ----------

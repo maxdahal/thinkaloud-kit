@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Observation, Recording, Session, Study } from "../types";
 import { fmt, loadRecording } from "../store";
 import { SUS_ITEMS, severityLabel, susGrade, susScore } from "../logic";
-import { isQuote } from "../shared";
+import { closeOnBackdrop, isQuote } from "../shared";
 
 /* ---------- play a recording from the moment of a note ---------- */
 
@@ -43,7 +43,7 @@ export function Player({ session, t, onClose }: { session: Session; t: number; o
   };
 
   return (
-    <dialog ref={dlg} className="dialog dialog--wide" onClose={onClose} aria-label={`Recording of ${session.label}`}>
+    <dialog ref={dlg} className="dialog dialog--wide" onClick={closeOnBackdrop} onClose={onClose} aria-label={`Recording of ${session.label}`}>
       {!seg || missing ? (
         <p className="muted">This recording isn't on this device. Recordings stay in the browser that made them and aren't part of backups.</p>
       ) : !url ? (
@@ -77,6 +77,7 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
   const [missing, setMissing] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const dlg = useRef<HTMLDialogElement>(null);
+  const clipDone = useRef(false);
 
   const cur = clips[idx] ?? null;
   const startAt = cur ? Math.max(0, cur.obs.t - cur.seg.start - 5) : 0;
@@ -84,6 +85,7 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
 
   useEffect(() => { dlg.current?.showModal(); }, []);
   useEffect(() => {
+    clipDone.current = false;
     if (!cur) return;
     setUrl(null);
     setMissing(false);
@@ -111,24 +113,27 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
 
   const onTimeUpdate = () => {
     const v = video.current;
-    if (!v || !cur) return;
-    if (v.currentTime >= endAt && idx < clips.length - 1) {
-      setIdx((n) => n + 1);
+    if (!v || !cur || clipDone.current) return;
+    if (v.currentTime >= endAt) {
+      clipDone.current = true;
+      if (idx < clips.length - 1) setIdx((n) => n + 1);
+      else v.pause();
     }
   };
 
   const downloadClip = () => {
     if (!url || !cur) return;
+    const ext = cur.seg.mime.includes("mp4") ? "mp4" : "webm";
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${cur.session.label}-${fmt(cur.obs.t).replace(":", "m")}s.webm`;
+    a.download = `${cur.session.label}-${fmt(cur.obs.t).replace(":", "m")}s.${ext}`;
     document.body.appendChild(a);
     a.click();
     a.remove();
   };
 
   return (
-    <dialog ref={dlg} className="dialog dialog--wide" onClose={onClose} aria-labelledby="reel-h">
+    <dialog ref={dlg} className="dialog dialog--wide" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="reel-h">
       <div className="reel-head">
         <div>
           <p className="wb-pane__k">Highlight reel · {clips.length} clip{clips.length === 1 ? "" : "s"}</p>
@@ -168,13 +173,12 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
 
       {clips.length > 0 && (
         <div className="reel-bar">
-          <div className="reel-pills" role="tablist" aria-label="Clips">
+          <div className="reel-pills" role="group" aria-label="Clips">
             {clips.map((c, n) => (
               <button
                 key={c.obs.id}
                 type="button"
-                role="tab"
-                aria-selected={n === idx}
+                aria-pressed={n === idx}
                 className={"reel-pill" + (n === idx ? " is-on" : "")}
                 onClick={() => setIdx(n)}
               >
@@ -185,7 +189,7 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
           <div className="reel-nav">
             <button type="button" className="btn btn--small" disabled={idx === 0} onClick={() => setIdx((n) => n - 1)}>Prev</button>
             <button type="button" className="btn btn--small" disabled={idx >= clips.length - 1} onClick={() => setIdx((n) => n + 1)}>Next</button>
-            {url && <button type="button" className="btn btn--small" onClick={downloadClip}>Download .webm</button>}
+            {url && <button type="button" className="btn btn--small" onClick={downloadClip}>Download recording</button>}
           </div>
         </div>
       )}

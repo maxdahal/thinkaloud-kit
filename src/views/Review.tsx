@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Study, StudyMeta } from "../types";
 import { loadStudy } from "../store";
-import { severityLabel, studySus, susGrade, taskStats } from "../logic";
+import { activeGroups, countedSessions, severityLabel, studySus, susGrade, taskStats } from "../logic";
 import { outcomeCounts } from "../exporters";
 import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural } from "../shared";
 
@@ -27,7 +27,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
     return () => { cancelled = true; };
   }, [compareId]);
 
-  const sessions = study.sessions.filter((x) => x.done || Object.keys(x.outcomes).length);
+  const sessions = countedSessions(study);
   const N = sessions.length;
   const toSort = (taskId: string) => (everyonePassed(study, taskId) ? [] : study.observations.filter((o) => o.taskId === taskId && !isSorted(study, o)));
   const left = study.tasks.reduce((a, t) => a + toSort(t.id).length, 0);
@@ -35,8 +35,9 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
   const sus = studySus(study);
   const label = (pid: string) => study.sessions.find((x) => x.id === pid)?.label ?? pid;
   const hasRec = (pid: string) => !!study.sessions.find((x) => x.id === pid)?.recordings?.length;
+  const validFindings = activeGroups(study);
 
-  const ranked = study.groups
+  const ranked = validFindings
     .map((g) => {
       const notes = study.observations.filter((o) => o.groupId === g.id).sort((a, b) => a.t - b.t);
       const ppl = [...new Set(notes.map((o) => label(o.participantId)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -80,7 +81,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
         </div>
         <div className="kpi">
           <span className="kpi__l">Findings</span>
-          <b className="kpi__v">{study.groups.length}</b>
+          <b className="kpi__v">{validFindings.length}</b>
           <span className="kpi__s">{left ? `${plural(left, "note")} unsorted` : "All notes sorted"}</span>
         </div>
         {all.seq !== null && (
@@ -163,27 +164,44 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
                 })()}
               </div>
 
-              <div className="cmp-tasks">
-                {study.tasks.map((t, i) => {
-                  const match = baseline.tasks.find((bt) => bt.title.trim().toLowerCase() === t.title.trim().toLowerCase()) ?? baseline.tasks[i];
+              {(() => {
+                const matchedRows = study.tasks.map((t, i) => {
+                  const key = t.title.trim().toLowerCase();
+                  const match = key ? baseline.tasks.find((bt) => bt.title.trim().toLowerCase() === key) : undefined;
                   const curSt = taskStats(study, t.id);
                   const prevSt = match ? taskStats(baseline, match.id) : null;
                   const d = deltaText(curSt.rate, prevSt?.rate ?? null, "%");
-                  return (
-                    <div key={t.id} className="cmp-trow">
-                      <span className="cmp-trow__name"><b>{i + 1}.</b> {t.title}</span>
-                      <span className="cmp-trow__vals">
-                        <span className="muted">{prevSt?.rate === null || prevSt === null ? "–" : `${prevSt.rate}%`}</span>
-                        <span className="muted" aria-hidden="true">→</span>
-                        <b>{curSt.rate === null ? "–" : `${curSt.rate}%`}</b>
-                      </span>
-                      <span className="cmp-trow__d">
-                        {d ? <em className={"delta " + (d.diff > 0 ? "delta--up" : d.diff < 0 ? "delta--down" : "")}>{d.text}</em> : <span className="muted">–</span>}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                  return { t, i, match, curSt, prevSt, d };
+                });
+                const anyMatched = matchedRows.some((r) => !!r.match);
+                return (
+                  <div className="cmp-tasks">
+                    {!anyMatched ? (
+                      <p className="muted small">Tasks in these two studies have different titles, so only overall study metrics are compared.</p>
+                    ) : (
+                      matchedRows.map(({ t, i, match, curSt, prevSt, d }) => (
+                        <div key={t.id} className="cmp-trow">
+                          <span className="cmp-trow__name"><b>{i + 1}.</b> {t.title}</span>
+                          <span className="cmp-trow__vals">
+                            {match ? (
+                              <>
+                                <span className="muted">{prevSt?.rate === null || prevSt === null ? "–" : `${prevSt.rate}%`}</span>
+                                <span className="muted" aria-hidden="true">→</span>
+                                <b>{curSt.rate === null ? "–" : `${curSt.rate}%`}</b>
+                              </>
+                            ) : (
+                              <span className="muted small">No matching task</span>
+                            )}
+                          </span>
+                          <span className="cmp-trow__d">
+                            {d ? <em className={"delta " + (d.diff > 0 ? "delta--up" : d.diff < 0 ? "delta--down" : "")}>{d.text}</em> : <span className="muted">–</span>}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </section>
@@ -202,47 +220,54 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
             <span><Mark o="fail" />Failed</span>
           </span>
         </div>
-        <div className="rgrid-wrap">
-          <table className="rgrid rgrid--v2">
-            <thead>
-              <tr>
-                <th scope="col">Task</th>
-                {sessions.map((x) => <th scope="col" key={x.id}>{x.label}</th>)}
-                <th scope="col" className="rgrid__rate-h">Pass rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {study.tasks.map((t, i) => {
-                const st = taskStats(study, t.id);
-                const c = outcomeCounts(study, t.id);
-                const total = Math.max(1, c.pass + c.struggle + c.fail);
-                return (
-                  <tr key={t.id}>
-                    <th scope="row">
-                      <span className="rgrid__n">{i + 1}</span>
-                      <span className="rgrid__name">{t.title}</span>
-                    </th>
-                    {sessions.map((x) => (
-                      <td key={x.id}>
-                        <Mark o={x.outcomes[t.id]} title={`${x.label}: ${x.outcomes[t.id] ? OUT_LABEL[x.outcomes[t.id]] : "not reached"}`} />
+        {N > 0 ? (
+          <div className="rgrid-wrap">
+            <table className="rgrid rgrid--v2">
+              <thead>
+                <tr>
+                  <th scope="col">Task</th>
+                  {sessions.map((x) => <th scope="col" key={x.id}>{x.label}</th>)}
+                  <th scope="col" className="rgrid__rate-h">Pass rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {study.tasks.map((t, i) => {
+                  const st = taskStats(study, t.id);
+                  const c = outcomeCounts(study, t.id);
+                  const total = Math.max(1, c.pass + c.struggle + c.fail);
+                  return (
+                    <tr key={t.id}>
+                      <th scope="row">
+                        <span className="rgrid__n">{i + 1}</span>
+                        <span className="rgrid__name">{t.title}</span>
+                      </th>
+                      {sessions.map((x) => (
+                        <td key={x.id}>
+                          <Mark o={x.outcomes[t.id]} title={`${x.label}: ${x.outcomes[t.id] ? OUT_LABEL[x.outcomes[t.id]] : "not reached"}`} />
+                        </td>
+                      ))}
+                      <td className="rgrid__rate">
+                        <div className="rate-cell">
+                          <span className="rate-bar" aria-hidden="true">
+                            <i className="rate-bar__pass" style={{ width: `${(c.pass / total) * 100}%` }} />
+                            <i className="rate-bar__struggle" style={{ width: `${(c.struggle / total) * 100}%` }} />
+                            <i className="rate-bar__fail" style={{ width: `${(c.fail / total) * 100}%` }} />
+                          </span>
+                          <span className="rate-num">{st.rate === null ? "–" : `${st.rate}%`}</span>
+                        </div>
                       </td>
-                    ))}
-                    <td className="rgrid__rate">
-                      <div className="rate-cell">
-                        <span className="rate-bar" aria-hidden="true">
-                          <i className="rate-bar__pass" style={{ width: `${(c.pass / total) * 100}%` }} />
-                          <i className="rate-bar__struggle" style={{ width: `${(c.struggle / total) * 100}%` }} />
-                          <i className="rate-bar__fail" style={{ width: `${(c.fail / total) * 100}%` }} />
-                        </span>
-                        <span className="rate-num">{st.rate === null ? "–" : `${st.rate}%`}</span>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="emptycard emptycard--inline">
+            <b>No session outcomes yet</b>
+            <span>Run at least one session to see task pass rates here.</span>
+          </div>
+        )}
       </section>
 
       {/* Section 2: Key Findings */}
@@ -254,8 +279,8 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
           </div>
           <div className="rfnd-tools">
             <div className="seg" role="group" aria-label="Sort findings by">
-              <button type="button" className={"seg__b" + (sortBy === "priority" ? " is-on" : "")} onClick={() => setSortBy("priority")}>Priority</button>
-              <button type="button" className={"seg__b" + (sortBy === "freq" ? " is-on" : "")} onClick={() => setSortBy("freq")}>Most frequent</button>
+              <button type="button" className={"seg__b" + (sortBy === "priority" ? " is-on" : "")} aria-pressed={sortBy === "priority"} onClick={() => setSortBy("priority")}>Priority</button>
+              <button type="button" className={"seg__b" + (sortBy === "freq" ? " is-on" : "")} aria-pressed={sortBy === "freq"} onClick={() => setSortBy("freq")}>Most frequent</button>
             </div>
             <button type="button" className="link" onClick={() => onEditInSort()}>Edit in Sort</button>
           </div>

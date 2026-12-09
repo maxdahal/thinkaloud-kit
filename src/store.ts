@@ -12,6 +12,7 @@ const DB = "fieldnote";
 const STORE = "kv";
 const LEGACY_KEY = "fieldnote_study_v1"; // the single-study format before the library
 const INDEX_KEY = "fieldnote_index_v2";
+const INDEX_TS_KEY = "fieldnote_index_ts_v2";
 const CURRENT_KEY = "fieldnote_current";
 const studyKey = (id: string) => "study:" + id;
 const liveKey = (id: string) => "fieldnote_live:" + id;
@@ -57,7 +58,7 @@ export const metaOf = (s: Study): StudyMeta => ({
   savedAt: s.savedAt,
   sessions: s.sessions.length,
   notes: s.observations.length,
-  findings: s.groups.length,
+  findings: s.groups.filter((g) => s.observations.some((o) => o.groupId === g.id)).length,
   goal: s.goal,
   tasks: s.tasks.length,
   step: flow(s).step,
@@ -114,6 +115,14 @@ async function idbDelete(key: string): Promise<void> {
   });
 }
 
+/** Shared durable KV helpers for auxiliary local collections (e.g. personas). */
+export async function idbGetValue<T>(key: string): Promise<T | undefined> {
+  try { return await idbGet<T>(key); } catch { return undefined; }
+}
+export async function idbSetValue(key: string, val: unknown): Promise<boolean> {
+  try { await idbSet(key, val); return true; } catch { return false; }
+}
+
 /* ---------- localStorage helpers ---------- */
 
 function lsGet<T>(key: string): T | null {
@@ -136,6 +145,15 @@ function lsDel(key: string) {
   try { localStorage.removeItem(key); } catch { /* ignore */ }
 }
 
+/* ---------- serialized mutation queue (prevents concurrent index clobbering) ---------- */
+
+let writeQueue: Promise<unknown> = Promise.resolve();
+function enqueue<T>(fn: () => Promise<T>): Promise<T> {
+  const next = writeQueue.then(fn, fn);
+  writeQueue = next.then(() => undefined, () => undefined);
+  return next;
+}
+
 /* ---------- library ---------- */
 
 export function currentId(): string | null {
@@ -155,6 +173,19 @@ export function loadQuick(): Study | null {
   return s && isStudy(s) ? migrate(s) : null;
 }
 
+/** Synchronous best-effort flush for pagehide / beforeunload so recent edits are never lost. */
+export function saveQuick(study: Study): boolean {
+  if (isEmptyStudy(study)) return true;
+  const ok = lsSet(studyKey(study.id), study);
+  if (ok) {
+    const ls = lsGet<StudyMeta[]>(INDEX_KEY) ?? [];
+    const next = [metaOf(study), ...ls.filter((m) => m.id !== study.id)];
+    lsSet(INDEX_KEY, next);
+    lsSet(INDEX_TS_KEY, Date.now());
+  }
+  return ok;
+}
+
 export async function loadStudy(id: string): Promise<Study | null> {
   let s: Study | null = null;
   try { s = (await idbGet<Study>(studyKey(id))) ?? null; } catch { /* fall back */ }
@@ -165,33 +196,56 @@ export async function loadStudy(id: string): Promise<Study | null> {
 
 export async function listStudies(): Promise<StudyMeta[]> {
   let idx: StudyMeta[] | undefined;
-  try { idx = await idbGet<StudyMeta[]>(INDEX_KEY); } catch { /* fall back */ }
+  let idbTs = 0;
+  try {
+    idx = await idbGet<StudyMeta[]>(INDEX_KEY);
+    idbTs = (await idbGet<number>(INDEX_TS_KEY)) ?? 0;
+  } catch { /* fall back */ }
   const ls = lsGet<StudyMeta[]>(INDEX_KEY);
-  const list = idx && idx.length >= (ls?.length ?? 0) ? idx : ls ?? [];
+  const lsTs = lsGet<number>(INDEX_TS_KEY) ?? 0;
+
+  let list: StudyMeta[];
+  if (idx && ls) {
+    if (idbTs || lsTs) list = idbTs >= lsTs ? idx : ls;
+    else list = idx.length >= ls.length ? idx : ls;
+  } else {
+    list = idx ?? ls ?? [];
+  }
   return [...list].sort((a, b) => b.savedAt - a.savedAt);
 }
 
 async function writeIndex(list: StudyMeta[]) {
+  const now = Date.now();
   lsSet(INDEX_KEY, list);
-  try { await idbSet(INDEX_KEY, list); } catch { /* localStorage copy is enough */ }
+  lsSet(INDEX_TS_KEY, now);
+  try {
+    await idbSet(INDEX_KEY, list);
+    await idbSet(INDEX_TS_KEY, now);
+  } catch { /* localStorage copy is enough */ }
 }
 
 /** Save a study and keep the library index in step. Returns false only if nothing could be written. */
-export async function save(study: Study): Promise<boolean> {
-  if (isEmptyStudy(study)) return true;
-  const quickOk = lsSet(studyKey(study.id), study);
-  let durableOk = false;
-  try { await idbSet(studyKey(study.id), study); durableOk = true; } catch { /* private mode */ }
-  const list = (await listStudies()).filter((m) => m.id !== study.id);
-  await writeIndex([metaOf(study), ...list]);
-  return quickOk || durableOk;
+export function save(study: Study): Promise<boolean> {
+  if (isEmptyStudy(study)) return Promise.resolve(true);
+  return enqueue(async () => {
+    const quickOk = lsSet(studyKey(study.id), study);
+    let durableOk = false;
+    try { await idbSet(studyKey(study.id), study); durableOk = true; } catch { /* private mode */ }
+    if (quickOk || durableOk) {
+      const list = (await listStudies()).filter((m) => m.id !== study.id);
+      await writeIndex([metaOf(study), ...list]);
+    }
+    return quickOk || durableOk;
+  });
 }
 
-export async function deleteStudy(id: string) {
-  lsDel(studyKey(id));
-  lsDel(liveKey(id));
-  try { await idbDelete(studyKey(id)); } catch { /* ignore */ }
-  await writeIndex((await listStudies()).filter((m) => m.id !== id));
+export function deleteStudy(id: string): Promise<void> {
+  return enqueue(async () => {
+    lsDel(studyKey(id));
+    lsDel(liveKey(id));
+    try { await idbDelete(studyKey(id)); } catch { /* ignore */ }
+    await writeIndex((await listStudies()).filter((m) => m.id !== id));
+  });
 }
 
 /** Remove studies that were created but never touched (no tasks, no sessions, default name). */

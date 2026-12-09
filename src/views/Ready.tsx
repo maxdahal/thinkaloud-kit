@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Study } from "../types";
 import { canRecord } from "../recorder";
-import type { Update } from "../shared";
+import { closeOnBackdrop, type Update } from "../shared";
 
 /* A small sheet to start a session: who it's with, and two switches. */
 export function NewSession({ study, update, next, onStart, onClose }: {
@@ -19,7 +19,7 @@ export function NewSession({ study, update, next, onStart, onClose }: {
     dlg.current?.close();
   };
   return (
-    <dialog ref={dlg} className="dialog dialog--sm" onClose={onClose} aria-labelledby="ns-h">
+    <dialog ref={dlg} className="dialog dialog--sm" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="ns-h">
       <form onSubmit={start}>
         <h2 id="ns-h">New session</h2>
         <div className="ns-row">

@@ -3,7 +3,7 @@ import type { Session, Study, TranscriptCue } from "../types";
 import { uid } from "../store";
 import { susScore } from "../logic";
 import { parseTranscript } from "../transcript";
-import { Mark, OUT_LABEL, isQuote, mins, mmss, plural, type Say, type Update } from "../shared";
+import { Mark, OUT_LABEL, isQuote, mins, mmss, plural, tagFor, type Say, type Update } from "../shared";
 
 /* Every session in one list. Open one to read its notes task by task, or import a
    Zoom/Meet/Teams transcript (.vtt, .srt, .txt) and click lines to save verbatim quotes. */
@@ -25,6 +25,8 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
   const [pasteText, setPasteText] = useState("");
   const [trFilter, setTrFilter] = useState("");
   const [targetTask, setTargetTask] = useState<Record<string, string>>({});
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editNoteDraft, setEditNoteDraft] = useState("");
   const trFileRef = useRef<HTMLInputElement>(null);
   const trTargetSession = useRef<string | null>(null);
 
@@ -78,6 +80,24 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
     }));
     const taskTitle = study.tasks.find((t) => t.id === tid)?.title ?? "task";
     say(`Saved quote to "${taskTitle}".`);
+  };
+
+  const saveNoteEdit = (oid: string, nextText: string) => {
+    const clean = nextText.trim();
+    if (clean) {
+      update((s) => ({
+        ...s,
+        observations: s.observations.map((o) => (o.id === oid ? { ...o, note: clean, tag: tagFor(clean) } : o)),
+      }));
+    }
+    setEditingNoteId(null);
+  };
+
+  const deleteNote = (oid: string) => {
+    const before = study;
+    update((s) => ({ ...s, observations: s.observations.filter((o) => o.id !== oid) }));
+    if (editingNoteId === oid) setEditingNoteId(null);
+    say("Note deleted.", { label: "Undo", run: () => update(() => before) });
   };
 
   const isCueQuoted = (sid: string, cue: TranscriptCue) => {
@@ -142,10 +162,36 @@ export function Sessions({ study, liveId, next, update, say, onStart, onResume, 
                         <div key={t.id} className="srow__task">
                           <p className="who"><Mark o={o} />{i + 1}. {t.title}<span className="o">{o ? OUT_LABEL[o] : "Not reached"}{x.seq?.[t.id] ? ` · ease ${x.seq[t.id]}/7` : ""}</span></p>
                           {mine.length > 0 && (
-                            <ul className="notes">
+                            <ul className="notes notes--sess">
                               {mine.map((n) => (
-                                <li key={n.id}><time>{mmss(n.t)}</time><span className={isQuote(n) ? "q" : ""}>{n.note}</span>
-                                  {!!x.recordings?.length && <button type="button" className="link link--quiet" onClick={() => onPlay(x.id, n.t)}>Play</button>}
+                                <li key={n.id}>
+                                  <time>{mmss(n.t)}</time>
+                                  {editingNoteId === n.id ? (
+                                    <form className="note-edit" onSubmit={(e) => { e.preventDefault(); saveNoteEdit(n.id, editNoteDraft); }}>
+                                      <input
+                                        className="input input--sm"
+                                        value={editNoteDraft}
+                                        aria-label="Edit note"
+                                        autoFocus
+                                        onChange={(e) => setEditNoteDraft(e.target.value)}
+                                        onBlur={() => saveNoteEdit(n.id, editNoteDraft)}
+                                        onKeyDown={(e) => { if (e.key === "Escape") setEditingNoteId(null); }}
+                                      />
+                                    </form>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className={"note-txt" + (isQuote(n) ? " q" : "")}
+                                      title="Click to edit note"
+                                      onClick={() => { setEditingNoteId(n.id); setEditNoteDraft(n.note); }}
+                                    >
+                                      {n.note}
+                                    </button>
+                                  )}
+                                  <span className="note-acts">
+                                    {!!x.recordings?.length && <button type="button" className="link link--quiet" onClick={() => onPlay(x.id, n.t)}>Play</button>}
+                                    <button type="button" className="unsort" onClick={() => deleteNote(n.id)} aria-label="Delete note" title="Delete note">×</button>
+                                  </span>
                                 </li>
                               ))}
                             </ul>

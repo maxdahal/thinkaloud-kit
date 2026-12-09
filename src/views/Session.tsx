@@ -33,9 +33,12 @@ export function Session({ study, session, live, setLive, update, elapsed, record
   elapsed: () => number; recording: "on" | "paused" | "off"; onStopRec: () => void; onEnd: () => void;
 }) {
   const T = study.tasks;
-  const i = Math.min(live.taskIdx, T.length - 1);
-  const task = T[i];
+  const i = Math.max(0, Math.min(live.taskIdx, T.length - 1));
+  const task = T[i] ?? null;
   const [text, setText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [peek, setPeek] = useState<string | null>(null);
   const [captionsOn, setCaptionsOn] = useState(false);
   const [interim, setInterim] = useState("");
@@ -49,8 +52,8 @@ export function Session({ study, session, live, setLive, update, elapsed, record
   elapsedRef.current = elapsed;
 
   const speechSupported = typeof window !== "undefined" && !!getSpeechCtor();
-  const enter = shown.current !== task.id + (live.ease ? "e" : "");
-  useEffect(() => { shown.current = task.id + (live.ease ? "e" : ""); });
+  const enter = !!task && shown.current !== task.id + (live.ease ? "e" : "");
+  useEffect(() => { if (task) shown.current = task.id + (live.ease ? "e" : ""); });
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(id); }, []);
   useEffect(() => { if (!live.ease) field.current?.focus(); }, [i, live.ease]);
 
@@ -119,8 +122,18 @@ export function Session({ study, session, live, setLive, update, elapsed, record
   }, [captionsOn, live.since, session.id, session.label, update]);
 
   const notesFor = (taskId: string) => study.observations.filter((o) => o.participantId === session.id && o.taskId === taskId).sort((a, b) => a.t - b.t);
-  const mine = notesFor(task.id);
+  const mine = task ? notesFor(task.id) : [];
   const recentCues = (session.transcript ?? []).slice(-6).reverse();
+
+  if (!task) {
+    return (
+      <div className="emptycard">
+        <b>No tasks left in this study</b>
+        <span>End this session to return to your study and add tasks in Script.</span>
+        <button type="button" className="btn btn--primary" onClick={onEnd}>End session</button>
+      </div>
+    );
+  }
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,6 +141,20 @@ export function Session({ study, session, live, setLive, update, elapsed, record
     if (!note) return;
     update((s) => ({ ...s, observations: [...s.observations, { id: uid(), participantId: session.id, taskId: task.id, t: Math.round(elapsed()), tag: tagFor(note), note, observer: s.observer || undefined }] }));
     setText("");
+  };
+  const editNote = (id: string, nextText: string) => {
+    const clean = nextText.trim();
+    if (clean) {
+      update((s) => ({
+        ...s,
+        observations: s.observations.map((o) => (o.id === id ? { ...o, note: clean, tag: tagFor(clean) } : o)),
+      }));
+    }
+    setEditingId(null);
+  };
+  const deleteNote = (id: string) => {
+    update((s) => ({ ...s, observations: s.observations.filter((o) => o.id !== id) }));
+    if (editingId === id) setEditingId(null);
   };
   const saveCueAsQuote = (cue: TranscriptCue) => {
     const quoted = `"${cue.text.replace(/^["“]+|["”]+$/g, "")}"`;
@@ -214,11 +241,46 @@ export function Session({ study, session, live, setLive, update, elapsed, record
                 <>
                   {k.prompt && <><p className="say-label">Read aloud</p><p className="say">“{k.prompt}”</p></>}
                   {k.success && <p className="success">Success looks like: {k.success}</p>}
-                  <form className="note-form" onSubmit={save} autoComplete="off">
+                  <form className="note-form note-form--row" onSubmit={save} autoComplete="off">
                     <label className="sr" htmlFor="note">Note</label>
                     <input ref={field} className="input" id="note" value={text} onChange={(e) => setText(e.target.value)} placeholder='Type a note, press Enter. Start with " for a quote.' />
+                    <button type="submit" className="btn btn--small note-form__add" disabled={!text.trim()}>Add</button>
                   </form>
-                  {mine.length > 0 && <ul className="notes">{mine.map((x) => <li key={x.id}><time>{mmss(x.t)}</time><span className={isQuote(x) ? "q" : ""}>{x.note}</span></li>)}</ul>}
+                  {mine.length > 0 && (
+                    <ul className="notes notes--live">
+                      {mine.map((x) => (
+                        <li key={x.id}>
+                          <time>{mmss(x.t)}</time>
+                          {editingId === x.id ? (
+                            <form
+                              className="note-edit"
+                              onSubmit={(e) => { e.preventDefault(); editNote(x.id, editDraft); }}
+                            >
+                              <input
+                                className="input input--sm"
+                                value={editDraft}
+                                aria-label="Edit note"
+                                autoFocus
+                                onChange={(e) => setEditDraft(e.target.value)}
+                                onBlur={() => editNote(x.id, editDraft)}
+                                onKeyDown={(e) => { if (e.key === "Escape") setEditingId(null); }}
+                              />
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              className={"note-txt" + (isQuote(x) ? " q" : "")}
+                              title="Click to edit note"
+                              onClick={() => { setEditingId(x.id); setEditDraft(x.note); }}
+                            >
+                              {x.note}
+                            </button>
+                          )}
+                          <button type="button" className="unsort" onClick={() => deleteNote(x.id)} aria-label="Delete note" title="Delete note">×</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
                   {captionsOn && (
                     <div className="cap-box" aria-live="polite">
@@ -261,7 +323,17 @@ export function Session({ study, session, live, setLive, update, elapsed, record
           );
         })}
       </div>
-      <p className="end-early"><button type="button" className="link link--quiet" onClick={onEnd}>End the session now</button></p>
+      {confirmEnd ? (
+        <div className="confirm end-confirm" role="alert">
+          <p>End session with {session.label} now? {recording !== "off" ? "This will also stop the recording." : "Unfinished tasks will be left unrated."}</p>
+          <div className="actions actions--tight">
+            <button type="button" className="btn btn--small btn--primary" onClick={onEnd}>End session</button>
+            <button type="button" className="link" onClick={() => setConfirmEnd(false)}>Keep going</button>
+          </div>
+        </div>
+      ) : (
+        <p className="end-early"><button type="button" className="link link--quiet" onClick={() => setConfirmEnd(true)}>End the session now</button></p>
+      )}
     </>
   );
 }

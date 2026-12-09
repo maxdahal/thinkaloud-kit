@@ -2,25 +2,26 @@ import { useEffect, useState } from "react";
 import type { Study, StudyMeta } from "../types";
 import { loadStudy } from "../store";
 import { download, slug } from "../exporters";
-import { blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona } from "../personas";
-import { isQuote, type Say } from "../shared";
+import { blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona, type QuoteRef } from "../personas";
+import { isQuote, mmss, type Say } from "../shared";
 
 const COLORS: Persona["color"][] = ["blue", "green", "amber", "violet"];
 
 /* Local-first Personas workspace: structured research personas backed by real quotes
    from your Saved tests, with 1-click Markdown and printable HTML/PDF card export. */
 export function Personas({
-  personas, studies, onChange, say,
+  personas, studies, onChange, onOpenStudy, say,
 }: {
   personas: Persona[];
   studies: StudyMeta[];
   onChange: (next: Persona[]) => void;
+  onOpenStudy: (studyId: string) => void;
   say: Say;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(() => personas[0]?.id ?? null);
   const [toolDraft, setToolDraft] = useState("");
   const [quotePicker, setQuotePicker] = useState(false);
-  const [studyQuotes, setStudyQuotes] = useState<{ text: string; source: string }[]>([]);
+  const [studyQuotes, setStudyQuotes] = useState<{ text: string; source: string; ref: QuoteRef }[]>([]);
 
   useEffect(() => {
     if (!selectedId && personas.length > 0) setSelectedId(personas[0].id);
@@ -32,14 +33,22 @@ export function Personas({
     let cancelled = false;
     Promise.all(studies.map((m) => loadStudy(m.id))).then((loaded) => {
       if (cancelled) return;
-      const found: { text: string; source: string }[] = [];
+      const found: { text: string; source: string; ref: QuoteRef }[] = [];
       for (const st of loaded.filter((x): x is Study => x !== null)) {
         for (const o of st.observations) {
           if (!isQuote(o)) continue;
           const pLabel = st.sessions.find((s) => s.id === o.participantId)?.label ?? o.participantId;
           found.push({
             text: o.note.replace(/^["“]+|["”]+$/g, ""),
-            source: `${pLabel} · ${st.title}`,
+            source: `${pLabel} · ${mmss(o.t)} · ${st.title}`,
+            ref: {
+              studyId: st.id,
+              studyTitle: st.title,
+              sessionId: o.participantId,
+              participantLabel: pLabel,
+              observationId: o.id,
+              t: o.t,
+            },
           });
         }
       }
@@ -118,8 +127,8 @@ export function Personas({
 
   const downloadCard = () => {
     if (!active) return;
-    download(`${slug(active.name || "persona")}-persona.html`, personaHtml(active), "text/html");
-    say("Persona card downloaded. Open it to print or save as PDF.");
+    const ok = download(`${slug(active.name || "persona")}-persona.html`, personaHtml(active), "text/html");
+    say(ok ? "Persona card downloaded. Open it to print or save as PDF." : "Couldn't download the persona card in this browser.");
   };
 
   const initialsOf = (name: string) =>
@@ -146,15 +155,14 @@ export function Personas({
           <p className="wb-list__h">Personas ({personas.length})</p>
           <button type="button" className="link" onClick={createNew}>+ New</button>
         </div>
-        <div className="wb-list__items" role="tablist" aria-orientation="vertical">
+        <nav className="wb-list__items" aria-label="Saved personas">
           {personas.map((p) => {
             const isSel = p.id === active?.id;
             return (
               <button
                 key={p.id}
                 type="button"
-                role="tab"
-                aria-selected={isSel}
+                aria-current={isSel ? "true" : undefined}
                 className={"per-item" + (isSel ? " is-active" : "")}
                 onClick={() => { setSelectedId(p.id); setQuotePicker(false); }}
               >
@@ -166,7 +174,7 @@ export function Personas({
               </button>
             );
           })}
-        </div>
+        </nav>
       </aside>
 
       {active && (
@@ -180,10 +188,10 @@ export function Personas({
                     key={c}
                     type="button"
                     className={`per-swatch per-swatch--${c}` + (active.color === c ? " is-on" : "")}
-                    aria-label={c}
+                    aria-label={`${c} accent color`}
                     aria-pressed={active.color === c}
                     onClick={() => patchActive({ color: c })}
-                  />
+                  ><span aria-hidden="true" /></button>
                 ))}
               </div>
             </div>
@@ -224,20 +232,40 @@ export function Personas({
               className="input per-quote-input"
               value={active.quote}
               placeholder="A verbatim quote that captures their mindset"
-              onChange={(e) => patchActive({ quote: e.target.value })}
+              onChange={(e) => {
+                const next = e.target.value;
+                patchActive(next.trim() ? { quote: next } : { quote: next, quoteSource: undefined, quoteRef: undefined });
+              }}
             />
-            {active.quoteSource && <span className="muted small">Source: {active.quoteSource}</span>}
+            {(() => {
+              const ref = active.quoteRef;
+              const liveStudy = ref ? studies.find((m) => m.id === ref.studyId) : null;
+              const displaySource = ref
+                ? `${ref.participantLabel}${typeof ref.t === "number" ? ` · ${mmss(ref.t)}` : ""} · ${liveStudy?.title || ref.studyTitle || "Saved study"}`
+                : active.quoteSource;
+              if (!displaySource) return null;
+              return (
+                <div className="per-qsrc">
+                  <span className="muted small">Source: {displaySource}</span>
+                  {liveStudy && (
+                    <button type="button" className="link" onClick={() => onOpenStudy(liveStudy.id)}>
+                      Open study
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             {quotePicker && (
               <div className="per-qpick">
                 {studyQuotes.length > 0 ? (
                   studyQuotes.map((sq, i) => (
                     <button
-                      key={i}
+                      key={sq.ref.observationId ?? i}
                       type="button"
                       className="per-qpick__row"
                       onClick={() => {
-                        patchActive({ quote: sq.text, quoteSource: sq.source });
+                        patchActive({ quote: sq.text, quoteSource: sq.source, quoteRef: sq.ref });
                         setQuotePicker(false);
                       }}
                     >

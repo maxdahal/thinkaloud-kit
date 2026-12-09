@@ -1,7 +1,7 @@
 import type { Study } from "../types";
 import type { ThemeMode } from "../theme";
 import { everyonePassed, isSorted, plural } from "../shared";
-import { taskStats } from "../logic";
+import { activeGroups, countedSessions, taskStats } from "../logic";
 import { AppIcon } from "../App";
 
 export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review";
@@ -11,7 +11,7 @@ export type Tab = "create" | "sessions" | "sort" | "review";
    (Home, Saved tests, Personas, Guide), soft Light/Dark/Auto theme toggle, Backup & export,
    and "+ New test". Inside a test, steps run strictly sequentially below the top bar. */
 export function Workspace({
-  study, savedCount, personaCount, theme, onTheme, page, onGo, onOpenNew, onOpenData, onOpenSwitcher, needsBackup,
+  study, savedCount, personaCount, theme, onTheme, page, onGo, onOpenNew, onOpenData, onOpenSwitcher, needsBackup, saveFailed, onBackup,
   liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, children,
 }: {
   study: Study;
@@ -25,6 +25,8 @@ export function Workspace({
   onOpenData: () => void;
   onOpenSwitcher: () => void;
   needsBackup: boolean;
+  saveFailed: boolean;
+  onBackup: () => void;
   liveLabel: string | null;
   next: string;
   onStart: () => void;
@@ -35,8 +37,11 @@ export function Workspace({
 }) {
   const named = study.tasks.filter((t) => t.title.trim() || t.prompt.trim()).length;
   const done = study.sessions.filter((x) => x.done).length;
+  const counted = countedSessions(study).length;
   const totalSessions = study.sessions.length;
-  const left = study.observations.filter((o) => !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
+  const validTaskIds = new Set(study.tasks.map((t) => t.id));
+  const left = study.observations.filter((o) => validTaskIds.has(o.taskId) && !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
+  const findingsCount = activeGroups(study).length;
   const stats = taskStats(study);
   const title = study.title && study.title !== "Untitled study" ? study.title : "New test";
   const inStudyPage = page === "create" || page === "sessions" || page === "sort" || page === "review";
@@ -91,12 +96,9 @@ export function Workspace({
     },
     review: {
       title: "Results",
-      sub: `${plural(done, "participant")} · ${stats.rate === null ? "No pass rate" : `${stats.rate}% passed`} · ${plural(study.groups.length, "finding")}`,
+      sub: `${plural(counted, "participant")} · ${stats.rate === null ? "No pass rate" : `${stats.rate}% passed`} · ${plural(findingsCount, "finding")}`,
       actions: (
-        <>
-          <button type="button" className="btn" onClick={onCopyReport}>Copy report</button>
-          <button type="button" className="btn" onClick={onOpenData}>Export</button>
-        </>
+        <button type="button" className="btn" onClick={onCopyReport}>Copy report</button>
       ),
     },
   };
@@ -134,7 +136,7 @@ export function Workspace({
       ),
     },
     review: {
-      back: { label: "← Edit notes", to: "sort" },
+      back: study.observations.length > 0 ? { label: "← Edit notes", to: "sort" } : { label: "← Sessions", to: "sessions" },
       hint: study.completedAt
         ? `Marked done on ${new Date(study.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
         : "Export your report or mark this test complete",
@@ -180,11 +182,16 @@ export function Workspace({
 
           <div className="topbar__right">
             <div className="theme-sw theme-sw--top" role="group" aria-label="Color theme">
-              {(["light", "dark", "auto"] as ThemeMode[]).map((m) => (
+              {([
+                ["light", "Light theme"],
+                ["dark", "Dark theme"],
+                ["auto", "Auto theme (follows system)"],
+              ] as [ThemeMode, string][]).map(([m, lbl]) => (
                 <button
                   key={m}
                   type="button"
                   className={"theme-sw__b" + (theme === m ? " is-on" : "")}
+                  aria-label={lbl}
                   aria-pressed={theme === m}
                   title={`Theme: ${m}`}
                   onClick={() => onTheme(m)}
@@ -214,10 +221,10 @@ export function Workspace({
 
         {/* Mobile second-row tabs (hidden on desktop) */}
         <nav className="topbar__mnav" aria-label="Main mobile">
-          <button type="button" className={"mbar__pill" + (page === "home" ? " is-active" : "")} onClick={() => onGo("home")}>Home</button>
-          <button type="button" className={"mbar__pill" + (page === "tests" ? " is-active" : "")} onClick={() => onGo("tests")}>Tests{savedCount ? ` (${savedCount})` : ""}</button>
-          <button type="button" className={"mbar__pill" + (page === "personas" ? " is-active" : "")} onClick={() => onGo("personas")}>Personas</button>
-          <button type="button" className={"mbar__pill" + (page === "guide" ? " is-active" : "")} onClick={() => onGo("guide")}>Guide</button>
+          <button type="button" className={"mbar__pill" + (page === "home" ? " is-active" : "")} aria-current={page === "home" ? "page" : undefined} onClick={() => onGo("home")}>Home</button>
+          <button type="button" className={"mbar__pill" + (page === "tests" ? " is-active" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>Tests{savedCount ? ` (${savedCount})` : ""}</button>
+          <button type="button" className={"mbar__pill" + (page === "personas" ? " is-active" : "")} aria-current={page === "personas" ? "page" : undefined} onClick={() => onGo("personas")}>Personas</button>
+          <button type="button" className={"mbar__pill" + (page === "guide" ? " is-active" : "")} aria-current={page === "guide" ? "page" : undefined} onClick={() => onGo("guide")}>Guide</button>
         </nav>
       </header>
 
@@ -268,6 +275,13 @@ export function Workspace({
         )}
 
         <div className={"studio__body" + (isWide ? " studio__body--wide" : "")} key={page}>
+          {saveFailed && (
+            <div className="live-banner live-banner--top" role="alert">
+              <span className="rec-dot" aria-hidden="true" />
+              <span>Changes couldn't be saved to this browser. Download a backup so nothing is lost.</span>
+              <button type="button" className="btn btn--primary btn--small" onClick={onBackup}>Download backup</button>
+            </div>
+          )}
           {liveLabel && page !== "sessions" && (
             <div className="live-banner live-banner--top" role="status">
               <span className="rec-dot rec-dot--pulse" aria-hidden="true" />

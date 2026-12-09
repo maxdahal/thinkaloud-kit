@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Study, Task } from "../types";
 import { uid } from "../store";
-import { TEMPLATES } from "../logic";
+import { TEMPLATES, pruneTaskReferences } from "../logic";
 import { plural, type Say, type Update } from "../shared";
 
 /* Step 1: the test and its tasks, edited in place. */
@@ -9,8 +9,24 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
   const [menu, setMenu] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const list = useRef<HTMLDivElement>(null);
+  const menuWrap = useRef<HTMLDivElement>(null);
   const focusNew = useRef(false);
   const tasks = study.tasks;
+
+  useEffect(() => {
+    if (!menu) return;
+    menuWrap.current?.querySelector<HTMLButtonElement>(".menu__i")?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (menuWrap.current && !menuWrap.current.contains(e.target as Node)) setMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
   // after "Add a task", put the cursor in the new task's name once it's on screen
   useEffect(() => {
     if (!focusNew.current) return;
@@ -36,12 +52,28 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
     });
   };
   const deleteAll = () => {
-    const before = study.tasks;
-    update((s) => ({ ...s, tasks: [{ id: uid(), title: "", prompt: "", success: "" }] }));
+    const before = study;
+    const removed = new Set(study.tasks.map((t) => t.id));
+    update((s) => {
+      const cleaned = pruneTaskReferences(s, removed);
+      return { ...cleaned, tasks: [{ id: uid(), title: "", prompt: "", success: "" }] };
+    });
     setConfirmAll(false);
-    say(`Deleted ${plural(before.length, "task")}.`, { label: "Undo", run: () => update((s) => ({ ...s, tasks: before })) });
+    say(`Deleted ${plural(before.tasks.length, "task")}.`, { label: "Undo", run: () => update(() => before) });
   };
-  const remove = (id: string) => update((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }));
+  const remove = (id: string) => {
+    const hasLinked =
+      study.observations.some((o) => o.taskId === id) ||
+      study.groups.some((g) => g.taskId === id) ||
+      study.sessions.some((ss) => ss.outcomes[id] !== undefined || ss.seq?.[id] !== undefined);
+    const before = study;
+    const removedTask = study.tasks.find((t) => t.id === id);
+    update((s) => pruneTaskReferences(s, new Set([id])));
+    if (hasLinked) {
+      const label = removedTask?.title.trim() ? `"${removedTask.title.trim()}"` : "task";
+      say(`Removed ${label} and its linked session notes.`, { label: "Undo", run: () => update(() => before) });
+    }
+  };
   const used = study.sessions.length > 0;
   return (
     <>
@@ -55,6 +87,17 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
           <label htmlFor="goal">What do you want to learn?</label>
           <textarea className="input" id="goal" rows={2} value={study.goal} placeholder="One sentence is enough" onChange={(e) => update((s) => ({ ...s, goal: e.target.value }))} />
         </div>
+        <details className="form-extra" open={!!(study.questions?.trim() || study.observer?.trim())}>
+          <summary>Optional: Research questions &amp; observer name</summary>
+          <div className="field">
+            <label htmlFor="questions">Research questions <span className="muted normal">(one per line, included in reports)</span></label>
+            <textarea className="input" id="questions" rows={3} value={study.questions ?? ""} placeholder="e.g. Can shoppers find shipping costs before checkout?" onChange={(e) => update((s) => ({ ...s, questions: e.target.value }))} />
+          </div>
+          <div className="field field--short">
+            <label htmlFor="observer">Observer name <span className="muted normal">(used when merging notes)</span></label>
+            <input className="input" id="observer" value={study.observer ?? ""} placeholder="Optional" onChange={(e) => update((s) => ({ ...s, observer: e.target.value }))} />
+          </div>
+        </details>
       </section>
       <div className="tasks-h">
         <h2>Tasks <span className="muted small normal">{plural(tasks.length, "task")}</span></h2>
@@ -62,7 +105,7 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
       </div>
       {confirmAll && (
         <div className="confirm confirm--danger" role="alert">
-          <p>Delete all {plural(tasks.length, "task")}?{used ? " Notes from sessions you've run stay saved, but they won't show under a task." : ""}</p>
+          <p>Delete all {plural(tasks.length, "task")}?{used ? " Linked session notes, outcomes, and findings for those tasks will also be removed (you can Undo right after)." : ""}</p>
           <div className="actions actions--tight">
             <button type="button" className="btn btn--small btn--danger" onClick={deleteAll}>Delete all</button>
             <button type="button" className="link" onClick={() => setConfirmAll(false)}>Cancel</button>
@@ -90,7 +133,7 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
         ))}
         <div className="addrow">
           <button type="button" className="btn add" onClick={add}>+ Add a task</button>
-          <div className="menuwrap">
+          <div className="menuwrap" ref={menuWrap}>
             <button type="button" className="btn add add--tpl" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}>Add from a template</button>
             {menu && (
               <div className="menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>

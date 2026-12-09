@@ -52,7 +52,22 @@ export function Icon({ n, size = 16 }: { n: string; size?: number }) {
   );
 }
 
+/** Close a native <dialog> when clicking its dimmed backdrop. */
+export function closeOnBackdrop(e: React.MouseEvent<HTMLDialogElement>) {
+  if (e.target === e.currentTarget) e.currentTarget.close();
+}
+
 /** The small round outcome mark: ✓ ≈ ✕ – or a dot for a task not reached yet. */
 export function Mark({ o, title }: { o?: Outcome; title?: string }) {
-  return <span className={"mark m-" + (o ?? "todo")} title={title}><Icon n={o ?? "todo"} size={12} /></span>;
+  return (
+    <span
+      className={"mark m-" + (o ?? "todo")}
+      title={title}
+      role={title ? "img" : undefined}
+      aria-label={title || undefined}
+      aria-hidden={title ? undefined : true}
+    >
+      <Icon n={o ?? "todo"} size={12} />
+    </span>
+  );
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Study, StudyMeta } from "../types";
 import { loadStudy } from "../store";
 import { severityLabel } from "../logic";
-import { Mark, isQuote, mmss, plural } from "../shared";
+import { Mark, closeOnBackdrop, isQuote, mmss, plural } from "../shared";
 
 type RepoFilter = "all" | "critical" | "major" | "quotes";
 
@@ -252,7 +252,7 @@ function ConfirmDeleteSavedDialog({ title, onDelete, onClose }: {
   const dlg = useRef<HTMLDialogElement>(null);
   useEffect(() => { dlg.current?.showModal(); }, []);
   return (
-    <dialog ref={dlg} className="dialog" onClose={onClose} aria-labelledby="del-saved-h">
+    <dialog ref={dlg} className="dialog" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="del-saved-h">
       <h2 id="del-saved-h">Delete "{title}"?</h2>
       <p className="muted">This permanently removes the test, its sessions, and all notes from this browser.</p>
       <div className="dialog__foot">

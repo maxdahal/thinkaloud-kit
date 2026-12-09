@@ -9,13 +9,12 @@ type Sev = NonNullable<Group["severity"]>;
 
 /* Step 3: Dedicated master-detail workbench for grouping raw session notes into findings,
    rating severity (Cosmetic → Critical), and adding actionable recommendations. */
-export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }: {
+export function Sort({ study, update, say, initialTaskId, onPlay }: {
   study: Study;
   update: Update;
   say: Say;
   initialTaskId?: string | null;
   onPlay: (sessionId: string, t: number) => void;
-  onGoResults: () => void;
 }) {
   const sessions = study.sessions.filter((x) => x.done || Object.keys(x.outcomes).length);
   const N = sessions.length;
@@ -166,13 +165,12 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
   const un = study.observations.filter((o) => o.taskId === task.id && !isSorted(study, o));
   const passed = everyonePassed(study, task.id);
   const nextUnsortedTask = study.tasks.find((t) => t.id !== task.id && toSort(t.id).length > 0) ?? null;
-  const totalUnsorted = study.tasks.reduce((sum, t) => sum + toSort(t.id).length, 0);
 
   return (
     <div className="workbench">
       <aside className="wb-list" aria-label="Tasks to sort">
         <p className="wb-list__h">Tasks ({study.tasks.length})</p>
-        <div className="wb-list__items" role="tablist" aria-orientation="vertical">
+        <nav className="wb-list__items" aria-label="Study tasks">
           {study.tasks.map((t, ti) => {
             const count = toSort(t.id).length;
             const allOk = everyonePassed(study, t.id);
@@ -190,8 +188,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
               <button
                 key={t.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-current={active ? "true" : undefined}
                 className={"wb-task" + (active ? " is-active" : "")}
                 onClick={() => switchTask(t.id)}
               >
@@ -208,7 +205,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
               </button>
             );
           })}
-        </div>
+        </nav>
       </aside>
 
       <section className="wb-pane" aria-labelledby="wb-task-h">
@@ -221,16 +218,10 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
               {st.seq !== null ? ` · ease ${st.seq}/7` : ""}
             </p>
           </div>
-          {!un.length && (
-            nextUnsortedTask ? (
-              <button type="button" className="btn btn--small" onClick={() => switchTask(nextUnsortedTask.id)}>
-                Next unsorted task →
-              </button>
-            ) : totalUnsorted === 0 ? (
-              <button type="button" className="btn btn--small btn--primary" onClick={onGoResults}>
-                View Results →
-              </button>
-            ) : null
+          {!un.length && nextUnsortedTask && (
+            <button type="button" className="btn btn--small" onClick={() => switchTask(nextUnsortedTask.id)}>
+              Next unsorted task →
+            </button>
           )}
         </div>
 
