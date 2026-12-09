@@ -4,19 +4,21 @@ import { everyonePassed, isSorted, plural } from "../shared";
 import { taskStats } from "../logic";
 import { AppIcon } from "../App";
 
+export type ShellPage = "home" | "guide" | "create" | "sessions" | "sort" | "review";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
-/* Study workspace: persistent left sidebar (4 clear steps + study context + utilities)
-   paired with a full-height main canvas where primary actions live in the top-right header. */
+/* Unified Notion/Linear-style app shell: one persistent left sidebar across Home, Guide,
+   and every step of the active study. Slim sticky page header puts the section title on
+   the left and primary actions on the top right — zero layout jump, zero bottom bar. */
 export function Workspace({
-  study, tab, onTab, onHome, onGuide, onOpenData, needsBackup,
-  liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, onBackup, onDelete, panels,
+  study, hasTest, page, onGo, onNew, onOpenData, needsBackup,
+  liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, onBackup, onDelete, children,
 }: {
   study: Study;
-  tab: Tab;
-  onTab: (t: Tab) => void;
-  onHome: () => void;
-  onGuide: () => void;
+  hasTest: boolean;
+  page: ShellPage;
+  onGo: (p: ShellPage) => void;
+  onNew: () => void;
   onOpenData: () => void;
   needsBackup: boolean;
   liveLabel: string | null;
@@ -27,7 +29,7 @@ export function Workspace({
   onFinishStudy: () => void;
   onBackup: () => void;
   onDelete: () => void;
-  panels: Record<Tab, React.ReactNode>;
+  children: React.ReactNode;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const named = study.tasks.filter((t) => t.title.trim() || t.prompt.trim()).length;
@@ -36,98 +38,116 @@ export function Workspace({
   const left = study.observations.filter((o) => !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
   const stats = taskStats(study);
   const title = study.title && study.title !== "Untitled study" ? study.title : "New test";
+  const showStudyTree = hasTest || page === "create";
 
   type Step = {
     id: Tab;
     label: string;
     short: string;
-    badge: string;
-    badgeTone?: "ok" | "accent" | "live";
+    count: string;
+    tone?: "ok" | "accent" | "live";
     done: boolean;
     locked: string | null;
-    subtitle: string;
-    actions: React.ReactNode;
   };
-
-  const nextAfterSessions: Tab = left > 0 ? "sort" : "review";
-  const nextAfterSessionsLabel = left > 0 ? "Done → Sort notes" : "Done → Results";
 
   const steps: Step[] = [
     {
       id: "create",
       label: "Script",
       short: "Script",
-      badge: named ? plural(named, "task") : "Add tasks",
-      badgeTone: named > 0 ? "ok" : undefined,
+      count: named ? String(named) : "",
       done: named > 0,
       locked: null,
-      subtitle: named
-        ? `${plural(named, "task")} in your test script. Changes save as you type.`
-        : "Name your test and write the tasks you'll read aloud to each participant.",
-      actions: (
-        <button type="button" className="btn btn--primary" disabled={!named} onClick={() => onTab("sessions")}>
-          Done → Sessions
-        </button>
-      ),
     },
     {
       id: "sessions",
       label: "Sessions",
       short: "Sessions",
-      badge: liveLabel ? `${liveLabel} live` : done ? `${done} done` : "None yet",
-      badgeTone: liveLabel ? "live" : done > 0 ? "ok" : undefined,
+      count: liveLabel ? "Live" : done ? String(done) : "",
+      tone: liveLabel ? "live" : undefined,
       done: done > 0,
-      locked: named ? null : "Add at least one task first",
-      subtitle: liveLabel
-        ? `Session with ${liveLabel} is still running.`
+      locked: named ? null : "Add a task first",
+    },
+    {
+      id: "sort",
+      label: "Sort notes",
+      short: "Sort",
+      count: !done ? "" : left ? `${left}` : "",
+      tone: done > 0 && left > 0 ? "accent" : undefined,
+      done: done > 0 && left === 0,
+      locked: done ? null : "Run a session first",
+    },
+    {
+      id: "review",
+      label: "Results",
+      short: "Results",
+      count: !done ? "" : study.completedAt ? "Done" : study.groups.length ? String(study.groups.length) : "",
+      tone: study.completedAt ? "ok" : undefined,
+      done: !!study.completedAt,
+      locked: done ? null : "Run a session first",
+    },
+  ];
+
+  const nextAfterSessions: Tab = left > 0 ? "sort" : "review";
+  const nextAfterSessionsLabel = left > 0 ? "Done → Sort notes" : "Done → Results";
+
+  const headerMeta: Record<ShellPage, { title: string; sub?: string; actions?: React.ReactNode }> = {
+    home: {
+      title: "Home",
+      sub: "Saved only in this browser. Nothing is uploaded.",
+      actions: <button type="button" className="btn btn--primary" onClick={onNew}>+ New test</button>,
+    },
+    guide: {
+      title: "Guide",
+      sub: "A few habits that make think-aloud sessions more honest.",
+    },
+    create: {
+      title: "Script",
+      sub: named ? `${plural(named, "task")} · saves as you type` : "Name your test and write the tasks to read aloud",
+      actions: (
+        <button type="button" className="btn btn--primary" disabled={!named} onClick={() => onGo("sessions")}>
+          Done → Sessions
+        </button>
+      ),
+    },
+    sessions: {
+      title: "Sessions",
+      sub: liveLabel
+        ? `${liveLabel} is in progress`
         : totalSessions > 0
-          ? `${done} of ${totalSessions} finished · Click a participant to read their notes.`
-          : "Run moderated sessions one participant at a time. Five people make a solid first round.",
+          ? `${done} of ${totalSessions} finished · click a row for notes`
+          : "Run sessions one participant at a time",
       actions: liveLabel ? (
         <>
-          {done > 0 && <button type="button" className="btn" onClick={() => onTab(nextAfterSessions)}>{left > 0 ? "Sort notes" : "Results"}</button>}
+          {done > 0 && <button type="button" className="btn" onClick={() => onGo(nextAfterSessions)}>{left > 0 ? "Sort notes" : "Results"}</button>}
           <button type="button" className="btn btn--primary" onClick={onResume}>
             <span className="rec-dot" aria-hidden="true" />Resume {liveLabel}
           </button>
         </>
       ) : done >= 5 ? (
         <>
-          <button type="button" className="btn" onClick={onStart}>+ Start session {next}</button>
-          <button type="button" className="btn btn--primary" onClick={() => onTab(nextAfterSessions)}>{nextAfterSessionsLabel}</button>
+          <button type="button" className="btn" onClick={onStart}>+ Start {next}</button>
+          <button type="button" className="btn btn--primary" onClick={() => onGo(nextAfterSessions)}>{nextAfterSessionsLabel}</button>
         </>
       ) : (
         <>
-          {done > 0 && <button type="button" className="btn" onClick={() => onTab(nextAfterSessions)}>{left > 0 ? "Sort notes" : "Results"}</button>}
-          <button type="button" className="btn btn--primary" onClick={onStart}>+ Start session {next}</button>
+          {done > 0 && <button type="button" className="btn" onClick={() => onGo(nextAfterSessions)}>{left > 0 ? "Sort notes" : "Results"}</button>}
+          <button type="button" className="btn btn--primary" onClick={onStart}>+ Start {next}</button>
         </>
       ),
     },
-    {
-      id: "sort",
-      label: "Sort notes",
-      short: "Sort",
-      badge: !done ? "After session" : left ? `${left} left` : "All sorted",
-      badgeTone: done > 0 ? (left ? "accent" : "ok") : undefined,
-      done: done > 0 && left === 0,
-      locked: done ? null : "Run a session first",
-      subtitle: left
-        ? `${plural(left, "note")} left to sort. Pick a task on the left, check related notes, and save a finding.`
-        : "Every note is grouped into a finding. You can still adjust groups or move straight to Results.",
+    sort: {
+      title: "Sort notes",
+      sub: left ? `${plural(left, "note")} left to group` : "All notes grouped into findings",
       actions: (
-        <button type="button" className="btn btn--primary" onClick={() => onTab("review")}>
+        <button type="button" className="btn btn--primary" onClick={() => onGo("review")}>
           Done → Results
         </button>
       ),
     },
-    {
-      id: "review",
-      label: "Results",
-      short: "Results",
-      badge: !done ? "After session" : study.completedAt ? "Done" : `${plural(study.groups.length, "finding")}`,
-      badgeTone: study.completedAt ? "ok" : undefined,
-      done: !!study.completedAt,
-      locked: done ? null : "Run a session first",
-      subtitle: `${plural(done, "participant")} · ${stats.rate === null ? "No pass rate yet" : `${stats.rate}% tasks passed`} · ${plural(study.groups.length, "finding")}`,
+    review: {
+      title: "Results",
+      sub: `${plural(done, "participant")} · ${stats.rate === null ? "No pass rate" : `${stats.rate}% passed`} · ${plural(study.groups.length, "finding")}`,
       actions: (
         <>
           <button type="button" className="btn" onClick={onCopyReport}>Copy report</button>
@@ -138,142 +158,155 @@ export function Workspace({
         </>
       ),
     },
-  ];
+  };
 
-  const at = Math.max(0, steps.findIndex((s) => s.id === tab));
-  const current = steps[at];
+  const head = headerMeta[page];
 
   return (
     <div className="studio">
-      <aside className="sb" aria-label="Study navigation">
+      <aside className="sb" aria-label="Workspace navigation">
         <div className="sb__top">
-          <button type="button" className="sb__brand" onClick={onHome} title="Back to Home">
+          <button type="button" className="sb__brand" onClick={() => onGo("home")}>
             <AppIcon />
             <span>Thinkaloud Kit</span>
           </button>
+          <button type="button" className="sb__new" onClick={onNew} aria-label="New test" title="New test">
+            <PlusIcon />
+          </button>
         </div>
 
-        <div className="sb__study">
-          <div className="sb__study-row">
-            <span className="sb__k">Current test</span>
-            {study.completedAt && <span className="sb__pill sb__pill--ok">Completed</span>}
+        <nav className="sb__group" aria-label="General">
+          <button type="button" className={"sb__row" + (page === "home" ? " is-active" : "")} aria-current={page === "home" ? "page" : undefined} onClick={() => onGo("home")}>
+            <HomeIcon /><span>Home</span>
+          </button>
+          <button type="button" className={"sb__row" + (page === "guide" ? " is-active" : "")} aria-current={page === "guide" ? "page" : undefined} onClick={() => onGo("guide")}>
+            <GuideIcon /><span>Guide</span>
+          </button>
+        </nav>
+
+        <div className="sb__divider" />
+
+        {showStudyTree ? (
+          <nav className="sb__group sb__tree" aria-label="Current test">
+            <div className="sb__sec-row">
+              <span className="sb__sec">Current test</span>
+              {study.completedAt && <span className="sb__done-tag">Done</span>}
+            </div>
+            <p className="sb__project" title={title}>{title}</p>
+            {liveLabel && (
+              <button type="button" className="sb__live" onClick={onResume}>
+                <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
+                <span>{liveLabel} live</span>
+                <b>Resume</b>
+              </button>
+            )}
+            <ol className="sb__steps">
+              {steps.map((s, i) => {
+                const active = page === s.id;
+                const state = active ? "is-active" : s.locked ? "is-locked" : s.done ? "is-done" : "is-todo";
+                return (
+                  <li key={s.id} className={"sb__item " + state}>
+                    <button
+                      type="button"
+                      className="sb__btn"
+                      disabled={!!s.locked}
+                      aria-current={active ? "step" : undefined}
+                      title={s.locked ?? undefined}
+                      onClick={() => !active && onGo(s.id)}
+                    >
+                      <span className="sb__num" aria-hidden="true">
+                        {s.done && !active ? <CheckIcon /> : i + 1}
+                      </span>
+                      <span className="sb__label">{s.label}</span>
+                      {s.count && (
+                        <span className={"sb__badge" + (s.tone ? ` sb__badge--${s.tone}` : "")}>
+                          {s.count}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        ) : (
+          <div className="sb__empty">
+            <span className="sb__sec">Current test</span>
+            <p>No active test yet.</p>
           </div>
-          <p className="sb__title" title={title}>{title}</p>
-          {study.goal && <p className="sb__goal">{study.goal}</p>}
-          {liveLabel && (
-            <button type="button" className="sb__live" onClick={onResume}>
-              <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
-              <span>{liveLabel} in progress</span>
-              <b>Resume</b>
+        )}
+
+        <div className="sb__foot">
+          <button type="button" className={"sb__row" + (needsBackup ? " sb__row--nudge" : "")} onClick={onOpenData}>
+            <ShareIcon />
+            <span>Backup &amp; export</span>
+            {needsBackup && <span className="sb__dot" aria-label="Backup recommended" />}
+          </button>
+          {hasTest && (
+            <button type="button" className="sb__row sb__row--danger" onClick={() => setConfirmDelete(true)}>
+              <TrashIcon /><span>Delete test</span>
             </button>
           )}
         </div>
+      </aside>
 
-        <nav className="sb__nav" aria-label="Study steps">
-          <p className="sb__sec">Workflow</p>
-          <ol className="sb__steps">
+      {/* Mobile compact header (hidden on desktop) */}
+      <header className="mbar" aria-label="Workspace navigation">
+        <div className="mbar__row">
+          <button type="button" className="mbar__home" onClick={() => onGo("home")}>
+            <AppIcon />
+            <span className="mbar__title">{showStudyTree && page !== "home" && page !== "guide" ? title : "Thinkaloud Kit"}</span>
+          </button>
+          <div className="mbar__utils">
+            <button type="button" className={"mbar__pill" + (page === "home" ? " is-active" : "")} onClick={() => onGo("home")}>Home</button>
+            <button type="button" className={"mbar__pill" + (page === "guide" ? " is-active" : "")} onClick={() => onGo("guide")}>Guide</button>
+            <button type="button" className="iconbtn" onClick={onOpenData} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>
+          </div>
+        </div>
+        {showStudyTree && (
+          <ol className="mbar__steps">
             {steps.map((s, i) => {
-              const active = s.id === tab;
+              const active = page === s.id;
               const state = active ? "is-active" : s.locked ? "is-locked" : s.done ? "is-done" : "is-todo";
               return (
-                <li key={s.id} className={"sb__item " + state}>
+                <li key={s.id} className={"mbar__item " + state}>
                   <button
                     type="button"
-                    className="sb__btn"
+                    className="mbar__btn"
                     disabled={!!s.locked}
                     aria-current={active ? "step" : undefined}
-                    title={s.locked ?? undefined}
-                    onClick={() => !active && onTab(s.id)}
+                    onClick={() => !active && onGo(s.id)}
                   >
-                    <span className="sb__num" aria-hidden="true">
-                      {s.done && !active ? <CheckIcon /> : i + 1}
-                    </span>
-                    <span className="sb__label">{s.label}</span>
-                    <span className={"sb__badge" + (s.badgeTone ? ` sb__badge--${s.badgeTone}` : "")}>
-                      {s.badge}
-                    </span>
+                    <span className="mbar__n" aria-hidden="true">{s.done && !active ? <CheckIcon /> : i + 1}</span>
+                    <span>{s.short}</span>
                   </button>
                 </li>
               );
             })}
           </ol>
-        </nav>
-
-        <div className="sb__foot">
-          <button type="button" className="sb__util" onClick={onHome}>
-            <HomeIcon /><span>Home</span>
-          </button>
-          <button type="button" className="sb__util" onClick={onGuide}>
-            <GuideIcon /><span>Testing guide</span>
-          </button>
-          <button type="button" className={"sb__util" + (needsBackup ? " sb__util--nudge" : "")} onClick={onOpenData}>
-            <ShareIcon />
-            <span>Backup &amp; export</span>
-            {needsBackup && <span className="sb__dot" aria-label="Backup recommended" />}
-          </button>
-          <button type="button" className="sb__util sb__util--danger" onClick={() => setConfirmDelete(true)}>
-            <TrashIcon /><span>Delete test</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Compact top navigation shown only on phones & narrow split-windows */}
-      <header className="mbar" aria-label="Study navigation">
-        <div className="mbar__row">
-          <button type="button" className="mbar__home" onClick={onHome} aria-label="Back to Home">
-            <AppIcon />
-            <span className="mbar__title">{title}</span>
-          </button>
-          <div className="mbar__utils">
-            <button type="button" className="iconbtn" onClick={onGuide} aria-label="Testing guide" title="Testing guide"><GuideIcon /></button>
-            <button type="button" className="iconbtn" onClick={onOpenData} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>
-          </div>
-        </div>
-        <ol className="mbar__steps">
-          {steps.map((s, i) => {
-            const active = s.id === tab;
-            const state = active ? "is-active" : s.locked ? "is-locked" : s.done ? "is-done" : "is-todo";
-            return (
-              <li key={s.id} className={"mbar__item " + state}>
-                <button
-                  type="button"
-                  className="mbar__btn"
-                  disabled={!!s.locked}
-                  aria-current={active ? "step" : undefined}
-                  onClick={() => !active && onTab(s.id)}
-                >
-                  <span className="mbar__n" aria-hidden="true">{s.done && !active ? <CheckIcon /> : i + 1}</span>
-                  <span>{s.short}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        )}
       </header>
 
       <div className="studio__main">
         <header className="studio__head">
-          <div className={"studio__head-in" + (tab === "sort" ? " studio__head-in--wide" : "")}>
+          <div className={"studio__head-in" + (page === "sort" ? " studio__head-in--wide" : "")}>
             <div className="studio__hgroup">
-              <p className="studio__step">Step {at + 1} of {steps.length}</p>
-              <h1>{current.label}</h1>
-              <p className="studio__sub">{current.subtitle}</p>
+              <h1>{head.title}</h1>
+              {head.sub && <p className="studio__sub">{head.sub}</p>}
             </div>
-            <div className="studio__acts">
-              {current.actions}
-            </div>
+            {head.actions && <div className="studio__acts">{head.actions}</div>}
           </div>
         </header>
 
-        <div className={"studio__body" + (tab === "sort" ? " studio__body--wide" : "")} key={tab}>
-          {liveLabel && tab !== "sessions" && (
+        <div className={"studio__body" + (page === "sort" ? " studio__body--wide" : "")} key={page}>
+          {liveLabel && page !== "sessions" && (
             <div className="live-banner live-banner--top" role="status">
               <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
               <span>Session with <b>{liveLabel}</b> is still running.</span>
               <button type="button" className="btn btn--primary btn--small" onClick={onResume}>Resume session</button>
             </div>
           )}
-          {panels[tab]}
+          {children}
         </div>
       </div>
 
@@ -310,7 +343,10 @@ function DeleteConfirmDialog({ title, onBackup, onDelete, onClose }: {
 }
 
 function CheckIcon() {
-  return <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
+  return <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
+}
+function PlusIcon() {
+  return <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>;
 }
 function HomeIcon() {
   return <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6M5 8v8a1 1 0 0 0 1 1h3v-5h2v5h3a1 1 0 0 0 1-1V8" /></svg>;

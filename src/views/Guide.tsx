@@ -4,8 +4,7 @@ import { PROMPTS, SCORES, TIPS } from "../content";
 export function Guide() {
   return (
     <>
-      <div className="page-h"><div><h1>Moderating guide</h1><p className="r-sum">A few habits that make think-aloud sessions more honest.</p></div></div>
-      <div className="guide">
+      <div className="guide guide--flush">
         {TIPS.map((t, i) => (
           <section className="gcard" key={t.title}>
             <span className="gcard__n">{i + 1}</span>

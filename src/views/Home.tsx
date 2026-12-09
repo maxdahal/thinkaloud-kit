@@ -1,135 +1,133 @@
 import type { Study } from "../types";
 import { Mark, mmss, plural } from "../shared";
-import { STEPS } from "../content";
 
-/* Home always explains what the app is and how to start. If a test is underway,
-   one slim line offers to carry on; its details live under Sessions. */
+/* Calm Notion/Linear-style workspace Home: active study card + clean action list + quiet 4-step overview. */
 export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, onRestore, onStart, onResume, onOpen }: {
-  study: Study; hasTest: boolean; live: { label: string; task: number; elapsed: number } | null; next: string;
-  onNew: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
-  onStart: () => void; onResume: () => void; onOpen: () => void;
+  study: Study;
+  hasTest: boolean;
+  live: { label: string; task: number; elapsed: number } | null;
+  next: string;
+  onNew: () => void;
+  onTemplate: () => void;
+  onSample: () => void;
+  onRestore: () => void;
+  onStart: () => void;
+  onResume: () => void;
+  onOpen: () => void;
 }) {
   const done = study.sessions.filter((x) => x.done).length;
+  const title = study.title && study.title !== "Untitled study" ? study.title : "Untitled test";
+
   return (
-    <>
+    <div className="home-ws">
       {hasTest && (
-        <section className={"resume" + (live ? " resume--live" : study.completedAt ? " resume--done" : "")} aria-label={live ? "Session in progress" : "Your test"}>
-          <span className="resume__icon" aria-hidden="true">{live ? <span className="rec-dot rec-dot--pulse" /> : <Mark o="pass" />}</span>
-          <span className="resume__b">
-            <span className="resume__k">{live ? "Session in progress" : study.completedAt ? "Completed test" : "Your test"}</span>
-            <b>{live ? `Session with ${live.label}` : study.title}</b>
-            <span>{live ? `${study.title} · task ${live.task} of ${study.tasks.length} · ${mmss(live.elapsed)}` : `${plural(study.tasks.length, "task")} · ${plural(done, "session")} done${study.groups.length ? ` · ${plural(study.groups.length, "finding")}` : ""}`}</span>
-          </span>
-          {live ? (
-            <button type="button" className="btn btn--primary btn--lg" onClick={onResume}>Resume session</button>
-          ) : (
-            <span className="resume__acts">
-              <button type="button" className="btn" onClick={onStart}>Start session {next}</button>
-              <button type="button" className="btn btn--primary btn--lg" onClick={onOpen}>{study.completedAt ? "View results" : "Open test"}</button>
-            </span>
-          )}
+        <section className="ws-section" aria-label="Current test">
+          <h2 className="ws-sec-label">Current test</h2>
+          <div className={"proj-card" + (live ? " proj-card--live" : study.completedAt ? " proj-card--done" : "")}>
+            <div className="proj-card__info">
+              <div className="proj-card__top">
+                <span className="proj-card__status">
+                  {live ? (
+                    <><span className="rec-dot rec-dot--pulse" aria-hidden="true" />Live session · {live.label}</>
+                  ) : study.completedAt ? (
+                    <><Mark o="pass" />Completed</>
+                  ) : (
+                    "In progress"
+                  )}
+                </span>
+              </div>
+              <b className="proj-card__title">{title}</b>
+              <p className="proj-card__meta">
+                {live
+                  ? `Task ${live.task} of ${study.tasks.length} · ${mmss(live.elapsed)}`
+                  : `${plural(study.tasks.length, "task")} · ${plural(done, "session")} done${study.groups.length ? ` · ${plural(study.groups.length, "finding")}` : ""}`}
+              </p>
+            </div>
+            <div className="proj-card__acts">
+              {live ? (
+                <button type="button" className="btn btn--primary" onClick={onResume}>Resume {live.label}</button>
+              ) : (
+                <>
+                  <button type="button" className="btn" onClick={onStart}>+ Start {next}</button>
+                  <button type="button" className="btn btn--primary" onClick={onOpen}>
+                    {study.completedAt ? "View results" : "Continue"}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </section>
       )}
 
-      <header className="hero">
-        <h1>Run usability tests without losing track</h1>
-        <p>Thinkaloud Kit shows one task at a time, so you can watch the person instead of the screen.</p>
-      </header>
+      <section className="ws-section" aria-label="Start a test">
+        <h2 className="ws-sec-label">{hasTest ? "Start something else" : "Get started"}</h2>
+        <div className="qlist">
+          <button type="button" className="qrow" onClick={onNew}>
+            <span className="qrow__ico qrow__ico--blue" aria-hidden="true"><PlusIcon /></span>
+            <span className="qrow__txt">
+              <b>New blank test</b>
+              <span>Name your study and write the tasks to read aloud.</span>
+            </span>
+            <span className="qrow__go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" className="qrow" onClick={onTemplate}>
+            <span className="qrow__ico" aria-hidden="true"><TemplateIcon /></span>
+            <span className="qrow__txt">
+              <b>Start from a template</b>
+              <span>Pick a ready-made usability script and edit it to fit.</span>
+            </span>
+            <span className="qrow__go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" className="qrow" onClick={onSample}>
+            <span className="qrow__ico" aria-hidden="true"><SampleIcon /></span>
+            <span className="qrow__txt">
+              <b>Explore sample study</b>
+              <span>Load 5 example sessions and findings to see how everything fits.</span>
+            </span>
+            <span className="qrow__go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" className="qrow" onClick={onRestore}>
+            <span className="qrow__ico" aria-hidden="true"><UploadIcon /></span>
+            <span className="qrow__txt">
+              <b>Open a backup</b>
+              <span>Restore a .json study file saved on your computer.</span>
+            </span>
+            <span className="qrow__go" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
 
-
-      <div className="tiles">
-        <button type="button" className="tile" onClick={onNew}>
-          <span className="tile__art art-new" aria-hidden="true"><span className="plus" /></span>
-          <span className="tile__name">New test</span>
-        </button>
-        <button type="button" className="tile" onClick={onTemplate}>
-          <span className="tile__art art-tpl" aria-hidden="true"><TemplateArt /></span>
-          <span className="tile__name">From a template</span>
-        </button>
-        <button type="button" className="tile" onClick={onSample}>
-          <span className="tile__art art-sample" aria-hidden="true"><MiniSession /></span>
-          <span className="tile__name">Sample test</span>
-        </button>
-        <button type="button" className="tile" onClick={onRestore}>
-          <span className="tile__art art-open" aria-hidden="true"><DocIcon /></span>
-          <span className="tile__name">Open a backup</span>
-        </button>
-      </div>
-
-      <h2 className="home-sub">How it works</h2>
-      <div className="steps">
-        {STEPS.map((s, i) => (
-          <div className="stepcard" key={s.title}>
-            <span className="stepcard__art" aria-hidden="true"><StepArt kind={s.art} /></span>
-            <span className="stepcard__n">{i + 1}</span>
-            <b>{s.title}</b>
-            <span>{s.line}</span>
-          </div>
-        ))}
-      </div>
-
-      <p className="home-foot"><LockIcon /> Saved only in this browser. Nothing is uploaded.</p>
-    </>
+      <section className="ws-section" aria-label="How it works">
+        <h2 className="ws-sec-label">How a test flows</h2>
+        <ol className="flow-strip">
+          <li>
+            <span className="flow-strip__n">1</span>
+            <b>Script</b>
+            <span>Write tasks to read aloud.</span>
+          </li>
+          <li>
+            <span className="flow-strip__n">2</span>
+            <b>Sessions</b>
+            <span>Take notes one task at a time.</span>
+          </li>
+          <li>
+            <span className="flow-strip__n">3</span>
+            <b>Sort notes</b>
+            <span>Group notes into findings.</span>
+          </li>
+          <li>
+            <span className="flow-strip__n">4</span>
+            <b>Results</b>
+            <span>Share the rainbow sheet and report.</span>
+          </li>
+        </ol>
+      </section>
+    </div>
   );
 }
 
-/* Small pictures. Built from shapes, so they follow light and dark mode. */
-function MiniSession() {
-  return (
-    <span className="mini">
-      <span className="mini__n" />
-      <span className="mini__t" />
-      <span className="mini__say"><i /><i /></span>
-      <span className="mini__line"><i /></span>
-      <span className="mini__line mini__line--q"><i /></span>
-      <span className="mini__outs"><Mark o="pass" /><Mark o="struggle" /><Mark o="fail" /></span>
-    </span>
-  );
-}
-
-function StepArt({ kind }: { kind: "write" | "run" | "review" }) {
-  if (kind === "write") {
-    return (
-      <span className="sa sa--write">
-        {[70, 55, 80].map((w, i) => <span className="sa__card" key={i}><b>{i + 1}</b><i style={{ width: `${w}%` }} /></span>)}
-      </span>
-    );
-  }
-  if (kind === "run") {
-    return (
-      <span className="sa sa--run">
-        <span className="sa__done"><Mark o="pass" /><i /></span>
-        <span className="sa__open"><span className="mini__n" /><span className="mini__say"><i /></span><span className="mini__outs"><Mark o="pass" /><Mark o="struggle" /><Mark o="fail" /></span></span>
-        <span className="sa__todo"><Mark /><i /></span>
-      </span>
-    );
-  }
-  return (
-    <span className="sa sa--review">
-      {[true, true, false].map((on, i) => <span className="sa__pick" key={i}><span className={"sa__box" + (on ? " on" : "")} /><i style={{ width: `${[75, 60, 68][i]}%` }} /></span>)}
-      <span className="sa__finding">Missed the filter</span>
-    </span>
-  );
-}
-
-function TemplateArt() {
-  return (
-    <span className="sa sa--tpl">
-      <span className="tplcard tplcard--back" />
-      <span className="tplcard"><span className="mini__t" />{[80, 64, 72].map((w, i) => <span className="sa__card" key={i}><b>{i + 1}</b><i style={{ width: `${w}%` }} /></span>)}</span>
-    </span>
-  );
-}
-
-function DocIcon() {
-  return (
-    <svg viewBox="0 0 48 60" width="44" height="56" fill="none">
-      <path d="M6 2h24l14 14v38a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Z" fill="var(--card)" stroke="var(--line-strong)" strokeWidth="2" />
-      <path d="M30 2v10a4 4 0 0 0 4 4h10" stroke="var(--line-strong)" strokeWidth="2" />
-      <path d="M24 26v16m0 0-6-6m6 6 6-6" stroke="var(--blue)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-const ico = { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-function LockIcon() { return <svg {...ico} width={13} height={13}><rect x="4" y="9" width="12" height="8.5" rx="2" /><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" /></svg>; }
+const ico = { viewBox: "0 0 20 20", width: 17, height: 17, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+function PlusIcon() { return <svg {...ico}><path d="M10 4.5v11M4.5 10h11" /></svg>; }
+function TemplateIcon() { return <svg {...ico}><rect x="3.5" y="3.5" width="13" height="13" rx="2.5" /><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" /></svg>; }
+function SampleIcon() { return <svg {...ico}><path d="M4 14.5h12M6 11.5v3M10 8v6.5M14 5.5v9" /></svg>; }
+function UploadIcon() { return <svg {...ico}><path d="M10 13V4.5M6.5 8 10 4.5 13.5 8" /><path d="M4 13.5v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" /></svg>; }

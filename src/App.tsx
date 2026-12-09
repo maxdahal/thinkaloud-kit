@@ -20,7 +20,7 @@ import { Sessions } from "./views/Sessions";
 import { Guide } from "./views/Guide";
 import { Player } from "./views/Extras";
 import { TemplateDialog } from "./views/Templates";
-import { Workspace, type Tab } from "./views/Workspace";
+import { Workspace, type ShellPage } from "./views/Workspace";
 
 /* If anything throws while rendering, show a way out instead of a blank page. Data is already saved. */
 class Boundary extends Component<{ children: React.ReactNode }, { err: Error | null }> {
@@ -41,11 +41,8 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
 
 const VIEWS: View[] = ["home", "create", "ready", "session", "done", "sort", "review", "sessions", "guide"];
 const hashView = (): View => { const h = location.hash.slice(1) as View; return VIEWS.includes(h) ? h : "home"; };
-type Section = "home" | "test" | "guide";
-const NAV: [Section, string][] = [["home", "Home"], ["test", "Your test"], ["guide", "Guide"]];
-// which nav item a screen belongs to
-const SECTION: Record<View, Section> = { home: "home", create: "test", ready: "test", session: "test", done: "test", sessions: "test", sort: "test", review: "test", guide: "guide" };
 const TABS: View[] = ["create", "sessions", "sort", "review"];
+const SHELL_PAGES: View[] = ["home", "guide", "create", "sessions", "sort", "review"];
 const hasContent = (s: Study) => s.sessions.length > 0 || s.tasks.some((t) => t.title.trim() !== "" || t.prompt.trim() !== "");
 
 function firstStudy(): Study {
@@ -284,54 +281,35 @@ function Shell() {
       : study.sessions.some((x) => x.done)
         ? "sessions"
         : "create";
-  const inStudio = TABS.includes(page);
+  const inShell = SHELL_PAGES.includes(page);
   const nudge = page !== "session" && needsBackup(study);
 
   return (
     <>
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       <a className="skip-link" href="#main">Skip to content</a>
-      {!inStudio && (
+      {!inShell && (
         <header className="bar">
           <div className="bar__in">
-          <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon /><span>Thinkaloud Kit</span></button>
-          <span className="bar__sp" />
-          {page === "session" ? (
-            <span className="bar__live"><span className="rec-dot" aria-hidden="true" />Session in progress</span>
-          ) : (
-            <nav className="nav" aria-label="Main">
-              {NAV.map(([v, label]) => {
-                const off = v === "test" && !hasTest && page !== "create";
-                const on = SECTION[page] === v;
-                return (
-                  <button key={v} type="button" className={"nav__i" + (on ? " on" : "")} aria-current={on ? "page" : undefined} disabled={off}
-                    title={off ? "Create a test first" : undefined} onClick={() => (v === "test" ? go(lastTab) : go(v))}>{label}</button>
-                );
-              })}
-            </nav>
-          )}
-          {saved === "failed" && <span className="bar__info" role="status">Not saved. Download a backup.</span>}
-          {page !== "session" && page !== "home" && session && <button type="button" className="btn btn--small btn--live" onClick={() => go("session")}><span className="rec-dot" aria-hidden="true" />{session.label}</button>}
-          {page !== "session" && (nudge
-            ? <button type="button" className="nudge" onClick={() => setDataOpen(true)} title="You have notes that aren't backed up"><ShareIcon />Back up</button>
-            : <button type="button" className="iconbtn" onClick={() => setDataOpen(true)} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>)}
+            <button type="button" className="bar__name" onClick={() => go("home")}><AppIcon /><span>Thinkaloud Kit</span></button>
+            <span className="bar__sp" />
+            {page === "session" ? (
+              <span className="bar__live"><span className="rec-dot" aria-hidden="true" />Session in progress</span>
+            ) : (
+              <button type="button" className="btn btn--small" onClick={() => go("sessions")}>Back to study</button>
+            )}
+            {saved === "failed" && <span className="bar__info" role="status">Not saved. Download a backup.</span>}
           </div>
         </header>
       )}
-      <main className={inStudio ? "studio-root" : "page" + (page === "home" || page === "guide" ? " page--home" : "")} id="main">
-        {page === "home" && (
-          <Home study={study} hasTest={hasTest} next={nextLabel(study)}
-            live={session ? { label: session.label, task: Math.min(live.taskIdx + 1, study.tasks.length), elapsed: elapsed() } : null}
-            onNew={() => (hasTest ? void newTest() : create())} onTemplate={() => setTplOpen(true)} onSample={() => void sample()} onRestore={() => pickFile("restore")}
-            onStart={() => setNewOpen(true)} onResume={() => go("session")} onOpen={() => go(lastTab)} />
-        )}
-        {inStudio && (
+      <main className={inShell ? "studio-root" : "page"} id="main">
+        {inShell && (
           <Workspace
             study={study}
-            tab={page as Tab}
-            onTab={(t) => { if (t !== "sort") setSortTaskId(null); go(t); }}
-            onHome={() => go("home")}
-            onGuide={() => go("guide")}
+            hasTest={hasTest}
+            page={page as ShellPage}
+            onGo={(p) => { if (p !== "sort") setSortTaskId(null); go(p); }}
+            onNew={() => (hasTest ? void newTest() : create())}
             onOpenData={() => setDataOpen(true)}
             needsBackup={nudge}
             liveLabel={session?.label ?? null}
@@ -342,38 +320,53 @@ function Shell() {
             onFinishStudy={() => setWrapOpen(true)}
             onBackup={backup}
             onDelete={() => void deleteTest()}
-            panels={{
-              create: <Create study={study} update={update} say={say} />,
-              sessions: (
-                <Sessions
-                  study={study}
-                  liveId={live.sessionId}
-                  next={nextLabel(study)}
-                  onStart={() => setNewOpen(true)}
-                  onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))}
-                  onDelete={deleteSession}
-                  onPlay={(sid, t) => setPlay({ sid, t })}
-                />
-              ),
-              sort: (
-                <Sort
-                  study={study}
-                  update={update}
-                  say={say}
-                  initialTaskId={sortTaskId}
-                  onPlay={(sid, t) => setPlay({ sid, t })}
-                  onGoResults={() => go("review")}
-                />
-              ),
-              review: (
-                <Review
-                  study={study}
-                  onPlay={(sid, t) => setPlay({ sid, t })}
-                  onEditInSort={(tid) => { setSortTaskId(tid ?? null); go("sort"); }}
-                />
-              ),
-            }}
-          />
+          >
+            {page === "home" && (
+              <Home
+                study={study}
+                hasTest={hasTest}
+                next={nextLabel(study)}
+                live={session ? { label: session.label, task: Math.min(live.taskIdx + 1, study.tasks.length), elapsed: elapsed() } : null}
+                onNew={() => (hasTest ? void newTest() : create())}
+                onTemplate={() => setTplOpen(true)}
+                onSample={() => void sample()}
+                onRestore={() => pickFile("restore")}
+                onStart={() => setNewOpen(true)}
+                onResume={() => go("session")}
+                onOpen={() => go(lastTab)}
+              />
+            )}
+            {page === "guide" && <Guide />}
+            {page === "create" && <Create study={study} update={update} say={say} />}
+            {page === "sessions" && (
+              <Sessions
+                study={study}
+                liveId={live.sessionId}
+                next={nextLabel(study)}
+                onStart={() => setNewOpen(true)}
+                onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))}
+                onDelete={deleteSession}
+                onPlay={(sid, t) => setPlay({ sid, t })}
+              />
+            )}
+            {page === "sort" && (
+              <Sort
+                study={study}
+                update={update}
+                say={say}
+                initialTaskId={sortTaskId}
+                onPlay={(sid, t) => setPlay({ sid, t })}
+                onGoResults={() => go("review")}
+              />
+            )}
+            {page === "review" && (
+              <Review
+                study={study}
+                onPlay={(sid, t) => setPlay({ sid, t })}
+                onEditInSort={(tid) => { setSortTaskId(tid ?? null); go("sort"); }}
+              />
+            )}
+          </Workspace>
         )}
         {page === "session" && session && (
           <Session study={study} session={session} live={live} setLive={setLive} update={update} elapsed={elapsed}
@@ -382,7 +375,6 @@ function Shell() {
         {page === "done" && doneSession && (
           <Done study={study} session={doneSession} next={nextLabel(study)} unsorted={unsortedCount} onSus={saveSus} onNext={() => setNewOpen(true)} onReview={() => go(unsortedCount > 0 ? "sort" : "review")} />
         )}
-        {page === "guide" && <Guide />}
       </main>
 
       {dataOpen && <DataDialog study={study} onClose={() => setDataOpen(false)} onBackup={backup} onRestore={() => pickFile("restore")} onMerge={() => pickFile("merge")}
@@ -515,15 +507,6 @@ export function AppIcon() {
       <rect width="32" height="32" rx="7.5" fill={`url(#${gid})`} />
       <path d="M9 9.5h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6.5L12 25v-3.5H9a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z" fill="#fff" />
       <path d="m12.2 15.6 2.6 2.6 5-5" fill="none" stroke="#0a6ae6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ShareIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10 2.5v10M6.5 6 10 2.5 13.5 6" />
-      <path d="M7 8.5H5.5A1.5 1.5 0 0 0 4 10v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 16v-6a1.5 1.5 0 0 0-1.5-1.5H13" />
     </svg>
   );
 }
