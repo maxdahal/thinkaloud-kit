@@ -1,0 +1,320 @@
+import { useEffect, useState } from "react";
+import type { Study, StudyMeta } from "../types";
+import { loadStudy } from "../store";
+import { download, slug } from "../exporters";
+import { blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona } from "../personas";
+import { isQuote, type Say } from "../shared";
+
+const COLORS: Persona["color"][] = ["blue", "green", "amber", "violet"];
+
+/* Local-first Personas workspace: structured research personas backed by real quotes
+   from your Saved tests, with 1-click Markdown and printable HTML/PDF card export. */
+export function Personas({
+  personas, studies, onChange, say,
+}: {
+  personas: Persona[];
+  studies: StudyMeta[];
+  onChange: (next: Persona[]) => void;
+  say: Say;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(() => personas[0]?.id ?? null);
+  const [toolDraft, setToolDraft] = useState("");
+  const [quotePicker, setQuotePicker] = useState(false);
+  const [studyQuotes, setStudyQuotes] = useState<{ text: string; source: string }[]>([]);
+
+  useEffect(() => {
+    if (!selectedId && personas.length > 0) setSelectedId(personas[0].id);
+    if (selectedId && !personas.some((p) => p.id === selectedId)) setSelectedId(personas[0]?.id ?? null);
+  }, [personas, selectedId]);
+
+  useEffect(() => {
+    if (!quotePicker) return;
+    let cancelled = false;
+    Promise.all(studies.map((m) => loadStudy(m.id))).then((loaded) => {
+      if (cancelled) return;
+      const found: { text: string; source: string }[] = [];
+      for (const st of loaded.filter((x): x is Study => x !== null)) {
+        for (const o of st.observations) {
+          if (!isQuote(o)) continue;
+          const pLabel = st.sessions.find((s) => s.id === o.participantId)?.label ?? o.participantId;
+          found.push({
+            text: o.note.replace(/^["“]+|["”]+$/g, ""),
+            source: `${pLabel} · ${st.title}`,
+          });
+        }
+      }
+      setStudyQuotes(found);
+    });
+    return () => { cancelled = true; };
+  }, [quotePicker, studies]);
+
+  const active = personas.find((p) => p.id === selectedId) ?? null;
+
+  const createNew = () => {
+    const fresh = blankPersona();
+    onChange([fresh, ...personas]);
+    setSelectedId(fresh.id);
+    setQuotePicker(false);
+  };
+
+  const addSample = () => {
+    const sample = samplePersona();
+    onChange([sample, ...personas]);
+    setSelectedId(sample.id);
+    say(`Added sample persona "${sample.name}".`);
+  };
+
+  const patchActive = (patch: Partial<Persona>) => {
+    if (!active) return;
+    onChange(personas.map((p) => (p.id === active.id ? { ...p, ...patch, updatedAt: Date.now() } : p)));
+  };
+
+  const removeActive = () => {
+    if (!active) return;
+    const before = personas;
+    const label = active.name.trim() || "persona";
+    const next = personas.filter((p) => p.id !== active.id);
+    onChange(next);
+    setSelectedId(next[0]?.id ?? null);
+    say(`Deleted "${label}".`, { label: "Undo", run: () => { onChange(before); setSelectedId(active.id); } });
+  };
+
+  const updateList = (key: "goals" | "pains", idx: number, val: string) => {
+    if (!active) return;
+    const arr = [...active[key]];
+    arr[idx] = val;
+    patchActive({ [key]: arr });
+  };
+
+  const addListItem = (key: "goals" | "pains") => {
+    if (!active) return;
+    patchActive({ [key]: [...active[key], ""] });
+  };
+
+  const removeListItem = (key: "goals" | "pains", idx: number) => {
+    if (!active) return;
+    const next = active[key].filter((_, i) => i !== idx);
+    patchActive({ [key]: next.length ? next : [""] });
+  };
+
+  const addTool = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!active) return;
+    const tag = toolDraft.trim();
+    if (!tag || active.tools.includes(tag)) { setToolDraft(""); return; }
+    patchActive({ tools: [...active.tools, tag] });
+    setToolDraft("");
+  };
+
+  const copyMd = async () => {
+    if (!active) return;
+    try {
+      await navigator.clipboard.writeText(personaMarkdown(active));
+      say("Persona copied as Markdown.");
+    } catch {
+      say("Couldn't copy here. Download the HTML card instead.");
+    }
+  };
+
+  const downloadCard = () => {
+    if (!active) return;
+    download(`${slug(active.name || "persona")}-persona.html`, personaHtml(active), "text/html");
+    say("Persona card downloaded. Open it to print or save as PDF.");
+  };
+
+  const initialsOf = (name: string) =>
+    (name.trim() || "P").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+
+  if (!personas.length) {
+    return (
+      <div className="emptycard per-empty">
+        <span className="per-av per-av--violet per-av--lg" aria-hidden="true">MC</span>
+        <b>Build research-backed personas</b>
+        <span>Capture user goals, pain points, context, and real quotes pulled straight from your saved studies.</span>
+        <div className="actions actions--tight per-empty__acts">
+          <button type="button" className="btn btn--primary" onClick={createNew}>+ New persona</button>
+          <button type="button" className="btn" onClick={addSample}>Load sample persona</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="workbench per-wb">
+      <aside className="wb-list" aria-label="Personas list">
+        <div className="per-list__head">
+          <p className="wb-list__h">Personas ({personas.length})</p>
+          <button type="button" className="link" onClick={createNew}>+ New</button>
+        </div>
+        <div className="wb-list__items" role="tablist" aria-orientation="vertical">
+          {personas.map((p) => {
+            const isSel = p.id === active?.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={isSel}
+                className={"per-item" + (isSel ? " is-active" : "")}
+                onClick={() => { setSelectedId(p.id); setQuotePicker(false); }}
+              >
+                <span className={`per-av per-av--${p.color}`} aria-hidden="true">{initialsOf(p.name)}</span>
+                <span className="per-item__txt">
+                  <b>{p.name.trim() || "Untitled persona"}</b>
+                  <span>{p.role.trim() || "No role yet"}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      {active && (
+        <section className="wb-pane per-pane" aria-label="Persona editor">
+          <div className="per-pane__top">
+            <div className="per-id">
+              <span className={`per-av per-av--${active.color} per-av--md`} aria-hidden="true">{initialsOf(active.name)}</span>
+              <div className="per-colors" role="group" aria-label="Accent color">
+                {COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`per-swatch per-swatch--${c}` + (active.color === c ? " is-on" : "")}
+                    aria-label={c}
+                    aria-pressed={active.color === c}
+                    onClick={() => patchActive({ color: c })}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="per-pane__acts">
+              <button type="button" className="btn btn--small" onClick={() => void copyMd()}>Copy Markdown</button>
+              <button type="button" className="btn btn--small" onClick={downloadCard}>Download card</button>
+              <button type="button" className="btn btn--small btn--quiet-danger" onClick={removeActive}>Delete</button>
+            </div>
+          </div>
+
+          <div className="per-grid2">
+            <div className="field">
+              <label htmlFor="per-name">Name</label>
+              <input id="per-name" className="input input--title" value={active.name} placeholder="e.g. Maya Chen" onChange={(e) => patchActive({ name: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor="per-role">Role or archetype</label>
+              <input id="per-role" className="input" value={active.role} placeholder="e.g. Daily Campus Commuter" onChange={(e) => patchActive({ role: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="per-bio">Short bio &amp; context</label>
+            <textarea id="per-bio" className="input" rows={2} value={active.bio} placeholder="Who they are and when they use the product" onChange={(e) => patchActive({ bio: e.target.value })} />
+          </div>
+
+          <div className="field">
+            <div className="per-label-row">
+              <label htmlFor="per-quote">Defining quote</label>
+              {studies.length > 0 && (
+                <button type="button" className="link" onClick={() => setQuotePicker((v) => !v)}>
+                  {quotePicker ? "Close quotes" : "Pull from saved tests"}
+                </button>
+              )}
+            </div>
+            <input
+              id="per-quote"
+              className="input per-quote-input"
+              value={active.quote}
+              placeholder="A verbatim quote that captures their mindset"
+              onChange={(e) => patchActive({ quote: e.target.value })}
+            />
+            {active.quoteSource && <span className="muted small">Source: {active.quoteSource}</span>}
+
+            {quotePicker && (
+              <div className="per-qpick">
+                {studyQuotes.length > 0 ? (
+                  studyQuotes.map((sq, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="per-qpick__row"
+                      onClick={() => {
+                        patchActive({ quote: sq.text, quoteSource: sq.source });
+                        setQuotePicker(false);
+                      }}
+                    >
+                      <span className="q">“{sq.text}”</span>
+                      <span className="muted small">{sq.source}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="muted small">No quotes saved in your tests yet. Start a note with " during a session or import a transcript.</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="per-grid2 per-lists">
+            <div className="per-listcol">
+              <div className="per-label-row">
+                <h3>Goals</h3>
+                <button type="button" className="link" onClick={() => addListItem("goals")}>+ Add</button>
+              </div>
+              {active.goals.map((g, idx) => (
+                <div key={idx} className="per-bullet">
+                  <input
+                    className="input input--sm"
+                    value={g}
+                    aria-label={`Goal ${idx + 1}`}
+                    placeholder="What they want to accomplish"
+                    onChange={(e) => updateList("goals", idx, e.target.value)}
+                  />
+                  <button type="button" className="unsort" onClick={() => removeListItem("goals", idx)} aria-label="Remove goal">×</button>
+                </div>
+              ))}
+            </div>
+
+            <div className="per-listcol">
+              <div className="per-label-row">
+                <h3>Pain points</h3>
+                <button type="button" className="link" onClick={() => addListItem("pains")}>+ Add</button>
+              </div>
+              {active.pains.map((g, idx) => (
+                <div key={idx} className="per-bullet">
+                  <input
+                    className="input input--sm"
+                    value={g}
+                    aria-label={`Pain point ${idx + 1}`}
+                    placeholder="What slows them down or blocks them"
+                    onChange={(e) => updateList("pains", idx, e.target.value)}
+                  />
+                  <button type="button" className="unsort" onClick={() => removeListItem("pains", idx)} aria-label="Remove pain point">×</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="per-tool">Environment, devices &amp; tools</label>
+            <div className="per-tags">
+              {active.tools.map((t) => (
+                <span key={t} className="per-tag">
+                  {t}
+                  <button type="button" onClick={() => patchActive({ tools: active.tools.filter((x) => x !== t) })} aria-label={`Remove ${t}`}>×</button>
+                </span>
+              ))}
+            </div>
+            <form className="per-tagform" onSubmit={addTool}>
+              <input
+                id="per-tool"
+                className="input input--sm"
+                value={toolDraft}
+                onChange={(e) => setToolDraft(e.target.value)}
+                placeholder="Type a device or context (e.g. iPhone, Loud cafe) and press Enter"
+              />
+              <button type="submit" className="btn btn--small">Add tag</button>
+            </form>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

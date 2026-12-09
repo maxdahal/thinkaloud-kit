@@ -1,31 +1,22 @@
 import { Mark } from "../shared";
 
-/* Spacious, low-text workspace Home: open canvas hero, 4 clear action buttons,
-   minimalist visual 4-step workflow strip, and a quiet 1-line footer strip. */
-export function Home({ onNew, onTemplate, onSample, onRestore }: {
-  onNew: () => void;
-  onTemplate: () => void;
+/* Clean, purely informative Homepage: explains what Thinkaloud Kit does and what you can
+   build locally. Starting a test lives cleanly in the left sidebar's "+ New test" dialog. */
+export function Home({ onSample }: {
   onSample: () => void;
-  onRestore: () => void;
 }) {
   return (
     <div className="home-canvas">
       <header className="home-hero">
         <h1>Run usability tests without losing track</h1>
-        <p>Write tasks, take timestamped notes one task at a time, and turn them into a rainbow sheet.</p>
+        <p>
+          Thinkaloud Kit is a free, local workspace for moderated usability research. Plan tasks,
+          capture timestamped notes and transcripts, synthesize findings, and build personas right in your browser.
+        </p>
 
-        <div className="home-btns" role="group" aria-label="Start a test">
-          <button type="button" className="btn btn--primary home-btn" onClick={onNew}>
-            <PlusIcon /><span>New blank test</span>
-          </button>
-          <button type="button" className="btn home-btn" onClick={onTemplate}>
-            <TemplateIcon /><span>From a template</span>
-          </button>
-          <button type="button" className="btn home-btn" onClick={onSample}>
-            <SampleIcon /><span>Try sample study</span>
-          </button>
-          <button type="button" className="btn home-btn" onClick={onRestore}>
-            <UploadIcon /><span>Open backup</span>
+        <div className="home-cta">
+          <button type="button" className="link home-sample-link" onClick={onSample}>
+            Explore the sample study →
           </button>
         </div>
       </header>
@@ -102,20 +93,38 @@ export function Home({ onNew, onTemplate, onSample, onRestore }: {
         </ol>
       </section>
 
-      <footer className="home-meta" aria-label="Privacy and export">
-        <span><LockIcon />Saved only in your browser</span>
+      <section className="home-flow" aria-label="What you can do">
+        <p className="ws-sec-label">What you can do here</p>
+        <div className="cap-grid">
+          <div className="cap-item">
+            <b>Transcripts &amp; live captions</b>
+            <span>Import Zoom or Meet files and turn spoken lines into timestamped quotes.</span>
+          </div>
+          <div className="cap-item">
+            <b>Severity &amp; ticket export</b>
+            <span>Rate findings from cosmetic to critical and export Linear or Jira CSVs.</span>
+          </div>
+          <div className="cap-item">
+            <b>Evidence-backed personas</b>
+            <span>Build printable persona cards linked to real quotes from your sessions.</span>
+          </div>
+          <div className="cap-item">
+            <b>Decks, reels &amp; benchmarks</b>
+            <span>Export 16:9 slide decks, play video highlight reels, and compare rounds.</span>
+          </div>
+        </div>
+      </section>
+
+      <footer className="home-meta" aria-label="Privacy and storage">
+        <span><LockIcon />Private in your browser</span>
         <span><MergeIcon />Merge teammate backups</span>
-        <span><ExportIcon />Export Markdown, CSV &amp; HTML</span>
+        <span><ExportIcon />Free forever, no account needed</span>
       </footer>
     </div>
   );
 }
 
 const ico = { viewBox: "0 0 20 20", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
-function PlusIcon() { return <svg {...ico}><path d="M10 4.5v11M4.5 10h11" /></svg>; }
-function TemplateIcon() { return <svg {...ico}><rect x="3.5" y="3.5" width="13" height="13" rx="2.5" /><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" /></svg>; }
-function SampleIcon() { return <svg {...ico}><path d="M4 14.5h12M6 11.5v3M10 8v6.5M14 5.5v9" /></svg>; }
-function UploadIcon() { return <svg {...ico}><path d="M10 13V4.5M6.5 8 10 4.5 13.5 8" /><path d="M4 13.5v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" /></svg>; }
 function LockIcon() { return <svg {...ico} width={14} height={14}><rect x="4.5" y="9" width="11" height="8" rx="2" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" /></svg>; }
 function MergeIcon() { return <svg {...ico} width={14} height={14}><circle cx="6" cy="5.5" r="2" /><circle cx="14" cy="5.5" r="2" /><circle cx="10" cy="14.5" r="2" /><path d="M6 7.5v1.5a3 3 0 0 0 3 3h1M14 7.5v1.5a3 3 0 0 1-3 3h-1" /></svg>; }
 function ExportIcon() { return <svg {...ico} width={14} height={14}><path d="M10 3v9M6.5 6.5 10 3l3.5 3.5" /><path d="M4 12.5v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" /></svg>; }

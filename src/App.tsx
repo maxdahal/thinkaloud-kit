@@ -11,6 +11,7 @@ import { onRec, pauseRecording, recSession, recState, resumeRecording, startReco
 import { IDLE, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
 import { Tests } from "./views/Tests";
+import { Personas } from "./views/Personas";
 import { Create } from "./views/Create";
 import { NewSession } from "./views/Ready";
 import { Session } from "./views/Session";
@@ -22,6 +23,8 @@ import { Guide } from "./views/Guide";
 import { HighlightReel, Player } from "./views/Extras";
 import { TemplateDialog } from "./views/Templates";
 import { Workspace, type ShellPage } from "./views/Workspace";
+import { loadPersonas, savePersonas, type Persona } from "./personas";
+import { applyTheme, loadTheme, type ThemeMode } from "./theme";
 
 /* If anything throws while rendering, show a way out instead of a blank page. Data is already saved. */
 class Boundary extends Component<{ children: React.ReactNode }, { err: Error | null }> {
@@ -40,9 +43,9 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
   }
 }
 
-const VIEWS: View[] = ["home", "tests", "create", "ready", "session", "done", "sort", "review", "sessions", "guide"];
+const VIEWS: View[] = ["home", "tests", "personas", "create", "ready", "session", "done", "sort", "review", "sessions", "guide"];
 const hashView = (): View => { const h = location.hash.slice(1) as View; return VIEWS.includes(h) ? h : "home"; };
-const SHELL_PAGES: View[] = ["home", "tests", "guide", "create", "sessions", "sort", "review"];
+const SHELL_PAGES: View[] = ["home", "tests", "personas", "guide", "create", "sessions", "sort", "review"];
 const hasContent = (s: Study) => s.sessions.length > 0 || s.tasks.some((t) => t.title.trim() !== "" || t.prompt.trim() !== "");
 
 function firstStudy(): { study: Study; active: boolean } {
@@ -60,12 +63,15 @@ function Shell() {
   const [study, setStudy] = useState<Study>(init.study);
   const [active, setActive] = useState<boolean>(init.active);
   const [studies, setStudies] = useState<StudyMeta[]>([]);
+  const [personas, setPersonas] = useState<Persona[]>(loadPersonas);
+  const [theme, setThemeState] = useState<ThemeMode>(loadTheme);
   const [view, setView] = useState<View>(hashView);
   const [live, setLive] = useState<LiveState>(() => (init.active ? loadLive(init.study.id) ?? IDLE : IDLE));
   const [doneId, setDoneId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
   const [saved, setSaved] = useState<"saved" | "failed" | "idle">("idle");
   const [dataOpen, setDataOpen] = useState(false);
+  const [newTestOpen, setNewTestOpen] = useState(false);
   const [tplOpen, setTplOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [wrapOpen, setWrapOpen] = useState(false);
@@ -73,6 +79,9 @@ function Shell() {
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
+
+  const setTheme = (m: ThemeMode) => { setThemeState(m); applyTheme(m); };
+  const updatePersonas = (next: Persona[]) => { setPersonas(next); savePersonas(next); };
   const rec = useSyncExternalStore(onRec, recState);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileMode = useRef<"restore" | "merge">("restore");
@@ -386,9 +395,12 @@ function Shell() {
           <Workspace
             study={study}
             savedCount={studies.length}
+            personaCount={personas.length}
+            theme={theme}
+            onTheme={setTheme}
             page={page as ShellPage}
             onGo={(p) => { if (p !== "sort") setSortTaskId(null); go(p); }}
-            onNew={() => (active && hasContent(study) ? void newTest() : create())}
+            onOpenNew={() => setNewTestOpen(true)}
             onOpenData={() => setDataOpen(true)}
             onOpenSwitcher={() => setSwitchOpen(true)}
             needsBackup={nudge}
@@ -401,10 +413,7 @@ function Shell() {
           >
             {page === "home" && (
               <Home
-                onNew={() => (active && hasContent(study) ? void newTest() : create())}
-                onTemplate={() => setTplOpen(true)}
                 onSample={() => void sample()}
-                onRestore={() => pickFile("restore")}
               />
             )}
             {page === "tests" && (
@@ -413,7 +422,15 @@ function Shell() {
                 activeId={active ? study.id : null}
                 onOpen={(id) => void openSavedStudy(id)}
                 onDelete={(id) => void deleteSavedStudy(id)}
-                onNew={() => (active && hasContent(study) ? void newTest() : create())}
+                onNew={() => setNewTestOpen(true)}
+              />
+            )}
+            {page === "personas" && (
+              <Personas
+                personas={personas}
+                studies={studies}
+                onChange={updatePersonas}
+                say={say}
               />
             )}
             {page === "guide" && <Guide />}
@@ -489,6 +506,15 @@ function Shell() {
           onBackup={backup}
           onDeleteActive={() => void deleteTest()}
           onNew={() => (active && hasContent(study) ? void newTest() : create())}
+        />
+      )}
+      {newTestOpen && (
+        <NewTestDialog
+          onClose={() => setNewTestOpen(false)}
+          onBlank={() => { setNewTestOpen(false); if (active && hasContent(study)) void newTest(); else create(); }}
+          onTemplate={() => { setNewTestOpen(false); setTplOpen(true); }}
+          onSample={() => { setNewTestOpen(false); void sample(); }}
+          onRestore={() => { setNewTestOpen(false); pickFile("restore"); }}
         />
       )}
       {newOpen && <NewSession study={study} update={update} next={nextLabel(study)} onStart={startSession} onClose={() => setNewOpen(false)} />}
@@ -680,6 +706,42 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
       <div className="dialog__foot">
         <button type="button" className="btn btn--small" onClick={onNew}>+ New test</button>
         <button type="button" className="btn btn--primary btn--small" onClick={() => dlg.current?.close()}>Done</button>
+      </div>
+    </dialog>
+  );
+}
+
+/* Start a new test dialog (triggered from "+ New test" in the sidebar or Home). */
+function NewTestDialog({ onClose, onBlank, onTemplate, onSample, onRestore }: {
+  onClose: () => void; onBlank: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog dialog--new" onClose={onClose} aria-labelledby="newtest-h">
+      <h2 id="newtest-h">Start a new test</h2>
+      <p className="muted">Choose how you want to begin. Any existing test stays stored in Saved tests.</p>
+      <div className="new-opts">
+        <button type="button" className="new-opt new-opt--primary" onClick={onBlank}>
+          <b>Blank test</b>
+          <span>Name your study and write your own tasks from scratch.</span>
+        </button>
+        <button type="button" className="new-opt" onClick={onTemplate}>
+          <b>From a template</b>
+          <span>Start with a ready-made shopping or onboarding usability script.</span>
+        </button>
+        <button type="button" className="new-opt" onClick={onSample}>
+          <b>Sample study</b>
+          <span>Explore 5 example sessions, a transcript, severity ratings, and findings.</span>
+        </button>
+        <button type="button" className="new-opt" onClick={onRestore}>
+          <b>Open a backup (.json)</b>
+          <span>Restore a study file saved on your computer.</span>
+        </button>
+      </div>
+      <div className="dialog__foot">
+        <span />
+        <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Cancel</button>
       </div>
     </dialog>
   );

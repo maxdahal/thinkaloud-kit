@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseTranscript } from "../transcript";
 import { issuesCsv, slideDeckHtml } from "../exporters";
+import { personaHtml, personaMarkdown, samplePersona } from "../personas";
 import { demoStudy } from "../demo";
 
 describe("parseTranscript", () => {
@@ -59,5 +60,16 @@ describe("pro exporters", () => {
     expect(html).toContain("@page{size:16in 9in landscape");
     expect(html).toContain("Prioritized findings");
     expect(html).toContain("In their own words");
+  });
+
+  it("formats research-backed personas as Markdown and printable HTML", () => {
+    const p = samplePersona();
+    const md = personaMarkdown(p);
+    expect(md).toContain("# Maya Chen — Daily Campus Commuter");
+    expect(md).toContain("## Goals");
+    expect(md).toContain("## Pain points");
+    const html = personaHtml(p);
+    expect(html).toContain("Maya Chen");
+    expect(html).toContain("Daily Campus Commuter");
   });
 });
