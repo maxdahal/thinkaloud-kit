@@ -14,5 +14,5 @@ createRoot(document.getElementById("root")!).render(
 
 // offline support in the built app only; the dev server should always serve fresh files
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }

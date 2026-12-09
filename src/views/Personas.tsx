@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Study, StudyMeta } from "../types";
-import { loadStudy } from "../store";
+import { loadStudy, uid } from "../store";
 import { download, slug } from "../exporters";
 import { applyPersonaQuoteEdit, blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona, type QuoteRef } from "../personas";
 import { isQuote, mmss, type Say } from "../shared";
@@ -22,6 +22,17 @@ export function Personas({
   const [toolDraft, setToolDraft] = useState("");
   const [quotePicker, setQuotePicker] = useState(false);
   const [studyQuotes, setStudyQuotes] = useState<{ text: string; source: string; ref: QuoteRef }[]>([]);
+  const listKeysRef = useRef<Record<string, string[]>>({});
+
+  const getListKeys = (personaId: string, key: "goals" | "pains", len: number): string[] => {
+    const slot = `${personaId}:${key}`;
+    const existing = listKeysRef.current[slot] ?? [];
+    if (existing.length === len) return existing;
+    const next = existing.slice(0, len);
+    while (next.length < len) next.push(uid());
+    listKeysRef.current[slot] = next;
+    return next;
+  };
 
   useEffect(() => {
     if (!selectedId && personas.length > 0) setSelectedId(personas[0].id);
@@ -99,11 +110,17 @@ export function Personas({
 
   const addListItem = (key: "goals" | "pains") => {
     if (!active) return;
+    const slot = `${active.id}:${key}`;
+    const keys = [...getListKeys(active.id, key, active[key].length), uid()];
+    listKeysRef.current[slot] = keys;
     patchActive({ [key]: [...active[key], ""] });
   };
 
   const removeListItem = (key: "goals" | "pains", idx: number) => {
     if (!active) return;
+    const slot = `${active.id}:${key}`;
+    const keys = getListKeys(active.id, key, active[key].length).filter((_, i) => i !== idx);
+    listKeysRef.current[slot] = keys.length ? keys : [uid()];
     const next = active[key].filter((_, i) => i !== idx);
     patchActive({ [key]: next.length ? next : [""] });
   };
@@ -285,18 +302,21 @@ export function Personas({
                 <h3>Goals</h3>
                 <button type="button" className="link" onClick={() => addListItem("goals")}>+ Add</button>
               </div>
-              {active.goals.map((g, idx) => (
-                <div key={idx} className="per-bullet">
-                  <input
-                    className="input input--sm"
-                    value={g}
-                    aria-label={`Goal ${idx + 1}`}
-                    placeholder="What they want to accomplish"
-                    onChange={(e) => updateList("goals", idx, e.target.value)}
-                  />
-                  <button type="button" className="unsort" onClick={() => removeListItem("goals", idx)} aria-label="Remove goal">×</button>
-                </div>
-              ))}
+              {(() => {
+                const goalKeys = getListKeys(active.id, "goals", active.goals.length);
+                return active.goals.map((g, idx) => (
+                  <div key={goalKeys[idx]} className="per-bullet">
+                    <input
+                      className="input input--sm"
+                      value={g}
+                      aria-label={`Goal ${idx + 1}`}
+                      placeholder="What they want to accomplish"
+                      onChange={(e) => updateList("goals", idx, e.target.value)}
+                    />
+                    <button type="button" className="unsort" onClick={() => removeListItem("goals", idx)} aria-label="Remove goal">×</button>
+                  </div>
+                ));
+              })()}
             </div>
 
             <div className="per-listcol">
@@ -304,18 +324,21 @@ export function Personas({
                 <h3>Pain points</h3>
                 <button type="button" className="link" onClick={() => addListItem("pains")}>+ Add</button>
               </div>
-              {active.pains.map((g, idx) => (
-                <div key={idx} className="per-bullet">
-                  <input
-                    className="input input--sm"
-                    value={g}
-                    aria-label={`Pain point ${idx + 1}`}
-                    placeholder="What slows them down or blocks them"
-                    onChange={(e) => updateList("pains", idx, e.target.value)}
-                  />
-                  <button type="button" className="unsort" onClick={() => removeListItem("pains", idx)} aria-label="Remove pain point">×</button>
-                </div>
-              ))}
+              {(() => {
+                const painKeys = getListKeys(active.id, "pains", active.pains.length);
+                return active.pains.map((g, idx) => (
+                  <div key={painKeys[idx]} className="per-bullet">
+                    <input
+                      className="input input--sm"
+                      value={g}
+                      aria-label={`Pain point ${idx + 1}`}
+                      placeholder="What slows them down or blocks them"
+                      onChange={(e) => updateList("pains", idx, e.target.value)}
+                    />
+                    <button type="button" className="unsort" onClick={() => removeListItem("pains", idx)} aria-label="Remove pain point">×</button>
+                  </div>
+                ));
+              })()}
             </div>
           </div>
 

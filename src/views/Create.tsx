@@ -11,8 +11,14 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
   const [confirmTaskId, setConfirmTaskId] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const menuWrap = useRef<HTMLDivElement>(null);
+  const tplBtnRef = useRef<HTMLButtonElement>(null);
   const focusNew = useRef(false);
   const tasks = study.tasks;
+
+  const closeMenu = (restoreFocus = false) => {
+    setMenu(false);
+    if (restoreFocus) tplBtnRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!menu) return;
@@ -20,7 +26,12 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
     const onDown = (e: MouseEvent) => {
       if (menuWrap.current && !menuWrap.current.contains(e.target as Node)) setMenu(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(true);
+      }
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -28,6 +39,26 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
       document.removeEventListener("keydown", onKey);
     };
   }, [menu]);
+
+  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMenu(true);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    if (!items.length) return;
+    e.preventDefault();
+    const cur = items.indexOf(document.activeElement as HTMLButtonElement);
+    let nextIdx = 0;
+    if (e.key === "ArrowDown") nextIdx = cur >= 0 ? (cur + 1) % items.length : 0;
+    else if (e.key === "ArrowUp") nextIdx = cur >= 0 ? (cur - 1 + items.length) % items.length : items.length - 1;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = items.length - 1;
+    items[nextIdx]?.focus();
+  };
   // after "Add a task", put the cursor in the new task's name once it's on screen
   useEffect(() => {
     if (!focusNew.current) return;
@@ -176,9 +207,9 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
         <div className="addrow">
           <button type="button" className="btn add" onClick={add}>+ Add a task</button>
           <div className="menuwrap" ref={menuWrap}>
-            <button type="button" className="btn add add--tpl" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}>Add from a template</button>
+            <button ref={tplBtnRef} type="button" className="btn add add--tpl" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}>Add from a template</button>
             {menu && (
-              <div className="menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+              <div className="menu" role="menu" onKeyDown={onMenuKeyDown}>
                 {TEMPLATES.map((t) => (
                   <button key={t.kind} type="button" role="menuitem" className="menu__i" onClick={() => addFrom(t.kind)}>
                     <b>{t.title}</b><span>{t.prompt}</span>

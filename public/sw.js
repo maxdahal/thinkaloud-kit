@@ -1,6 +1,6 @@
 /* Thinkaloud Kit offline support. Caches the app itself so it opens without a connection.
    Study data never passes through here: it lives in IndexedDB and localStorage. */
-const CACHE = "fieldnote-app-v1";
+const CACHE = "thinkaloud-app-v1";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./manifest.webmanifest", "./icon.svg"])).then(() => self.skipWaiting()));

@@ -99,6 +99,7 @@ function Shell() {
   const fileRef = useRef<HTMLInputElement>(null);
   const fileMode = useRef<"restore" | "merge">("restore");
   const toastTimer = useRef<number | undefined>(undefined);
+  const toastTiming = useRef<{ remaining: number; startedAt: number | null }>({ remaining: 0, startedAt: null });
   const mediaCleanupTimers = useRef<Map<string, number>>(new Map());
   const studyRef = useRef(study);
   const activeRef = useRef(active);
@@ -112,11 +113,35 @@ function Shell() {
     setStudies(list.filter((m) => m.sessions > 0 || m.notes > 0 || (m.tasks ?? 0) > 0 || (m.title && m.title !== "Untitled study")));
   }, []);
 
+  const dismissToast = useCallback(() => {
+    clearTimeout(toastTimer.current);
+    toastTiming.current = { remaining: 0, startedAt: null };
+    setToast(null);
+  }, []);
+
+  const pauseToast = useCallback(() => {
+    const t = toastTiming.current;
+    if (t.startedAt === null) return;
+    clearTimeout(toastTimer.current);
+    t.remaining = Math.max(1200, t.remaining - (Date.now() - t.startedAt));
+    t.startedAt = null;
+  }, []);
+
+  const resumeToast = useCallback(() => {
+    const t = toastTiming.current;
+    if (t.startedAt !== null || t.remaining <= 0) return;
+    t.startedAt = Date.now();
+    clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(dismissToast, t.remaining);
+  }, [dismissToast]);
+
   const say: Say = useCallback((text, action) => {
+    const duration = action ? 7000 : 3200;
     setToast({ text, action });
     clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), action ? 7000 : 3200);
-  }, []);
+    toastTiming.current = { remaining: duration, startedAt: Date.now() };
+    toastTimer.current = window.setTimeout(dismissToast, duration);
+  }, [dismissToast]);
   const update: Update = useCallback((fn) => setStudy((s) => ({ ...fn(s), savedAt: Date.now() })), []);
   const go = (v: View) => {
     setView(v);
@@ -777,10 +802,21 @@ function Shell() {
       {play && (() => { const ss = study.sessions.find((x) => x.id === play.sid); return ss ? <Player session={ss} t={play.t} onClose={() => setPlay(null)} /> : null; })()}
       {reelGroupId && <HighlightReel study={study} groupId={reelGroupId} onClose={() => setReelGroupId(null)} />}
       {toast && (
-        <div className="toast" role="status" aria-live="polite" aria-atomic="true">
+        <div
+          className="toast"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          onMouseEnter={pauseToast}
+          onMouseLeave={resumeToast}
+          onFocus={pauseToast}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) resumeToast();
+          }}
+        >
           <span>{toast.text}</span>
-          {toast.action && <button type="button" className="toast__act" onClick={() => { toast.action!.run(); setToast(null); }}>{toast.action.label}</button>}
-          <button type="button" className="toast__close" onClick={() => setToast(null)} aria-label="Dismiss notification">×</button>
+          {toast.action && <button type="button" className="toast__act" onClick={() => { toast.action!.run(); dismissToast(); }}>{toast.action.label}</button>}
+          <button type="button" className="toast__close" onClick={dismissToast} aria-label="Dismiss notification">×</button>
         </div>
       )}
     </>
