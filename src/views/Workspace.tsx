@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import type { Study } from "../types";
 import { everyonePassed, isSorted, plural } from "../shared";
 import { taskStats } from "../logic";
@@ -12,7 +11,7 @@ export type Tab = "create" | "sessions" | "sort" | "review";
    the left and primary actions on the top right — zero layout jump, zero bottom bar. */
 export function Workspace({
   study, hasTest, page, onGo, onNew, onOpenData, needsBackup,
-  liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, onBackup, onDelete, children,
+  liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, children,
 }: {
   study: Study;
   hasTest: boolean;
@@ -27,11 +26,8 @@ export function Workspace({
   onResume: () => void;
   onCopyReport: () => void;
   onFinishStudy: () => void;
-  onBackup: () => void;
-  onDelete: () => void;
   children: React.ReactNode;
 }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const named = study.tasks.filter((t) => t.title.trim() || t.prompt.trim()).length;
   const done = study.sessions.filter((x) => x.done).length;
   const totalSessions = study.sessions.length;
@@ -257,11 +253,6 @@ export function Workspace({
             <span>Backup &amp; export</span>
             {needsBackup && <span className="sb__dot" aria-label="Backup recommended" />}
           </button>
-          {hasTest && (
-            <button type="button" className="sb__row sb__row--danger" onClick={() => setConfirmDelete(true)}>
-              <TrashIcon /><span>Delete test</span>
-            </button>
-          )}
         </div>
       </aside>
 
@@ -331,35 +322,7 @@ export function Workspace({
         </div>
       </div>
 
-      {confirmDelete && (
-        <DeleteConfirmDialog
-          title={title}
-          onBackup={onBackup}
-          onDelete={() => { setConfirmDelete(false); onDelete(); }}
-          onClose={() => setConfirmDelete(false)}
-        />
-      )}
     </div>
-  );
-}
-
-function DeleteConfirmDialog({ title, onBackup, onDelete, onClose }: {
-  title: string; onBackup: () => void; onDelete: () => void; onClose: () => void;
-}) {
-  const dlg = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dlg.current?.showModal(); }, []);
-  return (
-    <dialog ref={dlg} className="dialog" onClose={onClose} aria-labelledby="del-study-h">
-      <h2 id="del-study-h">Delete "{title}"?</h2>
-      <p className="muted">This removes the test, its sessions, and all notes from this device. Download a backup first if you might want them later.</p>
-      <div className="dialog__foot">
-        <button type="button" className="btn btn--small" onClick={onBackup}>Download backup</button>
-        <div className="actions actions--tight">
-          <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Cancel</button>
-          <button type="button" className="btn btn--small btn--danger" onClick={onDelete}>Delete test</button>
-        </div>
-      </div>
-    </dialog>
   );
 }
 
@@ -377,7 +340,4 @@ function GuideIcon() {
 }
 function ShareIcon() {
   return <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 2.5v10M6.5 6 10 2.5 13.5 6" /><path d="M7 8.5H5.5A1.5 1.5 0 0 0 4 10v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 16v-6a1.5 1.5 0 0 0-1.5-1.5H13" /></svg>;
-}
-function TrashIcon() {
-  return <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 5.5l.8 10.6A1.5 1.5 0 0 0 7.3 17.5h5.4a1.5 1.5 0 0 0 1.5-1.4L15 5.5M8.5 9v5M11.5 9v5" /></svg>;
 }

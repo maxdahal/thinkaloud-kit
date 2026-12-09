@@ -1,8 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 import type { Study } from "../types";
 import { Mark, mmss, plural } from "../shared";
 
 /* Calm Notion/Linear-style workspace Home: active study card + clean action list + quiet 4-step overview. */
-export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, onRestore, onStart, onResume, onOpen }: {
+export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, onRestore, onStart, onResume, onOpen, onBackup, onDelete }: {
   study: Study;
   hasTest: boolean;
   live: { label: string; task: number; elapsed: number } | null;
@@ -14,7 +15,10 @@ export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, 
   onStart: () => void;
   onResume: () => void;
   onOpen: () => void;
+  onBackup: () => void;
+  onDelete: () => void;
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const done = study.sessions.filter((x) => x.done).length;
   const title = study.title && study.title !== "Untitled study" ? study.title : "Untitled test";
 
@@ -54,6 +58,9 @@ export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, 
                   </button>
                 </>
               )}
+              <button type="button" className="btn btn--quiet-danger" onClick={() => setConfirmDelete(true)} aria-label="Delete test" title="Delete test">
+                <TrashIcon /><span>Delete</span>
+              </button>
             </div>
           </div>
         </section>
@@ -122,7 +129,35 @@ export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, 
           </li>
         </ol>
       </section>
+      {confirmDelete && (
+        <DeleteConfirmDialog
+          title={title}
+          onBackup={onBackup}
+          onDelete={() => { setConfirmDelete(false); onDelete(); }}
+          onClose={() => setConfirmDelete(false)}
+        />
+      )}
     </div>
+  );
+}
+
+function DeleteConfirmDialog({ title, onBackup, onDelete, onClose }: {
+  title: string; onBackup: () => void; onDelete: () => void; onClose: () => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog" onClose={onClose} aria-labelledby="del-study-h">
+      <h2 id="del-study-h">Delete "{title}"?</h2>
+      <p className="muted">This removes the test, its sessions, and all notes from this device. Download a backup first if you might want them later.</p>
+      <div className="dialog__foot">
+        <button type="button" className="btn btn--small" onClick={onBackup}>Download backup</button>
+        <div className="actions actions--tight">
+          <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Cancel</button>
+          <button type="button" className="btn btn--small btn--danger" onClick={onDelete}>Delete test</button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -131,3 +166,4 @@ function PlusIcon() { return <svg {...ico}><path d="M10 4.5v11M4.5 10h11" /></sv
 function TemplateIcon() { return <svg {...ico}><rect x="3.5" y="3.5" width="13" height="13" rx="2.5" /><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" /></svg>; }
 function SampleIcon() { return <svg {...ico}><path d="M4 14.5h12M6 11.5v3M10 8v6.5M14 5.5v9" /></svg>; }
 function UploadIcon() { return <svg {...ico}><path d="M10 13V4.5M6.5 8 10 4.5 13.5 8" /><path d="M4 13.5v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" /></svg>; }
+function TrashIcon() { return <svg {...ico} width={15} height={15}><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 5.5l.8 10.6A1.5 1.5 0 0 0 7.3 17.5h5.4a1.5 1.5 0 0 0 1.5-1.4L15 5.5M8.5 9v5M11.5 9v5" /></svg>; }

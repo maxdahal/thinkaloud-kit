@@ -329,8 +329,6 @@ function Shell() {
             onResume={() => go("session")}
             onCopyReport={() => void copyReport()}
             onFinishStudy={() => setWrapOpen(true)}
-            onBackup={backup}
-            onDelete={() => void deleteTest()}
           >
             {page === "home" && (
               <Home
@@ -345,6 +343,8 @@ function Shell() {
                 onStart={() => setNewOpen(true)}
                 onResume={() => go("session")}
                 onOpen={() => go(lastTab)}
+                onBackup={backup}
+                onDelete={() => void deleteTest()}
               />
             )}
             {page === "guide" && <Guide />}

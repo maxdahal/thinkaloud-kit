@@ -791,6 +791,8 @@ h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -0.6px; font
 .proj-card__meta { margin: 0; font-size: 13px; color: var(--ink-2); }
 .proj-card__acts { display: flex; align-items: center; gap: 8px; flex: none; }
 .proj-card__acts .btn { min-height: 38px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.btn--quiet-danger { border-color: transparent; background: none; color: var(--ink-2); padding: 0 10px !important; font-weight: 500 !important; }
+.btn--quiet-danger:hover { background: color-mix(in srgb, var(--fail) 10%, transparent); color: var(--fail); }
 
 .qlist { border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .qrow { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 16px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; transition: background-color 130ms var(--ease); }
