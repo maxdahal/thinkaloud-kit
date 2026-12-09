@@ -35,6 +35,13 @@ export interface Observation {
   observer?: string; // who wrote it, when notes are merged from several observers
 }
 
+export interface TranscriptCue {
+  id: string;
+  t: number; // start time in seconds
+  speaker?: string;
+  text: string;
+}
+
 export interface Session {
   id: string;
   label: string; // P1, P2...
@@ -45,6 +52,7 @@ export interface Session {
   seq?: Record<string, number>; // Single Ease Question per task id, 1 (very hard) to 7 (very easy)
   sus?: number[]; // System Usability Scale answers, 10 items, each 1 (strongly disagree) to 5 (strongly agree)
   recordings?: Recording[]; // screen + mic recordings kept on this device (not in backups)
+  transcript?: TranscriptCue[]; // imported .vtt/.srt or live speech-to-text transcript cues
 }
 
 /* A recording segment. The video lives in IndexedDB as numbered chunks under its id.
@@ -61,6 +69,7 @@ export interface Group {
   taskId: string;
   title: string;
   severity?: 1 | 2 | 3 | 4; // cosmetic, minor, major, critical
+  recommendation?: string; // suggested design or engineering fix
 }
 
 export interface Study {

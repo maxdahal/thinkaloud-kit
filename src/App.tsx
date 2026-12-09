@@ -5,7 +5,7 @@ import {
   requestPersistence, save, saveLive, setCurrentId, uid,
 } from "./store";
 import { blankStudy, demoStudy } from "./demo";
-import { briefMarkdown, download, mergeStudy, rainbowCsv, reportHtml, slug } from "./exporters";
+import { briefMarkdown, download, issuesCsv, mergeStudy, rainbowCsv, reportHtml, slideDeckHtml, slug } from "./exporters";
 import { STUDY_TEMPLATES, needsBackup, taskStats } from "./logic";
 import { onRec, pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
 import { IDLE, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
@@ -19,7 +19,7 @@ import { Sort } from "./views/Sort";
 import { Review } from "./views/Review";
 import { Sessions } from "./views/Sessions";
 import { Guide } from "./views/Guide";
-import { Player } from "./views/Extras";
+import { HighlightReel, Player } from "./views/Extras";
 import { TemplateDialog } from "./views/Templates";
 import { Workspace, type ShellPage } from "./views/Workspace";
 
@@ -72,6 +72,7 @@ function Shell() {
   const [switchOpen, setSwitchOpen] = useState(false);
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
+  const [reelGroupId, setReelGroupId] = useState<string | null>(null);
   const rec = useSyncExternalStore(onRec, recState);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileMode = useRef<"restore" | "merge">("restore");
@@ -201,6 +202,14 @@ function Shell() {
   const downloadCsv = () => {
     download(`${slug(study.title)}-findings.csv`, rainbowCsv(study), "text/csv");
     say("Spreadsheet downloaded.");
+  };
+  const downloadIssuesCsv = () => {
+    download(`${slug(study.title)}-issues.csv`, issuesCsv(study), "text/csv");
+    say("Issues CSV downloaded. Ready to import into Linear, Jira, or GitHub.");
+  };
+  const downloadSlides = () => {
+    download(`${slug(study.title)}-slides.html`, slideDeckHtml(study), "text/html");
+    say("16:9 slide deck downloaded. Open it in your browser and press Print to save as PDF.");
   };
   const markStudyDone = async () => {
     const finished: Study = { ...study, completedAt: Date.now(), savedAt: Date.now() };
@@ -414,6 +423,8 @@ function Shell() {
                 study={study}
                 liveId={live.sessionId}
                 next={nextLabel(study)}
+                update={update}
+                say={say}
                 onStart={() => setNewOpen(true)}
                 onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))}
                 onDelete={deleteSession}
@@ -433,7 +444,9 @@ function Shell() {
             {page === "review" && (
               <Review
                 study={study}
+                otherStudies={studies.filter((m) => m.id !== study.id && m.sessions > 0)}
                 onPlay={(sid, t) => setPlay({ sid, t })}
+                onPlayReel={(gid) => setReelGroupId(gid)}
                 onEditInSort={(tid) => { setSortTaskId(tid ?? null); go("sort"); }}
               />
             )}
@@ -449,7 +462,7 @@ function Shell() {
       </main>
 
       {dataOpen && <DataDialog study={study} onClose={() => setDataOpen(false)} onBackup={backup} onRestore={() => pickFile("restore")} onMerge={() => pickFile("merge")}
-        onReport={downloadReport} onCsv={downloadCsv} onNew={() => void newTest()} />}
+        onReport={downloadReport} onSlides={downloadSlides} onCsv={downloadCsv} onIssuesCsv={downloadIssuesCsv} onNew={() => void newTest()} />}
       {wrapOpen && (
         <WrapUpDialog
           study={study}
@@ -457,7 +470,9 @@ function Shell() {
           onClose={() => setWrapOpen(false)}
           onGoSort={() => { setWrapOpen(false); go("sort"); }}
           onCopy={copyReport}
+          onSlides={downloadSlides}
           onCsv={downloadCsv}
+          onIssuesCsv={downloadIssuesCsv}
           onReport={downloadReport}
           onBackup={backup}
           onDone={() => void markStudyDone()}
@@ -479,6 +494,7 @@ function Shell() {
       {newOpen && <NewSession study={study} update={update} next={nextLabel(study)} onStart={startSession} onClose={() => setNewOpen(false)} />}
       {tplOpen && <TemplateDialog onPick={(id) => void applyTemplate(id)} onClose={() => setTplOpen(false)} />}
       {play && (() => { const ss = study.sessions.find((x) => x.id === play.sid); return ss ? <Player session={ss} t={play.t} onClose={() => setPlay(null)} /> : null; })()}
+      {reelGroupId && <HighlightReel study={study} groupId={reelGroupId} onClose={() => setReelGroupId(null)} />}
       {toast && (
         <div className="toast" role="status">
           <span>{toast.text}</span>
@@ -490,8 +506,9 @@ function Shell() {
 }
 
 /* Backup, restore, merge, export, and starting over: everything about the data in one quiet place. */
-function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, onCsv, onNew }: {
-  study: Study; onClose: () => void; onBackup: () => void; onRestore: () => void; onMerge: () => void; onReport: () => void; onCsv: () => void; onNew: () => void;
+function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, onSlides, onCsv, onIssuesCsv, onNew }: {
+  study: Study; onClose: () => void; onBackup: () => void; onRestore: () => void; onMerge: () => void;
+  onReport: () => void; onSlides: () => void; onCsv: () => void; onIssuesCsv: () => void; onNew: () => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [confirmNew, setConfirmNew] = useState(false);
@@ -505,9 +522,11 @@ function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, on
       <div className="dlist">
         {has && <button type="button" className="drow" onClick={onBackup}><b>Download a backup</b><span>{last ? `Last backup ${last}` : "No backup yet"}</span></button>}
         <button type="button" className="drow" onClick={onRestore}><b>Restore from a backup</b><span>Opens a .json backup in place of this test.</span></button>
-        {has && <button type="button" className="drow" onClick={onMerge}><b>Merge a teammate's notes</b><span>Adds notes from their backup. Sort them in Review.</span></button>}
-        {has && <button type="button" className="drow" onClick={onReport}><b>Download the report</b><span>A page you can read, print or save as PDF.</span></button>}
-        {has && <button type="button" className="drow" onClick={onCsv}><b>Download findings as a spreadsheet</b><span>CSV with each finding and who it happened to.</span></button>}
+        {has && <button type="button" className="drow" onClick={onMerge}><b>Merge a teammate's notes</b><span>Adds notes from their backup. Sort them in Sort notes.</span></button>}
+        {has && <button type="button" className="drow" onClick={onSlides}><b>Download 16:9 slide deck (HTML/PDF)</b><span>Stakeholder presentation slides ready to print or save as PDF.</span></button>}
+        {has && <button type="button" className="drow" onClick={onReport}><b>Download printable report (HTML)</b><span>A single-page summary you can read, print, or save as PDF.</span></button>}
+        {has && <button type="button" className="drow" onClick={onCsv}><b>Download Rainbow Sheet (CSV)</b><span>Spreadsheet with each finding, severity, recommendation, and participant.</span></button>}
+        {has && <button type="button" className="drow" onClick={onIssuesCsv}><b>Export issues for Linear / Jira (CSV)</b><span>Prioritized tickets with evidence and recommendations.</span></button>}
       </div>
       {has && (confirmNew ? (
         <div className="confirm">
@@ -525,13 +544,15 @@ function DataDialog({ study, onClose, onBackup, onRestore, onMerge, onReport, on
 }
 
 /* Wrap up & finish a study: quick export checklist + explicit "Mark done & go home" action. */
-function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onCsv, onReport, onBackup, onDone }: {
+function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onSlides, onCsv, onIssuesCsv, onReport, onBackup, onDone }: {
   study: Study; unsorted: number; onClose: () => void; onGoSort: () => void;
-  onCopy: () => Promise<boolean>; onCsv: () => void; onReport: () => void; onBackup: () => void; onDone: () => void;
+  onCopy: () => Promise<boolean>; onSlides: () => void; onCsv: () => void; onIssuesCsv: () => void; onReport: () => void; onBackup: () => void; onDone: () => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
+  const [slidesDone, setSlidesDone] = useState(false);
   const [csvDone, setCsvDone] = useState(false);
+  const [issuesDone, setIssuesDone] = useState(false);
   const [htmlDone, setHtmlDone] = useState(false);
   const [backedUp, setBackedUp] = useState(() => !needsBackup(study));
   useEffect(() => { dlg.current?.showModal(); }, []);
@@ -560,12 +581,20 @@ function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onCsv, onRep
           <span className="wrap-row__txt"><b>Copy Markdown report</b><span>Paste directly into Notion, Google Docs, or Slack.</span></span>
           <span className="wrap-row__tag">{copied ? "Copied ✓" : "Copy"}</span>
         </button>
+        <button type="button" className={"wrap-row" + (slidesDone ? " is-done" : "")} onClick={() => { onSlides(); setSlidesDone(true); }}>
+          <span className="wrap-row__txt"><b>Download 16:9 slide deck</b><span>Stakeholder presentation ready to share or print to PDF.</span></span>
+          <span className="wrap-row__tag">{slidesDone ? "Downloaded ✓" : "Download"}</span>
+        </button>
         <button type="button" className={"wrap-row" + (csvDone ? " is-done" : "")} onClick={() => { onCsv(); setCsvDone(true); }}>
           <span className="wrap-row__txt"><b>Download Rainbow Sheet (CSV)</b><span>Findings by participant, ready for spreadsheets.</span></span>
           <span className="wrap-row__tag">{csvDone ? "Downloaded ✓" : "Download"}</span>
         </button>
+        <button type="button" className={"wrap-row" + (issuesDone ? " is-done" : "")} onClick={() => { onIssuesCsv(); setIssuesDone(true); }}>
+          <span className="wrap-row__txt"><b>Export Linear / Jira issues (CSV)</b><span>Prioritized tickets with recommendations and evidence.</span></span>
+          <span className="wrap-row__tag">{issuesDone ? "Downloaded ✓" : "Download"}</span>
+        </button>
         <button type="button" className={"wrap-row" + (htmlDone ? " is-done" : "")} onClick={() => { onReport(); setHtmlDone(true); }}>
-          <span className="wrap-row__txt"><b>Download printable report (HTML)</b><span>Open in your browser to share or print to PDF.</span></span>
+          <span className="wrap-row__txt"><b>Download printable report (HTML)</b><span>Single-page summary to read or save as PDF.</span></span>
           <span className="wrap-row__tag">{htmlDone ? "Downloaded ✓" : "Download"}</span>
         </button>
         <button type="button" className={"wrap-row" + (backedUp ? " is-done" : "")} onClick={() => { onBackup(); setBackedUp(true); }}>

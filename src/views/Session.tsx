@@ -1,12 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import type { Outcome, Session as Sess, Study } from "../types";
+import type { Outcome, Session as Sess, Study, TranscriptCue } from "../types";
 import { uid } from "../store";
 import { Icon, Mark, OUT_LABEL, isQuote, mmss, plural, tagFor, type LiveState, type Update } from "../shared";
 
 const EASE = [1, 2, 3, 4, 5, 6, 7];
 
+/* Minimal type definition for the browser's built-in SpeechRecognition API (Chrome, Edge, Safari). */
+interface SpeechRecEvent {
+  resultIndex: number;
+  results: { length: number; [i: number]: { isFinal: boolean; 0: { transcript: string } } };
+}
+interface SpeechRec {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((e: SpeechRecEvent) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+function getSpeechCtor(): (new () => SpeechRec) | null {
+  const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
 /* The session: only the current task is open. Choosing how it went closes it to one quiet line
-   (after the optional ease question) and opens the next task. */
+   (after the optional ease question) and opens the next task. Optional browser-native live captions
+   let the moderator click any spoken phrase to save it as a verbatim timestamped quote. */
 export function Session({ study, session, live, setLive, update, elapsed, recording, onStopRec, onEnd }: {
   study: Study; session: Sess; live: LiveState; setLive: (l: LiveState) => void; update: Update;
   elapsed: () => number; recording: "on" | "paused" | "off"; onStopRec: () => void; onEnd: () => void;
@@ -16,16 +37,90 @@ export function Session({ study, session, live, setLive, update, elapsed, record
   const task = T[i];
   const [text, setText] = useState("");
   const [peek, setPeek] = useState<string | null>(null);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const [interim, setInterim] = useState("");
+  const [capErr, setCapErr] = useState<string | null>(null);
   const [, tick] = useState(0);
   const field = useRef<HTMLInputElement>(null);
   const shown = useRef<string | null>(null);
+  const recRef = useRef<SpeechRec | null>(null);
+  const keepListening = useRef(false);
+  const elapsedRef = useRef(elapsed);
+  elapsedRef.current = elapsed;
+
+  const speechSupported = typeof window !== "undefined" && !!getSpeechCtor();
   const enter = shown.current !== task.id + (live.ease ? "e" : "");
   useEffect(() => { shown.current = task.id + (live.ease ? "e" : ""); });
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(id); }, []);
   useEffect(() => { if (!live.ease) field.current?.focus(); }, [i, live.ease]);
 
+  // Browser-native Speech-to-Text lifecycle (only active when moderator toggles Captions ON and clock is running)
+  useEffect(() => {
+    const active = captionsOn && !!live.since;
+    keepListening.current = active;
+    if (!active) {
+      recRef.current?.stop();
+      recRef.current = null;
+      setInterim("");
+      return;
+    }
+    const Ctor = getSpeechCtor();
+    if (!Ctor) { setCapErr("Live captions are supported in Chrome, Edge, and Safari."); setCaptionsOn(false); return; }
+    setCapErr(null);
+    const sr = new Ctor();
+    sr.continuous = true;
+    sr.interimResults = true;
+    sr.lang = navigator.language || "en-US";
+    sr.onresult = (ev) => {
+      let liveChunk = "";
+      const finals: string[] = [];
+      for (let idx = ev.resultIndex; idx < ev.results.length; idx++) {
+        const res = ev.results[idx];
+        const t = res[0]?.transcript?.trim();
+        if (!t) continue;
+        if (res.isFinal) finals.push(t);
+        else liveChunk += (liveChunk ? " " : "") + t;
+      }
+      setInterim(liveChunk);
+      if (finals.length) {
+        const ts = Math.round(elapsedRef.current());
+        const newCues: TranscriptCue[] = finals.map((line) => ({ id: uid(), t: ts, speaker: session.label, text: line }));
+        update((s) => ({
+          ...s,
+          sessions: s.sessions.map((x) => (x.id === session.id ? { ...x, transcript: [...(x.transcript ?? []), ...newCues] } : x)),
+        }));
+      }
+    };
+    sr.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        setCapErr("Microphone access was denied for live captions.");
+        keepListening.current = false;
+        setCaptionsOn(false);
+      }
+    };
+    sr.onend = () => {
+      if (keepListening.current) {
+        try { sr.start(); } catch { /* ignore */ }
+      }
+    };
+    try {
+      sr.start();
+      recRef.current = sr;
+    } catch {
+      setCapErr("Couldn't start live captions.");
+      setCaptionsOn(false);
+    }
+    return () => {
+      keepListening.current = false;
+      sr.onend = null;
+      try { sr.stop(); } catch { /* ignore */ }
+      recRef.current = null;
+    };
+  }, [captionsOn, live.since, session.id, session.label, update]);
+
   const notesFor = (taskId: string) => study.observations.filter((o) => o.participantId === session.id && o.taskId === taskId).sort((a, b) => a.t - b.t);
   const mine = notesFor(task.id);
+  const recentCues = (session.transcript ?? []).slice(-6).reverse();
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +128,14 @@ export function Session({ study, session, live, setLive, update, elapsed, record
     if (!note) return;
     update((s) => ({ ...s, observations: [...s.observations, { id: uid(), participantId: session.id, taskId: task.id, t: Math.round(elapsed()), tag: tagFor(note), note, observer: s.observer || undefined }] }));
     setText("");
+  };
+  const saveCueAsQuote = (cue: TranscriptCue) => {
+    const quoted = `"${cue.text.replace(/^["“]+|["”]+$/g, "")}"`;
+    if (mine.some((o) => o.note === quoted)) return;
+    update((s) => ({
+      ...s,
+      observations: [...s.observations, { id: uid(), participantId: session.id, taskId: task.id, t: cue.t, tag: "quote", note: quoted, observer: s.observer || undefined }],
+    }));
   };
   const advance = () => {
     if (i >= T.length - 1) onEnd();
@@ -58,10 +161,22 @@ export function Session({ study, session, live, setLive, update, elapsed, record
         </div>
         <div className="s-tools">
           {recording !== "off" && <span className="rec"><span className="rec-dot" aria-hidden="true" />{recording === "paused" ? "Recording paused" : "Recording"} <button type="button" className="link link--quiet" onClick={onStopRec}>Stop</button></span>}
+          <button
+            type="button"
+            className={"btn btn--small cap-toggle" + (captionsOn ? " is-on" : "")}
+            disabled={!speechSupported}
+            title={speechSupported ? "Live speech-to-text captions in your browser" : "Live captions require Chrome, Edge, or Safari"}
+            aria-pressed={captionsOn}
+            onClick={() => setCaptionsOn((v) => !v)}
+          >
+            <MicIcon />{captionsOn ? "Captions on" : "Captions"}
+          </button>
           <span className="clock" aria-label="Session time">{mmss(elapsed())}</span>
           <button type="button" className="link link--quiet" onClick={pause}>{live.since ? "Pause" : "Resume"}</button>
         </div>
       </div>
+
+      {capErr && <p className="muted small cap-err" role="status">{capErr}</p>}
 
       <div className="list">
         {T.map((k, n) => {
@@ -104,6 +219,35 @@ export function Session({ study, session, live, setLive, update, elapsed, record
                     <input ref={field} className="input" id="note" value={text} onChange={(e) => setText(e.target.value)} placeholder='Type a note, press Enter. Start with " for a quote.' />
                   </form>
                   {mine.length > 0 && <ul className="notes">{mine.map((x) => <li key={x.id}><time>{mmss(x.t)}</time><span className={isQuote(x) ? "q" : ""}>{x.note}</span></li>)}</ul>}
+
+                  {captionsOn && (
+                    <div className="cap-box" aria-live="polite">
+                      <div className="cap-box__h">
+                        <span><span className="rec-dot rec-dot--pulse" aria-hidden="true" />Live captions</span>
+                        <span className="muted small">Click any line to save as a quote</span>
+                      </div>
+                      {interim && <p className="cap-interim">{interim}</p>}
+                      {recentCues.length > 0 ? (
+                        <ul className="cap-list">
+                          {recentCues.map((cue) => {
+                            const saved = mine.some((o) => o.note === `"${cue.text.replace(/^["“]+|["”]+$/g, "")}"`);
+                            return (
+                              <li key={cue.id}>
+                                <time>{mmss(cue.t)}</time>
+                                <span>{cue.text}</span>
+                                <button type="button" className="link" disabled={saved} onClick={() => saveCueAsQuote(cue)}>
+                                  {saved ? "Saved ✓" : "+ Quote"}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : !interim ? (
+                        <p className="muted small">Listening… spoken sentences appear here.</p>
+                      ) : null}
+                    </div>
+                  )}
+
                   <div className="finish">
                     <span className="finish__q">How did it go?</span>
                     <button type="button" className="btn btn--small o-pass" onClick={() => finish("pass")}><Icon n="pass" size={14} />Passed</button>
@@ -119,5 +263,14 @@ export function Session({ study, session, live, setLive, update, elapsed, record
       </div>
       <p className="end-early"><button type="button" className="link link--quiet" onClick={onEnd}>End the session now</button></p>
     </>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="7" y="3" width="6" height="9" rx="3" />
+      <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7.5 17.5h5" />
+    </svg>
   );
 }

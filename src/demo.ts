@@ -28,11 +28,11 @@ export function demoStudy(): Study {
     { id: "t4", title: "Live disruptions", prompt: "There is a protest downtown today. Check whether your route is affected.", success: "Finds the disruption notice for their route within a minute." },
   ];
   const groups: Group[] = [
-    { id: "g1", taskId: "t1", title: "Completed library route lookup smoothly" },
-    { id: "g2", taskId: "t2", title: "Missed the accessibility filter behind the sliders icon" },
-    { id: "g3", taskId: "t2", title: "Expected tapping the route card to open details" },
-    { id: "g4", taskId: "t3", title: "Unsure whether the departure alert saved" },
-    { id: "g5", taskId: "t4", title: "Looked for a live delay banner at the top" },
+    { id: "g1", taskId: "t1", title: "Completed library route lookup smoothly", severity: 1 },
+    { id: "g2", taskId: "t2", title: "Missed the accessibility filter behind the sliders icon", severity: 4, recommendation: "Surface a visible Step-free toggle directly in the route search bar." },
+    { id: "g3", taskId: "t2", title: "Expected tapping the route card to open details", severity: 3, recommendation: "Make the entire route card tappable instead of only the small chevron." },
+    { id: "g4", taskId: "t3", title: "Unsure whether the departure alert saved", severity: 3, recommendation: "Show a clear inline confirmation pill and active bell icon on the route." },
+    { id: "g5", taskId: "t4", title: "Looked for a live delay banner at the top", severity: 2, recommendation: "Pin active service alerts in a dismissible top banner on affected routes." },
   ];
   const P = ["P1", "P2", "P3", "P4", "P5"];
   // [participant, task, mm:ss, tag, note, group]
@@ -61,6 +61,13 @@ export function demoStudy(): Study {
   const sec = (mmss: string) => Number(mmss.slice(0, 2)) * 60 + Number(mmss.slice(3));
   const observations: Observation[] = rows.map(([p, t, ts, tag, note, g]) => ({ id: uid(), participantId: p, taskId: t, t: sec(ts), tag, note, groupId: g }));
   const outcomes: Record<string, Outcome[]> = { P1: ["pass", "struggle", "fail", "pass"], P2: ["pass", "struggle", "pass", "struggle"], P3: ["pass", "pass", "struggle", "pass"], P4: ["pass", "fail", "struggle", "struggle"], P5: ["pass", "struggle", "pass", "pass"] };
+  const p2Transcript = [
+    { id: uid(), t: 122, speaker: "P2", text: "Okay, library schedule is right here at the top, that was super fast." },
+    { id: uid(), t: 196, speaker: "P2", text: "Wait, I tapped the bus card twice to see stops and nothing opened." },
+    { id: uid(), t: 228, speaker: "P2", text: "I wouldn't have guessed that sliders icon has accessibility options." },
+    { id: uid(), t: 252, speaker: "P2", text: "I was checking the search bar for a wheelchair filter instead." },
+    { id: uid(), t: 408, speaker: "P2", text: "If there's a protest downtown, I'd expect a red delay banner right at the top." },
+  ];
   const sessions: Session[] = P.map((p, i) => ({
     id: p,
     label: p,
@@ -68,6 +75,7 @@ export function demoStudy(): Study {
     durationSec: 540 + i * 37,
     outcomes: Object.fromEntries(tasks.map((t, j) => [t.id, outcomes[p][j]])),
     done: true,
+    transcript: p === "P2" ? p2Transcript : undefined,
   }));
   return { version: STUDY_VERSION, id: uid(), title: "Campus Transit Study (sample)", goal: "Learn whether riders can find accessible routes and trust departure alerts in the new transit app.", questions: "Can riders find step-free routes without help?\nDo riders trust that a departure alert has been saved?\nDo riders notice live service disruptions?", observer: "", tasks, sessions, observations, groups, savedAt: Date.now() };
 }

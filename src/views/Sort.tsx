@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import type { Observation, Study } from "../types";
+import type { Group, Observation, Study } from "../types";
 import { uid } from "../store";
-import { taskStats } from "../logic";
+import { SEVERITY, taskStats } from "../logic";
 import { outcomeCounts } from "../exporters";
 import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural, type Say, type Update } from "../shared";
 
-/* Step 3: Dedicated master-detail workbench for grouping raw session notes into findings.
-   Left column lists tasks with live unsorted counts; right column focuses on one task at a time. */
+type Sev = NonNullable<Group["severity"]>;
+
+/* Step 3: Dedicated master-detail workbench for grouping raw session notes into findings,
+   rating severity (Cosmetic → Critical), and adding actionable recommendations. */
 export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }: {
   study: Study;
   update: Update;
@@ -26,7 +28,9 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
   });
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
+  const [newSev, setNewSev] = useState<Sev | undefined>(undefined);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [editingRec, setEditingRec] = useState<string | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -34,6 +38,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
       setSelectedTaskId(initialTaskId);
       setSel(new Set());
       setName("");
+      setNewSev(undefined);
     }
   }, [initialTaskId, study.tasks]);
 
@@ -58,7 +63,9 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
     setSelectedTaskId(id);
     setSel(new Set());
     setName("");
+    setNewSev(undefined);
     setRenaming(null);
+    setEditingRec(null);
   };
 
   const pick = (id: string, on: boolean) => setSel((s) => {
@@ -74,11 +81,12 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
     const gid = uid();
     update((s) => ({
       ...s,
-      groups: [...s.groups, { id: gid, taskId: task.id, title }],
+      groups: [...s.groups, { id: gid, taskId: task.id, title, severity: newSev }],
       observations: s.observations.map((o) => (sel.has(o.id) ? { ...o, groupId: gid } : o)),
     }));
     setSel(new Set());
     setName("");
+    setNewSev(undefined);
     say(`Saved finding "${title}".`);
   };
 
@@ -90,7 +98,22 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
     }));
     setSel(new Set());
     setName("");
+    setNewSev(undefined);
     if (target) say(`Added to "${target.title}".`);
+  };
+
+  const setSeverity = (gid: string, sev: Sev) => update((s) => ({
+    ...s,
+    groups: s.groups.map((g) => (g.id === gid ? { ...g, severity: g.severity === sev ? undefined : sev } : g)),
+  }));
+
+  const saveRecommendation = (gid: string, text: string) => {
+    const clean = text.trim();
+    update((s) => ({
+      ...s,
+      groups: s.groups.map((g) => (g.id === gid ? { ...g, recommendation: clean || undefined } : g)),
+    }));
+    setEditingRec(null);
   };
 
   const unsort = (oid: string) => update((s) => ({
@@ -240,6 +263,21 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
                 />
                 <button type="submit" className="btn btn--primary btn--small">Save finding</button>
               </form>
+              <div className="sev-row" role="group" aria-label="Optional severity">
+                <span className="sev-row__l">Severity:</span>
+                {SEVERITY.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={"sev-pill sev-pill--" + s.id + (newSev === s.id ? " is-on" : "")}
+                    title={s.help}
+                    aria-pressed={newSev === s.id}
+                    onClick={() => setNewSev(newSev === s.id ? undefined : s.id)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
               {fs.length > 0 && (
                 <div className="group__or">
                   <span>or add to existing:</span>
@@ -319,6 +357,54 @@ export function Sort({ study, update, say, initialTaskId, onPlay, onGoResults }:
                         <button type="button" className="link link--quiet" onClick={() => removeFinding(g.id)}>Remove</button>
                       </div>
                     </div>
+
+                    <div className="sev-row sev-row--card" role="group" aria-label={`Severity for ${g.title}`}>
+                      {SEVERITY.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className={"sev-pill sev-pill--" + s.id + (g.severity === s.id ? " is-on" : "")}
+                          title={s.help}
+                          aria-pressed={g.severity === s.id}
+                          onClick={() => setSeverity(g.id, s.id)}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {editingRec === g.id ? (
+                      <form
+                        className="rec-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          saveRecommendation(g.id, (e.currentTarget.elements.namedItem("rec") as HTMLInputElement).value);
+                        }}
+                      >
+                        <input
+                          className="input input--sm"
+                          name="rec"
+                          defaultValue={g.recommendation ?? ""}
+                          placeholder="Suggested fix, e.g. Move step-free toggle next to search"
+                          aria-label="Recommendation"
+                          autoFocus
+                          onKeyDown={(e) => { if (e.key === "Escape") setEditingRec(null); }}
+                        />
+                        <button type="submit" className="btn btn--small btn--primary">Save</button>
+                        <button type="button" className="link link--quiet" onClick={() => setEditingRec(null)}>Cancel</button>
+                      </form>
+                    ) : g.recommendation ? (
+                      <div className="rec-box">
+                        <span className="rec-box__k">Recommendation</span>
+                        <span className="rec-box__v">{g.recommendation}</span>
+                        <button type="button" className="link link--quiet" onClick={() => setEditingRec(g.id)}>Edit</button>
+                      </div>
+                    ) : (
+                      <button type="button" className="link link--quiet rec-add" onClick={() => setEditingRec(g.id)}>
+                        + Add recommendation
+                      </button>
+                    )}
+
                     <ul className="notes notes--fnd">
                       {notes.map((o) => (
                         <li key={o.id}>

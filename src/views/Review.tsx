@@ -1,18 +1,32 @@
-import { useState } from "react";
-import type { Study } from "../types";
-import { studySus, taskStats } from "../logic";
+import { useEffect, useState } from "react";
+import type { Study, StudyMeta } from "../types";
+import { loadStudy } from "../store";
+import { severityLabel, studySus, susGrade, taskStats } from "../logic";
 import { outcomeCounts } from "../exporters";
 import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural } from "../shared";
 
 /* Step 4: Clean executive Results report.
-   Compact metric strip → Rainbow Sheet matrix → Ranked Key Findings with expandable evidence.
-   Note-sorting lives cleanly in Step 3 (Sort notes), never mixed into the report. */
-export function Review({ study, onPlay, onEditInSort }: {
+   Compact metric strip → optional Before/After Round Comparison → Rainbow Sheet matrix →
+   Prioritized Key Findings (Severity × People) with Recommendations & Highlight Reel playback. */
+export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }: {
   study: Study;
+  otherStudies: StudyMeta[];
   onPlay: (sessionId: string, t: number) => void;
+  onPlayReel: (groupId: string) => void;
   onEditInSort: (taskId?: string) => void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"priority" | "freq">("priority");
+  const [compareId, setCompareId] = useState<string>("");
+  const [baseline, setBaseline] = useState<Study | null>(null);
+
+  useEffect(() => {
+    if (!compareId) { setBaseline(null); return; }
+    let cancelled = false;
+    loadStudy(compareId).then((loaded) => { if (!cancelled) setBaseline(loaded); });
+    return () => { cancelled = true; };
+  }, [compareId]);
+
   const sessions = study.sessions.filter((x) => x.done || Object.keys(x.outcomes).length);
   const N = sessions.length;
   const toSort = (taskId: string) => (everyonePassed(study, taskId) ? [] : study.observations.filter((o) => o.taskId === taskId && !isSorted(study, o)));
@@ -28,9 +42,20 @@ export function Review({ study, onPlay, onEditInSort }: {
       const ppl = [...new Set(notes.map((o) => label(o.participantId)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       const taskIdx = study.tasks.findIndex((t) => t.id === g.taskId);
       const task = study.tasks[taskIdx]?.title ?? "";
-      return { g, notes, ppl, count: ppl.length, taskIdx, task };
+      const reelClips = notes.filter((o) => hasRec(o.participantId)).length;
+      return { g, notes, ppl, count: ppl.length, taskIdx, task, reelClips };
     })
-    .sort((a, b) => b.count - a.count);
+    .sort((a, b) => sortBy === "priority"
+      ? (b.g.severity ?? 0) - (a.g.severity ?? 0) || b.count - a.count
+      : b.count - a.count || (b.g.severity ?? 0) - (a.g.severity ?? 0));
+
+  const baseAll = baseline ? taskStats(baseline) : null;
+  const baseSus = baseline ? studySus(baseline) : null;
+  const deltaText = (cur: number | null, prev: number | null, suffix = "") => {
+    if (cur === null || prev === null) return null;
+    const diff = Math.round((cur - prev) * 10) / 10;
+    return { diff, text: `${diff > 0 ? "+" : ""}${diff}${suffix}` };
+  };
 
   return (
     <>
@@ -69,10 +94,100 @@ export function Review({ study, onPlay, onEditInSort }: {
           <div className="kpi">
             <span className="kpi__l">Usability score</span>
             <b className="kpi__v">{Math.round(sus.avg)}</b>
-            <span className="kpi__s">{sus.avg >= 68 ? "Above average (68)" : "Below average (68)"}</span>
+            <span className="kpi__s">Grade {susGrade(sus.avg)} · {sus.avg >= 68 ? "Above avg" : "Below avg"}</span>
           </div>
         )}
       </section>
+
+      {/* Before/After Round Comparison (when other saved tests exist) */}
+      {otherStudies.length > 0 && (
+        <section className="panel rsec cmp-panel" aria-label="Round comparison">
+          <div className="panel__h panel__h--wrap">
+            <div>
+              <h2>Compare with an earlier round</h2>
+              <p className="panel__sub">Benchmark pass rate, ease, and SUS against any saved test</p>
+            </div>
+            <div className="cmp-ctrl">
+              <label className="sr" htmlFor="cmp-select">Baseline study</label>
+              <select
+                id="cmp-select"
+                className="input cmp-select"
+                value={compareId}
+                onChange={(e) => setCompareId(e.target.value)}
+              >
+                <option value="">Select a saved test…</option>
+                {otherStudies.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title || "Untitled test"} ({plural(m.sessions, "session")})
+                  </option>
+                ))}
+              </select>
+              {compareId && (
+                <button type="button" className="link link--quiet" onClick={() => setCompareId("")}>Clear</button>
+              )}
+            </div>
+          </div>
+
+          {baseline && baseAll && (
+            <div className="cmp-body">
+              <div className="cmp-deltas">
+                {(() => {
+                  const d = deltaText(all.rate, baseAll.rate, "%");
+                  return (
+                    <div className="cmp-stat">
+                      <span>Pass rate</span>
+                      <b>{baseAll.rate === null ? "–" : `${baseAll.rate}%`} → {all.rate === null ? "–" : `${all.rate}%`}</b>
+                      {d && <em className={"delta " + (d.diff > 0 ? "delta--up" : d.diff < 0 ? "delta--down" : "")}>{d.text}</em>}
+                    </div>
+                  );
+                })()}
+                {(all.seq !== null || baseAll.seq !== null) && (() => {
+                  const d = deltaText(all.seq, baseAll.seq);
+                  return (
+                    <div className="cmp-stat">
+                      <span>Avg ease (1–7)</span>
+                      <b>{baseAll.seq ?? "–"} → {all.seq ?? "–"}</b>
+                      {d && <em className={"delta " + (d.diff > 0 ? "delta--up" : d.diff < 0 ? "delta--down" : "")}>{d.text}</em>}
+                    </div>
+                  );
+                })()}
+                {(sus || baseSus) && (() => {
+                  const d = deltaText(sus ? Math.round(sus.avg) : null, baseSus ? Math.round(baseSus.avg) : null);
+                  return (
+                    <div className="cmp-stat">
+                      <span>SUS score</span>
+                      <b>{baseSus ? Math.round(baseSus.avg) : "–"} → {sus ? Math.round(sus.avg) : "–"}</b>
+                      {d && <em className={"delta " + (d.diff > 0 ? "delta--up" : d.diff < 0 ? "delta--down" : "")}>{d.text}</em>}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div className="cmp-tasks">
+                {study.tasks.map((t, i) => {
+                  const match = baseline.tasks.find((bt) => bt.title.trim().toLowerCase() === t.title.trim().toLowerCase()) ?? baseline.tasks[i];
+                  const curSt = taskStats(study, t.id);
+                  const prevSt = match ? taskStats(baseline, match.id) : null;
+                  const d = deltaText(curSt.rate, prevSt?.rate ?? null, "%");
+                  return (
+                    <div key={t.id} className="cmp-trow">
+                      <span className="cmp-trow__name"><b>{i + 1}.</b> {t.title}</span>
+                      <span className="cmp-trow__vals">
+                        <span className="muted">{prevSt?.rate === null || prevSt === null ? "–" : `${prevSt.rate}%`}</span>
+                        <span className="muted" aria-hidden="true">→</span>
+                        <b>{curSt.rate === null ? "–" : `${curSt.rate}%`}</b>
+                      </span>
+                      <span className="cmp-trow__d">
+                        {d ? <em className={"delta " + (d.diff > 0 ? "delta--up" : d.diff < 0 ? "delta--down" : "")}>{d.text}</em> : <span className="muted">–</span>}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Section 1: Rainbow Sheet — Results by task */}
       <section className="panel rsec">
@@ -135,14 +250,20 @@ export function Review({ study, onPlay, onEditInSort }: {
         <div className="panel__h panel__h--wrap">
           <div>
             <h2>Key findings</h2>
-            <p className="panel__sub">Ranked by how many participants experienced each pattern · Click a row to inspect notes</p>
+            <p className="panel__sub">Click any finding to inspect evidence, recommendations, or video clips</p>
           </div>
-          <button type="button" className="link" onClick={() => onEditInSort()}>Edit in Sort notes</button>
+          <div className="rfnd-tools">
+            <div className="seg" role="group" aria-label="Sort findings by">
+              <button type="button" className={"seg__b" + (sortBy === "priority" ? " is-on" : "")} onClick={() => setSortBy("priority")}>Priority</button>
+              <button type="button" className={"seg__b" + (sortBy === "freq" ? " is-on" : "")} onClick={() => setSortBy("freq")}>Most frequent</button>
+            </div>
+            <button type="button" className="link" onClick={() => onEditInSort()}>Edit in Sort</button>
+          </div>
         </div>
 
         {ranked.length > 0 ? (
           <ol className="rlist">
-            {ranked.map(({ g, notes, ppl, count, taskIdx, task }) => {
+            {ranked.map(({ g, notes, ppl, count, taskIdx, task, reelClips }) => {
               const isOpen = expanded === g.id;
               const pct = Math.round((count / Math.max(1, N)) * 100);
               return (
@@ -154,12 +275,16 @@ export function Review({ study, onPlay, onEditInSort }: {
                     onClick={() => setExpanded(isOpen ? null : g.id)}
                   >
                     <div className="rfnd__main">
-                      <b>{g.title}</b>
+                      <div className="rfnd__title-row">
+                        {g.severity && <span className={"sev-tag sev-tag--" + g.severity}>{severityLabel(g.severity)}</span>}
+                        <b>{g.title}</b>
+                      </div>
                       <div className="rfnd__sub">
                         {task && <span>Task {taskIdx + 1}: {task}</span>}
                         <span className="pchips">
                           {ppl.map((p) => <span key={p} className="pchip">{p}</span>)}
                         </span>
+                        {reelClips > 0 && <span className="reel-chip">▶ {plural(reelClips, "clip")}</span>}
                       </div>
                     </div>
                     <div className="rfnd__meter">
@@ -171,6 +296,12 @@ export function Review({ study, onPlay, onEditInSort }: {
 
                   {isOpen && (
                     <div className="rfnd__body">
+                      {g.recommendation && (
+                        <div className="rec-box rec-box--report">
+                          <span className="rec-box__k">Recommendation</span>
+                          <span className="rec-box__v">{g.recommendation}</span>
+                        </div>
+                      )}
                       <ul className="notes notes--fnd">
                         {notes.map((o) => (
                           <li key={o.id}>
@@ -186,6 +317,11 @@ export function Review({ study, onPlay, onEditInSort }: {
                         ))}
                       </ul>
                       <div className="rfnd__foot">
+                        {reelClips > 0 && (
+                          <button type="button" className="btn btn--small btn--primary" onClick={() => onPlayReel(g.id)}>
+                            <Icon n="play" size={11} />Play highlight reel ({reelClips})
+                          </button>
+                        )}
                         <button type="button" className="link link--quiet" onClick={() => onEditInSort(g.taskId)}>
                           Edit finding in Sort notes →
                         </button>

@@ -29,15 +29,53 @@ const csvCell = (v: string) => (/[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') +
 
 export function rainbowCsv(s: Study): string {
   const ps = participants(s);
-  const head = ["Task", "Finding", ...ps, "Frequency"];
+  const head = ["Task", "Finding", "Severity", "Recommendation", ...ps, "Frequency"];
   const lines = [head];
   for (const t of s.tasks) {
     for (const g of s.groups.filter((x) => x.taskId === t.id)) {
       const cells = groupCells(s, g);
-      lines.push([t.title, g.title, ...ps.map((p) => (cells[p] || []).map((o) => (o.tag === "note" ? `${fmt(o.t)} ${o.note}` : `${fmt(o.t)} ${o.tag}: ${o.note}`)).join(" | ")), `${Object.keys(cells).length}/${ps.length}`]);
+      lines.push([
+        t.title,
+        g.title,
+        g.severity ? severityLabel(g.severity) : "",
+        g.recommendation ?? "",
+        ...ps.map((p) => (cells[p] || []).map((o) => (o.tag === "note" ? `${fmt(o.t)} ${o.note}` : `${fmt(o.t)} ${o.tag}: ${o.note}`)).join(" | ")),
+        `${Object.keys(cells).length}/${ps.length}`,
+      ]);
     }
   }
   return lines.map((r) => r.map(csvCell).join(",")).join("\n");
+}
+
+/* Linear / Jira / GitHub Issues-compatible CSV export for turning usability findings straight into tickets. */
+export function issuesCsv(s: Study): string {
+  const ps = participants(s);
+  const n = ps.length;
+  const prioMap: Record<number, string> = { 4: "Urgent", 3: "High", 2: "Medium", 1: "Low" };
+  const ranked = rankedFindings(s, (g) => frequency(s, g));
+  const head = ["Title", "Description", "Priority", "Labels", "Task", "Affected"];
+  const lines: string[][] = [head];
+  for (const r of ranked) {
+    const notes = s.observations.filter((o) => o.groupId === r.g.id).sort((a, b) => a.t - b.t);
+    const parts: string[] = [];
+    parts.push(`Observed in ${r.f} of ${n} participants during "${s.title}".`);
+    if (r.t) parts.push(`Task: ${r.t.title}`);
+    if (r.g.recommendation) parts.push(`\nRecommendation:\n${r.g.recommendation}`);
+    if (notes.length) {
+      parts.push("\nEvidence:");
+      for (const o of notes) parts.push(`- ${o.participantId} (${fmt(o.t)}): ${o.note}`);
+    }
+    const labels = ["usability", r.g.severity ? severityLabel(r.g.severity).toLowerCase() : ""].filter(Boolean).join(", ");
+    lines.push([
+      r.g.title,
+      parts.join("\n"),
+      r.g.severity ? prioMap[r.g.severity] : "Medium",
+      labels,
+      r.t?.title ?? "",
+      `${r.f}/${n}`,
+    ]);
+  }
+  return lines.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 export function briefMarkdown(s: Study): string {
@@ -58,7 +96,10 @@ export function briefMarkdown(s: Study): string {
   out.push("", "## Top findings", "");
   const ranked = rankedFindings(s, (g) => frequency(s, g));
   if (!ranked.length) out.push("No findings grouped yet.");
-  for (const r of ranked) out.push(`- ${r.g.severity ? `[${severityLabel(r.g.severity)}] ` : ""}**${r.g.title}** — ${r.f} of ${n} participants${r.t ? ` (${r.t.title})` : ""}`);
+  for (const r of ranked) {
+    out.push(`- ${r.g.severity ? `[${severityLabel(r.g.severity)}] ` : ""}**${r.g.title}** — ${r.f} of ${n} participants${r.t ? ` (${r.t.title})` : ""}`);
+    if (r.g.recommendation) out.push(`  - Recommendation: ${r.g.recommendation}`);
+  }
   const quotes = s.observations.filter((o) => o.tag === "quote");
   if (quotes.length) {
     out.push("", "## Quotes", "");
@@ -151,7 +192,7 @@ export function reportHtml(s: Study): string {
     return `<tr><td>${i + 1}. ${esc(t.title)}</td>${OUTCOMES.map((o) => `<td class="n">${c[o.id] || ""}</td>`).join("")}<td class="n">${st.rate === null ? "–" : st.rate + "%"}</td><td class="n">${st.seq ?? "–"}</td></tr>`;
   }).join("");
   const findings = ranked.length
-    ? `<ol class="findings">${ranked.map((r) => `<li><span class="sev s${r.g.severity ?? 0}">${severityLabel(r.g.severity)}</span><b>${esc(r.g.title)}</b><small>${r.f} of ${ps.length} participants${r.t ? " · " + esc(r.t.title) : ""}</small></li>`).join("")}</ol>`
+    ? `<ol class="findings">${ranked.map((r) => `<li><span class="sev s${r.g.severity ?? 0}">${severityLabel(r.g.severity)}</span><b>${esc(r.g.title)}</b><small>${r.f} of ${ps.length} participants${r.t ? " · " + esc(r.t.title) : ""}</small>${r.g.recommendation ? `<p class="rec">Recommendation: ${esc(r.g.recommendation)}</p>` : ""}</li>`).join("")}</ol>`
     : "<p class=muted>No findings grouped yet.</p>";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · usability report</title>
@@ -167,7 +208,7 @@ h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}h2{font-
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 th{font-size:12px;color:var(--mut);font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}
 .findings{padding:0;list-style:none;margin:0}.findings li{display:grid;grid-template-columns:96px 1fr;gap:2px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
-.findings small{grid-column:2}.sev{grid-row:span 2;align-self:start;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;text-align:center;background:#eef1f1;color:var(--mut)}
+.findings small{grid-column:2}.findings .rec{grid-column:2;margin:6px 0 0;font-size:13px;color:#0055aa;font-weight:500}.sev{grid-row:span 3;align-self:start;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;text-align:center;background:#eef1f1;color:var(--mut)}
 .s4{background:#fde2e1;color:#8c1d18}.s3{background:#fdebd3;color:#7a4300}.s2{background:#fff6cc;color:#5c4b00}.s1{background:#e3f1ec;color:#1d5c46}
 blockquote{margin:0 0 12px;padding:12px 16px;background:#f6f7f7;border-radius:10px;font-style:italic}blockquote small{display:block;font-style:normal;margin-top:4px}
 footer{margin-top:48px;font-size:12px;color:var(--mut)}
@@ -183,4 +224,149 @@ ${qs.length ? `<h2>Research questions</h2><ul>${qs.map((q) => `<li>${esc(q)}</li
 ${quotes.length ? `<h2>In their words</h2>${quotes.map((q) => `<blockquote>${esc(q.note)}<small>${esc(q.participantId)} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</small></blockquote>`).join("")}` : ""}
 <footer>Made with Thinkaloud Kit. Success leaves out skipped tasks. SUS grades follow the Sauro-Lewis curve.</footer>
 </main></body></html>`;
+}
+
+/* Self-contained 16:9 stakeholder slide deck: keyboard arrow navigation in browser + print-to-PDF slides. */
+export function slideDeckHtml(s: Study): string {
+  const ps = participants(s);
+  const all = taskStats(s);
+  const sus = studySus(s);
+  const ranked = rankedFindings(s, (g) => frequency(s, g));
+  const quotes = s.observations.filter((o) => o.tag === "quote" || /^["“'‘]/.test(o.note));
+  const dateStr = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
+  const slides: string[] = [];
+
+  // Slide 1: Cover
+  slides.push(`
+    <section class="slide slide--cover">
+      <p class="eyebrow">Usability Study Report</p>
+      <h1>${esc(s.title)}</h1>
+      ${s.goal ? `<p class="lede">${esc(s.goal)}</p>` : ""}
+      <div class="cover-meta">
+        <span>${ps.length} participant${ps.length === 1 ? "" : "s"}</span>
+        <span>${s.tasks.length} task${s.tasks.length === 1 ? "" : "s"}</span>
+        <span>${ranked.length} finding${ranked.length === 1 ? "" : "s"}</span>
+        <span>${esc(dateStr)}</span>
+      </div>
+    </section>
+  `);
+
+  // Slide 2: Executive KPIs + Rainbow Sheet
+  const rows = s.tasks.map((t, i) => {
+    const st = taskStats(s, t.id);
+    const cells = s.sessions.map((ss) => {
+      const o = ss.outcomes[t.id];
+      const sym = o === "pass" ? "✓" : o === "struggle" ? "≈" : o === "fail" ? "✕" : "–";
+      return `<td><span class="dot d-${o ?? "none"}">${sym}</span></td>`;
+    }).join("");
+    return `<tr><th scope="row">${i + 1}. ${esc(t.title)}</th>${cells}<td class="num">${st.rate === null ? "–" : st.rate + "%"}</td></tr>`;
+  }).join("");
+
+  slides.push(`
+    <section class="slide">
+      <p class="eyebrow">Overview</p>
+      <h2>Study metrics &amp; task outcomes</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Task pass rate</span><b>${all.rate === null ? "–" : all.rate + "%"}</b><small>${all.pass} of ${all.total} attempts</small></div>
+        <div class="kpi"><span>Participants</span><b>${ps.length}</b><small>${s.observations.length} notes logged</small></div>
+        <div class="kpi"><span>Findings</span><b>${ranked.length}</b><small>${ranked.filter((r) => (r.g.severity ?? 0) >= 3).length} major or critical</small></div>
+        ${sus ? `<div class="kpi"><span>SUS score</span><b>${sus.avg}</b><small>Grade ${susGrade(sus.avg)} (68 avg)</small></div>` : all.seq !== null ? `<div class="kpi"><span>Avg ease</span><b>${all.seq}/7</b><small>Post-task rating</small></div>` : ""}
+      </div>
+      <table class="matrix">
+        <thead><tr><th>Task</th>${s.sessions.map((ss) => `<th>${esc(ss.label)}</th>`).join("")}<th class="num">Pass rate</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </section>
+  `);
+
+  // Slides 3+: Findings (up to 3 per slide)
+  for (let i = 0; i < ranked.length; i += 3) {
+    const chunk = ranked.slice(i, i + 3);
+    const cards = chunk.map((r) => {
+      const sampleQuote = s.observations.find((o) => o.groupId === r.g.id && (o.tag === "quote" || /^["“'‘]/.test(o.note)))
+        ?? s.observations.find((o) => o.groupId === r.g.id);
+      return `
+        <div class="fcard">
+          <div class="fcard__top">
+            <span class="sev s${r.g.severity ?? 0}">${severityLabel(r.g.severity)}</span>
+            <span class="freq">${r.f} of ${ps.length} participants${r.t ? " · " + esc(r.t.title) : ""}</span>
+          </div>
+          <h3>${esc(r.g.title)}</h3>
+          ${r.g.recommendation ? `<p class="rec"><strong>Recommendation:</strong> ${esc(r.g.recommendation)}</p>` : ""}
+          ${sampleQuote ? `<p class="ev">${esc(sampleQuote.note)} <span>— ${esc(sampleQuote.participantId)}</span></p>` : ""}
+        </div>
+      `;
+    }).join("");
+    slides.push(`
+      <section class="slide">
+        <p class="eyebrow">Key findings ${ranked.length > 3 ? `(${i + 1}–${Math.min(i + 3, ranked.length)} of ${ranked.length})` : ""}</p>
+        <h2>Prioritized findings &amp; recommendations</h2>
+        <div class="fcards">${cards}</div>
+      </section>
+    `);
+  }
+
+  // Final Slide: Quotes (if any)
+  if (quotes.length) {
+    slides.push(`
+      <section class="slide">
+        <p class="eyebrow">Participant voices</p>
+        <h2>In their own words</h2>
+        <div class="quotes">
+          ${quotes.slice(0, 6).map((q) => `<blockquote>${esc(q.note)}<cite>${esc(q.participantId)} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</cite></blockquote>`).join("")}
+        </div>
+      </section>
+    `);
+  }
+
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(s.title)} · Slide Deck</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111214;color:#1d1d1f;font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;padding:32px 24px 80px;display:grid;gap:28px;justify-items:center}
+.toolbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;background:rgba(28,28,30,.92);color:#f5f5f7;font-size:13px;backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.35);z-index:10}
+.toolbar button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:5px 12px;border-radius:999px;font:600 13px/1 inherit;cursor:pointer}
+.toolbar button:hover{background:rgba(255,255,255,.18)}
+.slide{width:min(1120px,100%);aspect-ratio:16/9;background:#fff;border-radius:18px;padding:52px 60px;display:flex;flex-direction:column;justify-content:flex-start;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.slide--cover{justify-content:center;background:linear-gradient(155deg,#ffffff 0%,#f0f5ff 100%)}
+.eyebrow{margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#0066cc}
+h1{margin:0;font-size:48px;line-height:1.1;letter-spacing:-.03em;max-width:820px}
+h2{margin:0 0 24px;font-size:30px;line-height:1.2;letter-spacing:-.02em}
+.lede{margin:18px 0 0;font-size:21px;line-height:1.45;color:#515156;max-width:740px}
+.cover-meta{margin-top:40px;display:flex;flex-wrap:wrap;gap:24px;font-size:15px;font-weight:600;color:#6e6e73}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+.kpi{padding:14px 18px;border-radius:12px;background:#f5f5f7;border:1px solid #e5e5ea}
+.kpi span{display:block;font-size:12px;font-weight:600;color:#6e6e73}
+.kpi b{display:block;font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:2px 0}
+.kpi small{font-size:12px;color:#6e6e73}
+.matrix{width:100%;border-collapse:collapse;font-size:14px}
+.matrix th,.matrix td{padding:9px 8px;border-bottom:1px solid #e5e5ea;text-align:center}
+.matrix th:first-child{text-align:left;font-weight:600}
+.matrix thead th{font-size:12px;color:#6e6e73;font-weight:600}
+.matrix .num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:700}
+.d-pass{background:#e3f5e8;color:#1d7a33}.d-struggle{background:#fef1dc;color:#8a5200}.d-fail{background:#fde2e2;color:#b91c1c}.d-skipped,.d-none{background:#f2f2f4;color:#8e8e93}
+.fcards{display:grid;gap:14px}
+.fcard{padding:16px 20px;border-radius:14px;background:#f8f8fa;border:1px solid #e5e5ea}
+.fcard__top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sev{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:#e8e8ed;color:#515156}
+.s4{background:#fde2e2;color:#b91c1c}.s3{background:#fef1dc;color:#8a5200}.s2{background:#eef4ff;color:#0066cc}.s1{background:#e3f5e8;color:#1d7a33}
+.freq{font-size:12px;font-weight:600;color:#6e6e73}
+.fcard h3{margin:0;font-size:18px;line-height:1.3}
+.rec{margin:6px 0 0;font-size:14px;color:#0055aa}
+.ev{margin:6px 0 0;font-size:13px;color:#515156;font-style:italic}
+.ev span{font-style:normal;color:#6e6e73}
+.quotes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+blockquote{margin:0;padding:18px 20px;border-radius:14px;background:#f7f4ff;border:1px solid #e6dcff;font-size:16px;line-height:1.45;color:#3b1d78;font-style:italic}
+blockquote cite{display:block;margin-top:10px;font-style:normal;font-size:12px;font-weight:600;color:#6e6e73}
+@page{size:16in 9in landscape;margin:0}
+@media print{body{background:#fff;padding:0;gap:0}.toolbar{display:none}.slide{width:100vw;height:100vh;border-radius:0;box-shadow:none;page-break-after:always}}
+</style></head><body>
+${slides.join("\n")}
+<div class="toolbar">
+  <span>${slides.length} slides · Press Print (Cmd/Ctrl+P) to save as PDF</span>
+  <button type="button" onclick="window.print()">Print / Save PDF</button>
+</div>
+</body></html>`;
 }
