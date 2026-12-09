@@ -45,15 +45,12 @@ export function Session({ study, session, live, setLive, update, elapsed, record
   const [capErr, setCapErr] = useState<string | null>(null);
   const [, tick] = useState(0);
   const field = useRef<HTMLInputElement>(null);
-  const shown = useRef<string | null>(null);
   const recRef = useRef<SpeechRec | null>(null);
   const keepListening = useRef(false);
   const elapsedRef = useRef(elapsed);
   elapsedRef.current = elapsed;
 
   const speechSupported = typeof window !== "undefined" && !!getSpeechCtor();
-  const enter = !!task && shown.current !== task.id + (live.ease ? "e" : "");
-  useEffect(() => { if (task) shown.current = task.id + (live.ease ? "e" : ""); });
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(id); }, []);
   useEffect(() => { if (!live.ease) field.current?.focus(); }, [i, live.ease]);
 
@@ -223,7 +220,7 @@ export function Session({ study, session, live, setLive, update, elapsed, record
           }
           if (n > i) return <div key={k.id} className="row row--todo"><Mark /><span className="r-title">{n + 1}. {k.title}</span></div>;
           return (
-            <section key={k.id} className={"open" + (enter ? " enter" : "")} aria-labelledby="cur-task">
+            <section key={`${k.id}-${live.ease ? "ease" : "task"}`} className="open enter" aria-labelledby="cur-task">
               <p className="open__n">Task {n + 1} of {T.length}</p>
               <h2 id="cur-task">{k.title}</h2>
               {live.ease ? (

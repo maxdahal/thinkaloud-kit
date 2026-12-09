@@ -46,11 +46,11 @@ export function Workspace({
   const title = study.title && study.title !== "Untitled study" ? study.title : "New test";
   const inStudyPage = page === "create" || page === "sessions" || page === "sort" || page === "review";
 
-  const steps: { id: Tab; label: string; short: string }[] = [
-    { id: "create", label: "Script", short: "Script" },
-    { id: "sessions", label: "Sessions", short: "Sessions" },
-    { id: "sort", label: "Sort notes", short: "Sort" },
-    { id: "review", label: "Results", short: "Results" },
+  const steps: { id: Tab; label: string; locked: boolean; lockReason?: string }[] = [
+    { id: "create", label: "Script", locked: false },
+    { id: "sessions", label: "Sessions", locked: named === 0, lockReason: "Add at least one task in Script first" },
+    { id: "sort", label: "Sort notes", locked: done === 0, lockReason: "Finish at least one session first" },
+    { id: "review", label: "Results", locked: done === 0, lockReason: "Finish at least one session first" },
   ];
   const currentIdx = steps.findIndex((s) => s.id === page);
 
@@ -83,8 +83,8 @@ export function Workspace({
           ? `${done} of ${totalSessions} finished · click a row for notes`
           : "Run sessions one participant at a time",
       actions: liveLabel ? (
-        <button type="button" className="btn btn--primary" onClick={onResume}>
-          <span className="rec-dot" aria-hidden="true" />Resume {liveLabel}
+        <button type="button" className={"btn " + (done > 0 ? "btn--live" : "btn--primary")} onClick={onResume}>
+          <span className="rec-dot rec-dot--pulse" aria-hidden="true" />Resume {liveLabel}
         </button>
       ) : (
         <button type="button" className="btn" onClick={onStart}>+ Start {next}</button>
@@ -152,7 +152,7 @@ export function Workspace({
   const nextBar = stepNext[page];
   const dotTone = liveLabel ? "live" : study.completedAt ? "ok" : "active";
   const cycleTheme = () => onTheme(theme === "auto" ? "light" : theme === "light" ? "dark" : "auto");
-  const isWide = page === "home" || page === "sort" || page === "personas";
+  const isWide = page === "home" || page === "personas" || inStudyPage;
 
   return (
     <div className="app-shell">
@@ -230,7 +230,7 @@ export function Workspace({
 
       <div className="studio__main">
         {page !== "home" && (
-          <header className="studio__head studio__head--sub">
+          <header className={"studio__head studio__head--sub" + (inStudyPage ? " studio__head--study" : "")}>
             <div className={"studio__head-in" + (isWide ? " studio__head-in--wide" : "")}>
               <div className="studio__hgroup">
                 {inStudyPage && (
@@ -246,17 +246,28 @@ export function Workspace({
                           const isCurrent = i === currentIdx;
                           const isPast = i < currentIdx;
                           return (
-                            <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : " is-next")}>
-                              {isPast ? (
+                            <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : s.locked ? " is-locked" : " is-next")}>
+                              {isCurrent ? (
+                                <span className="seq-label" aria-current="step">
+                                  <span className="seq-n" aria-hidden="true">{i + 1}</span>
+                                  <span>{s.label}</span>
+                                </span>
+                              ) : isPast ? (
                                 <button type="button" className="seq-link" onClick={() => onGo(s.id)} title={`Go back to edit ${s.label}`}>
                                   <span className="seq-n" aria-hidden="true"><CheckIcon /></span>
-                                  <span>{s.short}</span>
+                                  <span>{s.label}</span>
                                 </button>
                               ) : (
-                                <span className="seq-label" aria-current={isCurrent ? "step" : undefined}>
+                                <button
+                                  type="button"
+                                  className={"seq-link " + (s.locked ? "seq-link--locked" : "seq-link--future")}
+                                  disabled={s.locked}
+                                  onClick={() => onGo(s.id)}
+                                  title={s.locked ? s.lockReason : `Go to ${s.label}`}
+                                >
                                   <span className="seq-n" aria-hidden="true">{i + 1}</span>
-                                  <span>{s.short}</span>
-                                </span>
+                                  <span>{s.label}</span>
+                                </button>
                               )}
                               {i < steps.length - 1 && <span className="seq-sep" aria-hidden="true">›</span>}
                             </li>
