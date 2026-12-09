@@ -5,7 +5,7 @@ import { TEMPLATES, moveTask, pruneTaskReferences } from "../logic";
 import { plural, type Say, type Update } from "../shared";
 
 /* Step 1: the test and its tasks, edited in place. */
-export function Create({ study, update, say }: { study: Study; update: Update; say: Say }) {
+export function Create({ study, update, say, focusTaskToken = 0 }: { study: Study; update: Update; say: Say; focusTaskToken?: number }) {
   const [menu, setMenu] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [confirmTaskId, setConfirmTaskId] = useState<string | null>(null);
@@ -59,6 +59,11 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
     else if (e.key === "End") nextIdx = items.length - 1;
     items[nextIdx]?.focus();
   };
+  // after creating a test from NewTestDialog, put the cursor straight into Task 1's title
+  useEffect(() => {
+    if (!focusTaskToken) return;
+    list.current?.querySelector<HTMLInputElement>(".tcard input")?.focus();
+  }, [focusTaskToken]);
   // after "Add a task", put the cursor in the new task's name once it's on screen
   useEffect(() => {
     if (!focusNew.current) return;
@@ -121,24 +126,25 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
   const used = study.sessions.length > 0;
   return (
     <>
-      <section className="panel form-card">
-        <h2 className="form-card__h">Test details</h2>
-        <div className="field">
-          <label htmlFor="name">Test name</label>
-          <input className="input" id="name" value={study.title === "Untitled study" ? "" : study.title} placeholder="e.g. Checkout test" onChange={(e) => update((s) => ({ ...s, title: e.target.value }))} />
-        </div>
-        <div className="field">
-          <label htmlFor="goal">What do you want to learn?</label>
-          <textarea className="input" id="goal" rows={2} value={study.goal} placeholder="One sentence is enough" onChange={(e) => update((s) => ({ ...s, goal: e.target.value }))} />
+      <section className="script-meta" aria-label="Test details">
+        <div className="script-meta__grid">
+          <div className="field">
+            <label htmlFor="name">Test name</label>
+            <input className="input input--title" id="name" value={study.title === "Untitled study" ? "" : study.title} placeholder="e.g. Checkout flow v2" onChange={(e) => update((s) => ({ ...s, title: e.target.value }))} />
+          </div>
+          <div className="field">
+            <label htmlFor="goal">Goal <span className="muted normal">(optional)</span></label>
+            <input className="input" id="goal" value={study.goal} placeholder="What do you want to learn?" onChange={(e) => update((s) => ({ ...s, goal: e.target.value }))} />
+          </div>
         </div>
         <details className="form-extra" open={!!(study.questions?.trim() || study.observer?.trim())}>
-          <summary>Optional: Research questions &amp; observer name</summary>
+          <summary>Research questions &amp; observer name</summary>
           <div className="field">
-            <label htmlFor="questions">Research questions <span className="muted normal">(one per line, included in reports)</span></label>
+            <label htmlFor="questions">Research questions <span className="muted normal">(one per line)</span></label>
             <textarea className="input" id="questions" rows={3} value={study.questions ?? ""} placeholder="e.g. Can shoppers find shipping costs before checkout?" onChange={(e) => update((s) => ({ ...s, questions: e.target.value }))} />
           </div>
           <div className="field field--short">
-            <label htmlFor="observer">Observer name <span className="muted normal">(used when merging notes)</span></label>
+            <label htmlFor="observer">Observer name</label>
             <input className="input" id="observer" value={study.observer ?? ""} placeholder="Optional" onChange={(e) => update((s) => ({ ...s, observer: e.target.value }))} />
           </div>
         </details>
@@ -156,7 +162,7 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
           </div>
         </div>
       )}
-      <p className="muted">Participants try these one at a time, in this order.{used && " Sessions you've run keep their notes when you edit a task."}</p>
+      {used && <p className="muted small tasks-note">Sessions you've run keep their notes when you edit a task.</p>}
       <div ref={list}>
         {tasks.map((t, i) => (
           <div className="tcard" key={t.id}>
@@ -220,7 +226,6 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
           </div>
         </div>
       </div>
-      <p className="muted small saved-note">Changes save as you type.</p>
     </>
   );
 }

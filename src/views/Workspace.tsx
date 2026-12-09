@@ -73,7 +73,11 @@ export function Workspace({
     },
     create: {
       title: "Script",
-      sub: named ? `${plural(named, "task")} · saves as you type` : "Name your test and write the tasks to read aloud",
+      sub: named
+        ? `${plural(named, "task")} · saves as you type`
+        : study.title && study.title !== "Untitled study"
+          ? "Write the tasks you'll read aloud"
+          : "Name your test and write the tasks to read aloud",
     },
     sessions: {
       title: "Sessions",
@@ -213,7 +217,7 @@ export function Workspace({
               <ShareIcon />
               {needsBackup && <span className="topbar__dot" aria-hidden="true" />}
             </button>
-            <button type="button" className="btn btn--primary topbar__cta" onClick={onOpenNew}>
+            <button type="button" className={"btn topbar__cta" + (inStudyPage ? "" : " btn--primary")} onClick={onOpenNew}>
               <PlusIcon /><span>New test</span>
             </button>
           </div>

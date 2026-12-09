@@ -82,6 +82,7 @@ function Shell() {
   const [workspaceConflict, setWorkspaceConflict] = useState<{ studies: Study[]; personas: Persona[]; conflictCount: number } | null>(null);
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
+  const [focusTaskToken, setFocusTaskToken] = useState(0);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
 
@@ -258,14 +259,6 @@ function Shell() {
           ? "sessions"
           : "create");
     go(dest);
-  };
-  const create = () => {
-    const fresh: Study = { ...blankStudy(), tasks: [{ id: uid(), title: "", prompt: "", success: "" }] };
-    setCurrentId(fresh.id);
-    setStudy(fresh);
-    setActive(true);
-    setLive(IDLE);
-    go("create");
   };
   const sample = async () => { await replaceStudy(demoStudy(), true); go("review"); say("This is a sample with 5 sessions. Nothing in it is real."); };
   const backup = () => {
@@ -502,23 +495,36 @@ function Shell() {
     }
   };
   const pickFile = (mode: "restore" | "merge") => { fileMode.current = mode; fileRef.current?.click(); };
-  const newTest = async () => {
+  const startFreshTest = async (title = "", goal = "") => {
     const old = study;
     const hadOld = active && hasContent(old);
     if (hadOld) await save(old);
-    const fresh: Study = { ...blankStudy(), tasks: [{ id: uid(), title: "", prompt: "", success: "" }] };
+    const cleanTitle = title.trim();
+    const cleanGoal = goal.trim();
+    const fresh: Study = {
+      ...blankStudy(),
+      title: cleanTitle || "Untitled study",
+      goal: cleanGoal,
+      tasks: [{ id: uid(), title: "", prompt: "", success: "" }],
+      savedAt: Date.now(),
+    };
     setCurrentId(fresh.id);
     setStudy(fresh);
     setActive(true);
     setLive(IDLE);
     setDataOpen(false);
     setSwitchOpen(false);
+    setNewTestOpen(false);
+    if (cleanTitle || cleanGoal) await save(fresh);
+    await syncActiveLocalMirror(cleanTitle || cleanGoal ? fresh : null);
     await refreshLibrary();
+    setFocusTaskToken((n) => n + 1);
     go("create");
     if (hadOld) {
-      say(`Started a new test. "${old.title}" is kept in Saved tests.`, { label: "Go back to it", run: () => { void openSavedStudy(old.id); } });
+      say(`Started ${cleanTitle ? `"${cleanTitle}"` : "a new test"}. "${old.title}" is kept in Saved tests.`, { label: "Go back to it", run: () => { void openSavedStudy(old.id); } });
     }
   };
+  const newTest = async () => { await startFreshTest(); };
 
   const applyTemplate = async (id: string) => {
     const t = STUDY_TEMPLATES.find((x) => x.id === id);
@@ -694,7 +700,7 @@ function Shell() {
               />
             )}
             {page === "guide" && <Guide />}
-            {page === "create" && <Create study={study} update={update} say={say} />}
+            {page === "create" && <Create study={study} update={update} say={say} focusTaskToken={focusTaskToken} />}
             {page === "sessions" && (
               <Sessions
                 study={study}
@@ -785,13 +791,13 @@ function Shell() {
           onOpenStudy={(id) => void openSavedStudy(id)}
           onBackup={backup}
           onDeleteActive={() => void deleteTest()}
-          onNew={() => (active && hasContent(study) ? void newTest() : create())}
+          onNew={() => { setSwitchOpen(false); setNewTestOpen(true); }}
         />
       )}
       {newTestOpen && (
         <NewTestDialog
           onClose={() => setNewTestOpen(false)}
-          onBlank={() => { setNewTestOpen(false); if (active && hasContent(study)) void newTest(); else create(); }}
+          onCreate={(title, goal) => void startFreshTest(title, goal)}
           onTemplate={() => { setNewTestOpen(false); setTplOpen(true); }}
           onSample={() => { setNewTestOpen(false); void sample(); }}
           onRestore={() => { setNewTestOpen(false); pickFile("restore"); }}
@@ -1018,37 +1024,71 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
   );
 }
 
-/* Start a new test dialog (triggered from "+ New test" in the sidebar or Home). */
-function NewTestDialog({ onClose, onBlank, onTemplate, onSample, onRestore }: {
-  onClose: () => void; onBlank: () => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
+/* Start a new test sheet: direct name + optional goal form above quiet secondary options. */
+function NewTestDialog({ onClose, onCreate, onTemplate, onSample, onRestore }: {
+  onClose: () => void; onCreate: (title: string, goal: string) => void; onTemplate: () => void; onSample: () => void; onRestore: () => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dlg.current?.showModal(); }, []);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const [title, setTitle] = useState("");
+  const [goal, setGoal] = useState("");
+
+  useEffect(() => {
+    dlg.current?.showModal();
+    nameRef.current?.focus();
+  }, []);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onCreate(title, goal);
+  };
+
   return (
     <dialog ref={dlg} className="dialog dialog--new" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="newtest-h">
-      <h2 id="newtest-h">Start a new test</h2>
-      <p className="muted">Choose how you want to begin. Any existing test stays stored in Saved tests.</p>
-      <div className="new-opts">
-        <button type="button" className="new-opt new-opt--primary" onClick={onBlank}>
-          <b>Blank test</b>
-          <span>Name your study and write your own tasks from scratch.</span>
+      <h2 id="newtest-h">New test</h2>
+      <form className="new-form" onSubmit={submit}>
+        <div className="field">
+          <label htmlFor="nt-name">Test name</label>
+          <input
+            ref={nameRef}
+            id="nt-name"
+            className="input input--title"
+            value={title}
+            placeholder="e.g. Checkout flow v2"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="nt-goal">Goal <span className="muted normal">(optional)</span></label>
+          <input
+            id="nt-goal"
+            className="input"
+            value={goal}
+            placeholder="What do you want to learn?"
+            onChange={(e) => setGoal(e.target.value)}
+          />
+        </div>
+        <div className="new-form__acts">
+          <button type="button" className="btn btn--text" onClick={() => dlg.current?.close()}>Cancel</button>
+          <button type="submit" className="btn btn--primary">Create &amp; add tasks →</button>
+        </div>
+      </form>
+
+      <div className="new-div" role="separator"><span>Or start another way</span></div>
+
+      <div className="new-sec">
+        <button type="button" className="new-sec__row" onClick={onTemplate}>
+          <b>Start from a template</b>
+          <span>Ready-made shopping or onboarding script</span>
         </button>
-        <button type="button" className="new-opt" onClick={onTemplate}>
-          <b>From a template</b>
-          <span>Start with a ready-made shopping or onboarding usability script.</span>
+        <button type="button" className="new-sec__row" onClick={onSample}>
+          <b>Explore sample study</b>
+          <span>5 example sessions, transcript, and findings</span>
         </button>
-        <button type="button" className="new-opt" onClick={onSample}>
-          <b>Sample study</b>
-          <span>Explore 5 example sessions, a transcript, severity ratings, and findings.</span>
-        </button>
-        <button type="button" className="new-opt" onClick={onRestore}>
+        <button type="button" className="new-sec__row" onClick={onRestore}>
           <b>Open a backup (.json)</b>
-          <span>Restore a study file saved on your computer.</span>
+          <span>Restore a study file saved on this device</span>
         </button>
-      </div>
-      <div className="dialog__foot">
-        <span />
-        <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Cancel</button>
       </div>
     </dialog>
   );
