@@ -4,19 +4,20 @@ import { susScore } from "../logic";
 import { Mark, OUT_LABEL, isQuote, mins, mmss } from "../shared";
 
 /* Every session in one list. Open one to read its notes, task by task. */
-export function Sessions({ study, liveId, onResume, onDelete, onPlay }: { study: Study; liveId: string | null; onResume: (label: string) => void; onDelete: (sid: string) => void; onPlay: (sid: string, t: number) => void }) {
+export function Sessions({ study, liveId, next, onStart, onResume, onDelete, onPlay }: {
+  study: Study; liveId: string | null; next: string; onStart: () => void; onResume: (label: string) => void; onDelete: (sid: string) => void; onPlay: (sid: string, t: number) => void;
+}) {
   const [del, setDel] = useState<string | null>(null);
   const list = [...study.sessions].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const [open, setOpen] = useState<string | null>(null);
-  const done = list.filter((x) => x.done).length;
   return (
     <>
-      {list.length > 0 && <p className="r-sum r-sum--top">{done} of {list.length} finished · open a row to read that person's notes</p>}
       {!list.length ? (
         <div className="emptycard">
-          <span className="avatar avatar--lg" aria-hidden="true">P1</span>
+          <span className="avatar avatar--lg" aria-hidden="true">{next}</span>
           <b>No sessions yet</b>
-          <span>Each person you test with gets a row here, with how every task went. Start one below.</span>
+          <span>Each person you test with gets a row here, with how every task went and all of your notes.</span>
+          <button type="button" className="btn btn--primary" onClick={onStart}>+ Start session {next}</button>
         </div>
       ) : (
         <div className="slist slist--page">

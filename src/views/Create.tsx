@@ -45,15 +45,17 @@ export function Create({ study, update, say }: { study: Study; update: Update; s
   const used = study.sessions.length > 0;
   return (
     <>
-      <h2 className="ws-sec">Test details</h2>
-      <div className="field">
-        <label htmlFor="name">Test name</label>
-        <input className="input" id="name" value={study.title === "Untitled study" ? "" : study.title} placeholder="e.g. Checkout test" onChange={(e) => update((s) => ({ ...s, title: e.target.value }))} />
-      </div>
-      <div className="field">
-        <label htmlFor="goal">What do you want to learn?</label>
-        <textarea className="input" id="goal" rows={2} value={study.goal} placeholder="One sentence is enough" onChange={(e) => update((s) => ({ ...s, goal: e.target.value }))} />
-      </div>
+      <section className="panel form-card">
+        <h2 className="form-card__h">Test details</h2>
+        <div className="field">
+          <label htmlFor="name">Test name</label>
+          <input className="input" id="name" value={study.title === "Untitled study" ? "" : study.title} placeholder="e.g. Checkout test" onChange={(e) => update((s) => ({ ...s, title: e.target.value }))} />
+        </div>
+        <div className="field">
+          <label htmlFor="goal">What do you want to learn?</label>
+          <textarea className="input" id="goal" rows={2} value={study.goal} placeholder="One sentence is enough" onChange={(e) => update((s) => ({ ...s, goal: e.target.value }))} />
+        </div>
+      </section>
       <div className="tasks-h">
         <h2>Tasks <span className="muted small normal">{plural(tasks.length, "task")}</span></h2>
         {tasks.some((t) => t.title.trim() || t.prompt.trim()) && !confirmAll && <button type="button" className="link link--danger" onClick={() => setConfirmAll(true)}>Delete all tasks</button>}

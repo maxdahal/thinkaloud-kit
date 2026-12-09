@@ -5,8 +5,8 @@ import { Mark, OUT_LABEL, mmss, plural } from "../shared";
 import { SusForm } from "./Extras";
 
 /* The session is over: a summary, the optional wrap-up questionnaire, then what's next. */
-export function Done({ study, session, next, onSus, onNext, onReview }: {
-  study: Study; session: Session; next: string;
+export function Done({ study, session, next, unsorted, onSus, onNext, onReview }: {
+  study: Study; session: Session; next: string; unsorted: number;
   onSus: (answers: number[]) => void; onNext: () => void; onReview: () => void;
 }) {
   const [asking, setAsking] = useState(false);
@@ -52,7 +52,7 @@ export function Done({ study, session, next, onSus, onNext, onReview }: {
         )}
       </div>
       <h2 className="next-h">What's next?</h2>
-      <p className="next-sub">You're on step 2 of 3, running sessions. {done < 5 ? `${done} of 5 done for a good first round.` : "You have a full first round."}</p>
+      <p className="next-sub">You're on step 2 of 4, running sessions. {done < 5 ? `${done} of 5 done for a good first round.` : "You have a full first round."}</p>
       <div className="next-opts">
         <button type="button" className={"nopt" + (done < 5 ? " nopt--main" : "")} onClick={onNext}>
           <span className="nopt__n" aria-hidden="true">2</span>
@@ -60,8 +60,8 @@ export function Done({ study, session, next, onSus, onNext, onReview }: {
           <span className="acc__chev nopt__go" aria-hidden="true" />
         </button>
         <button type="button" className={"nopt" + (done >= 5 ? " nopt--main" : "")} onClick={onReview}>
-          <span className="nopt__n" aria-hidden="true">3</span>
-          <span className="nopt__b"><b>Review results</b><span>See what you've found across {plural(done, "session")}</span></span>
+          <span className="nopt__n" aria-hidden="true">{unsorted > 0 ? "3" : "4"}</span>
+          <span className="nopt__b"><b>{unsorted > 0 ? "Sort notes into findings" : "View results"}</b><span>{unsorted > 0 ? `${plural(unsorted, "note")} ready to group across ${plural(done, "session")}` : `See your findings across ${plural(done, "session")}`}</span></span>
           <span className="acc__chev nopt__go" aria-hidden="true" />
         </button>
       </div>

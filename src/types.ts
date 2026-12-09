@@ -70,6 +70,7 @@ export interface Study {
   goal: string;
   questions?: string; // research questions, one per line
   backedUpAt?: number; // last time a backup file was downloaded
+  completedAt?: number; // when the researcher marked the study done
   planReady?: boolean;
   askEase?: boolean; // ask the Single Ease Question after each task (default on)
   observer: string;

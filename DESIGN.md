@@ -4,13 +4,14 @@ Apple HIG on the web. The moderator is watching a person, not the app, so the sc
 
 ## The flow
 
-Home → Create (step 1 of 2) → Ready (step 2 of 2) → Session → Done → Review.
+Home → Study Studio (1. Script → 2. Sessions → 3. Sort notes → 4. Results) with Live Session and Wrap-up.
 
-- **The test page is a Material vertical stepper** (Write your tasks → Run sessions → Review results). 28px numbered indicators joined by a 1px line; the active step's content sits beside the line. Indicator: filled blue = current, blue with a check = done, grey = not yet. Under each name, a one-line summary ("4 tasks", "5 sessions done"). Done steps can be reopened by clicking them; locked steps say why ("Run a session first"). Every open step ends with a short hint, then Continue (filled) and Back (text). On the last step Back sits next to Copy report. Phones drop the connector and the indent.
-- **One thing open.** In a session only the current task is a card. Finished tasks fold to one line (mark, title, outcome, note count) and can be peeked at. Upcoming tasks are grey rows.
+- **Left-sidebar Study Studio.** Inside a test, a persistent 260px macOS-style left rail holds the brand link, current test title, the 4 numbered steps with live status counts and checkmarks, and pinned utilities (Home, Testing guide, Backup & export, Delete test). No bottom footer bar and no stacked double navigation. Every step places its primary action (`Done → Sessions`, `+ Start session P#`, `Done → Results`, `Copy report` / `Export` / `Done`) right at the top right beside the section title. On narrow screens (`<= 900px`), the rail collapses into a compact sticky top bar with a 4-step strip.
+- **One thing open during live sessions.** In a session only the current task is a card. Finished tasks fold to one line (mark, title, outcome, note count) and can be peeked at. Upcoming tasks are grey rows.
 - **One choice closes a task.** Passed, Struggled or Failed. If ease ratings are on, the card asks the ease question (1 to 7, or skip) and then the next task opens.
-- **Review works the same way.** One task open at a time. Tasks everyone passed fold away and are not counted as work. Tick notes about the same problem, name them, and that's a finding.
-- **Nothing is duplicated.** Each control appears once. Backup, restore, merge and exports live in one dialog behind the top bar button.
+- **Sort notes and Results are separated.** Step 3 (`Sort notes`) is a master-detail workbench (tasks on the left, active task's unsorted notes + inline selection composer + saved findings on the right). Step 4 (`Results`) is a clean executive report: compact KPI strip, Rainbow Sheet matrix (`Results by task`), and ranked Key Findings with inline expandable evidence.
+- **Explicit Done / Wrap-up flow.** Clicking `Done` on Results opens a compact wrap-up checklist (Copy Markdown, Download CSV, Download HTML report, Save JSON backup) and lets the researcher mark the test complete and return to Home.
+- **Nothing is duplicated.** Each control appears once. Backup, restore, merge and exports live in one dialog behind `Backup & export`.
 
 ## Tokens
 

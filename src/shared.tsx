@@ -2,7 +2,7 @@ import type { Observation, Outcome, Study } from "./types";
 
 /* Shared bits for the step-by-step screens. */
 
-export type View = "home" | "create" | "ready" | "session" | "done" | "review" | "sessions" | "guide";
+export type View = "home" | "create" | "ready" | "session" | "done" | "sort" | "review" | "sessions" | "guide";
 export type Update = (fn: (s: Study) => Study) => void;
 export type Say = (text: string, action?: { label: string; run: () => void }) => void;
 export interface LiveState {

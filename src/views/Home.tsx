@@ -13,19 +13,19 @@ export function Home({ study, hasTest, live, next, onNew, onTemplate, onSample, 
   return (
     <>
       {hasTest && (
-        <section className={"resume" + (live ? " resume--live" : "")} aria-label={live ? "Session in progress" : "Your test"}>
+        <section className={"resume" + (live ? " resume--live" : study.completedAt ? " resume--done" : "")} aria-label={live ? "Session in progress" : "Your test"}>
           <span className="resume__icon" aria-hidden="true">{live ? <span className="rec-dot rec-dot--pulse" /> : <Mark o="pass" />}</span>
           <span className="resume__b">
-            <span className="resume__k">{live ? "Session in progress" : "Your test"}</span>
+            <span className="resume__k">{live ? "Session in progress" : study.completedAt ? "Completed test" : "Your test"}</span>
             <b>{live ? `Session with ${live.label}` : study.title}</b>
-            <span>{live ? `${study.title} · task ${live.task} of ${study.tasks.length} · ${mmss(live.elapsed)}` : `${plural(study.tasks.length, "task")} · ${plural(done, "session")} done`}</span>
+            <span>{live ? `${study.title} · task ${live.task} of ${study.tasks.length} · ${mmss(live.elapsed)}` : `${plural(study.tasks.length, "task")} · ${plural(done, "session")} done${study.groups.length ? ` · ${plural(study.groups.length, "finding")}` : ""}`}</span>
           </span>
           {live ? (
             <button type="button" className="btn btn--primary btn--lg" onClick={onResume}>Resume session</button>
           ) : (
             <span className="resume__acts">
               <button type="button" className="btn" onClick={onStart}>Start session {next}</button>
-              <button type="button" className="btn btn--primary btn--lg" onClick={onOpen}>Open test</button>
+              <button type="button" className="btn btn--primary btn--lg" onClick={onOpen}>{study.completedAt ? "View results" : "Open test"}</button>
             </span>
           )}
         </section>
