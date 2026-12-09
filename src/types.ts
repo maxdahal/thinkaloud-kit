@@ -90,8 +90,10 @@ export interface StudyMeta {
   savedAt: number;
   sessions: number;
   notes: number;
+  findings?: number;
   goal?: string;
   tasks?: number;
   step?: 1 | 2 | 3; // which step the study is on
   complete?: boolean; // every note is sorted into a finding
+  completedAt?: number; // when the researcher marked the study done
 }

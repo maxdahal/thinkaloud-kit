@@ -3,22 +3,24 @@ import { everyonePassed, isSorted, plural } from "../shared";
 import { taskStats } from "../logic";
 import { AppIcon } from "../App";
 
-export type ShellPage = "home" | "guide" | "create" | "sessions" | "sort" | "review";
+export type ShellPage = "home" | "tests" | "guide" | "create" | "sessions" | "sort" | "review";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
-/* Unified Notion/Linear-style app shell: one persistent left sidebar across Home, Guide,
-   and every step of the active study. Slim sticky page header puts the section title on
-   the left and primary actions on the top right — zero layout jump, zero bottom bar. */
+/* Unified Notion/Linear-style app shell: one persistent left sidebar across Home, Saved tests,
+   Guide, and the active test. When a test is open, a clear Active Test switcher button in the
+   sidebar and page header lets users always see which single test they are in. */
 export function Workspace({
-  study, hasTest, page, onGo, onNew, onOpenData, needsBackup,
+  study, isActive, savedCount, page, onGo, onNew, onOpenData, onOpenSwitcher, needsBackup,
   liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, children,
 }: {
   study: Study;
-  hasTest: boolean;
+  isActive: boolean;
+  savedCount: number;
   page: ShellPage;
   onGo: (p: ShellPage) => void;
   onNew: () => void;
   onOpenData: () => void;
+  onOpenSwitcher: () => void;
   needsBackup: boolean;
   liveLabel: string | null;
   next: string;
@@ -34,7 +36,8 @@ export function Workspace({
   const left = study.observations.filter((o) => !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
   const stats = taskStats(study);
   const title = study.title && study.title !== "Untitled study" ? study.title : "New test";
-  const showStudyTree = hasTest || page === "create";
+  const showStudyTree = isActive || page === "create";
+  const inStudyPage = page === "create" || page === "sessions" || page === "sort" || page === "review";
 
   type Step = {
     id: Tab;
@@ -91,6 +94,11 @@ export function Workspace({
     home: {
       title: "Home",
       sub: "Saved only in this browser. Nothing is uploaded.",
+      actions: <button type="button" className="btn btn--primary" onClick={onNew}>+ New test</button>,
+    },
+    tests: {
+      title: "Saved tests",
+      sub: savedCount ? `${plural(savedCount, "test")} stored in this browser.` : "Completed and saved tests stay stored here.",
       actions: <button type="button" className="btn btn--primary" onClick={onNew}>+ New test</button>,
     },
     guide: {
@@ -172,6 +180,7 @@ export function Workspace({
 
   const head = headerMeta[page];
   const nextBar = stepNext[page];
+  const dotTone = liveLabel ? "live" : study.completedAt ? "ok" : "active";
 
   return (
     <div className="studio">
@@ -190,6 +199,11 @@ export function Workspace({
           <button type="button" className={"sb__row" + (page === "home" ? " is-active" : "")} aria-current={page === "home" ? "page" : undefined} onClick={() => onGo("home")}>
             <HomeIcon /><span>Home</span>
           </button>
+          <button type="button" className={"sb__row" + (page === "tests" ? " is-active" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
+            <FolderIcon />
+            <span>Saved tests</span>
+            {savedCount > 0 && <span className="sb__badge">{savedCount}</span>}
+          </button>
           <button type="button" className={"sb__row" + (page === "guide" ? " is-active" : "")} aria-current={page === "guide" ? "page" : undefined} onClick={() => onGo("guide")}>
             <GuideIcon /><span>Guide</span>
           </button>
@@ -200,10 +214,14 @@ export function Workspace({
         {showStudyTree ? (
           <nav className="sb__group sb__tree" aria-label="Current test">
             <div className="sb__sec-row">
-              <span className="sb__sec">Current test</span>
+              <span className="sb__sec">In test</span>
               {study.completedAt && <span className="sb__done-tag">Done</span>}
             </div>
-            <p className="sb__project" title={title}>{title}</p>
+            <button type="button" className="sb__switcher" onClick={onOpenSwitcher} title="Switch, close, or delete active test">
+              <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
+              <span className="sb__switcher-title">{title}</span>
+              <ChevronDown />
+            </button>
             {liveLabel && (
               <button type="button" className="sb__live" onClick={onResume}>
                 <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
@@ -242,8 +260,13 @@ export function Workspace({
           </nav>
         ) : (
           <div className="sb__empty">
-            <span className="sb__sec">Current test</span>
-            <p>No active test yet.</p>
+            <span className="sb__sec">Active test</span>
+            <p>No test open.</p>
+            {savedCount > 0 && (
+              <button type="button" className="link sb__open-saved" onClick={onOpenSwitcher}>
+                Switch or open a test →
+              </button>
+            )}
           </div>
         )}
 
@@ -259,12 +282,14 @@ export function Workspace({
       {/* Mobile compact header (hidden on desktop) */}
       <header className="mbar" aria-label="Workspace navigation">
         <div className="mbar__row">
-          <button type="button" className="mbar__home" onClick={() => onGo("home")}>
+          <button type="button" className="mbar__home" onClick={() => (showStudyTree && inStudyPage ? onOpenSwitcher() : onGo("home"))}>
             <AppIcon />
-            <span className="mbar__title">{showStudyTree && page !== "home" && page !== "guide" ? title : "Thinkaloud Kit"}</span>
+            <span className="mbar__title">{showStudyTree && inStudyPage ? title : "Thinkaloud Kit"}</span>
+            {showStudyTree && inStudyPage && <ChevronDown />}
           </button>
           <div className="mbar__utils">
             <button type="button" className={"mbar__pill" + (page === "home" ? " is-active" : "")} onClick={() => onGo("home")}>Home</button>
+            <button type="button" className={"mbar__pill" + (page === "tests" ? " is-active" : "")} onClick={() => onGo("tests")}>Tests</button>
             <button type="button" className={"mbar__pill" + (page === "guide" ? " is-active" : "")} onClick={() => onGo("guide")}>Guide</button>
             <button type="button" className="iconbtn" onClick={onOpenData} aria-label="Backup & export" title="Backup & export"><ShareIcon /></button>
           </div>
@@ -297,6 +322,13 @@ export function Workspace({
         <header className="studio__head">
           <div className={"studio__head-in" + (page === "sort" ? " studio__head-in--wide" : "")}>
             <div className="studio__hgroup">
+              {inStudyPage && (
+                <button type="button" className="studio__ctx" onClick={onOpenSwitcher} title="Active test — click to switch, close, or delete">
+                  <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
+                  <span>{title}</span>
+                  <ChevronDown />
+                </button>
+              )}
               <h1>{head.title}</h1>
               {head.sub && <p className="studio__sub">{head.sub}</p>}
             </div>
@@ -321,7 +353,6 @@ export function Workspace({
           )}
         </div>
       </div>
-
     </div>
   );
 }
@@ -332,8 +363,14 @@ function CheckIcon() {
 function PlusIcon() {
   return <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>;
 }
+function ChevronDown() {
+  return <svg className="chev-sm" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" /></svg>;
+}
 function HomeIcon() {
   return <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6M5 8v8a1 1 0 0 0 1 1h3v-5h2v5h3a1 1 0 0 0 1-1V8" /></svg>;
+}
+function FolderIcon() {
+  return <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H8l1.6 1.8H15.5A1.5 1.5 0 0 1 17 8.3v6.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z" /></svg>;
 }
 function GuideIcon() {
   return <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H16v14.5H6.5A2.5 2.5 0 0 0 4 19V4.5Z" /><path d="M4 16.5A2.5 2.5 0 0 1 6.5 14H16" /></svg>;

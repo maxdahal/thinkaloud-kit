@@ -57,11 +57,19 @@ export const metaOf = (s: Study): StudyMeta => ({
   savedAt: s.savedAt,
   sessions: s.sessions.length,
   notes: s.observations.length,
+  findings: s.groups.length,
   goal: s.goal,
   tasks: s.tasks.length,
   step: flow(s).step,
   complete: flow(s).complete,
+  completedAt: s.completedAt,
 });
+
+const isEmptyStudy = (s: Study) =>
+  s.sessions.length === 0 &&
+  s.observations.length === 0 &&
+  !s.tasks.some((t) => t.title.trim() || t.prompt.trim()) &&
+  (!s.title.trim() || s.title === "Untitled study");
 
 /* ---------- IndexedDB ---------- */
 
@@ -136,6 +144,9 @@ export function currentId(): string | null {
 export function setCurrentId(id: string) {
   try { localStorage.setItem(CURRENT_KEY, id); } catch { /* ignore */ }
 }
+export function clearCurrentId() {
+  try { localStorage.removeItem(CURRENT_KEY); } catch { /* ignore */ }
+}
 
 /** The instant, synchronous copy of the current study (localStorage). */
 export function loadQuick(): Study | null {
@@ -167,6 +178,7 @@ async function writeIndex(list: StudyMeta[]) {
 
 /** Save a study and keep the library index in step. Returns false only if nothing could be written. */
 export async function save(study: Study): Promise<boolean> {
+  if (isEmptyStudy(study)) return true;
   const quickOk = lsSet(studyKey(study.id), study);
   let durableOk = false;
   try { await idbSet(studyKey(study.id), study); durableOk = true; } catch { /* private mode */ }

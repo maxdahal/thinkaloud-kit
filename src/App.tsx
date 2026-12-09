@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import type { Study } from "./types";
+import type { Study, StudyMeta } from "./types";
 import {
-  deleteStudy, isStudy, listStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
+  clearCurrentId, currentId, deleteStudy, isStudy, listStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
   requestPersistence, save, saveLive, setCurrentId, uid,
 } from "./store";
 import { blankStudy, demoStudy } from "./demo";
@@ -10,6 +10,7 @@ import { STUDY_TEMPLATES, needsBackup, taskStats } from "./logic";
 import { onRec, pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
 import { IDLE, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
+import { Tests } from "./views/Tests";
 import { Create } from "./views/Create";
 import { NewSession } from "./views/Ready";
 import { Session } from "./views/Session";
@@ -39,16 +40,15 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
   }
 }
 
-const VIEWS: View[] = ["home", "create", "ready", "session", "done", "sort", "review", "sessions", "guide"];
+const VIEWS: View[] = ["home", "tests", "create", "ready", "session", "done", "sort", "review", "sessions", "guide"];
 const hashView = (): View => { const h = location.hash.slice(1) as View; return VIEWS.includes(h) ? h : "home"; };
-const TABS: View[] = ["create", "sessions", "sort", "review"];
-const SHELL_PAGES: View[] = ["home", "guide", "create", "sessions", "sort", "review"];
+const SHELL_PAGES: View[] = ["home", "tests", "guide", "create", "sessions", "sort", "review"];
 const hasContent = (s: Study) => s.sessions.length > 0 || s.tasks.some((t) => t.title.trim() !== "" || t.prompt.trim() !== "");
 
-function firstStudy(): Study {
-  const s = loadQuick() ?? blankStudy();
-  setCurrentId(s.id);
-  return s;
+function firstStudy(): { study: Study; active: boolean } {
+  const s = loadQuick();
+  if (s && hasContent(s)) return { study: s, active: true };
+  return { study: blankStudy(), active: false };
 }
 
 export default function App() {
@@ -56,9 +56,12 @@ export default function App() {
 }
 
 function Shell() {
-  const [study, setStudy] = useState<Study>(firstStudy);
+  const init = useRef(firstStudy()).current;
+  const [study, setStudy] = useState<Study>(init.study);
+  const [active, setActive] = useState<boolean>(init.active);
+  const [studies, setStudies] = useState<StudyMeta[]>([]);
   const [view, setView] = useState<View>(hashView);
-  const [live, setLive] = useState<LiveState>(() => loadLive(study.id) ?? IDLE);
+  const [live, setLive] = useState<LiveState>(() => (init.active ? loadLive(init.study.id) ?? IDLE : IDLE));
   const [doneId, setDoneId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
   const [saved, setSaved] = useState<"saved" | "failed" | "idle">("idle");
@@ -66,12 +69,18 @@ function Shell() {
   const [tplOpen, setTplOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [wrapOpen, setWrapOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const [sortTaskId, setSortTaskId] = useState<string | null>(null);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const rec = useSyncExternalStore(onRec, recState);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileMode = useRef<"restore" | "merge">("restore");
   const toastTimer = useRef<number | undefined>(undefined);
+
+  const refreshLibrary = useCallback(async () => {
+    const list = await listStudies();
+    setStudies(list.filter((m) => m.sessions > 0 || m.notes > 0 || (m.tasks ?? 0) > 0 || (m.title && m.title !== "Untitled study")));
+  }, []);
 
   const say: Say = useCallback((text, action) => {
     setToast({ text, action });
@@ -85,7 +94,7 @@ function Shell() {
     window.scrollTo(0, 0);
   };
 
-  // start-up: carry over an old single-study save, prefer the durable copy, and open real work over a blank
+  // start-up: carry over an old single-study save, load the active study if one was open, and populate Saved tests
   const booted = useRef(false);
   useEffect(() => {
     if (booted.current) return;
@@ -93,31 +102,36 @@ function Shell() {
     (async () => {
       await pruneEmpty(study.id);
       const legacy = await migrateLegacy();
-      let s: Study | null = legacy;
-      if (!s) {
+      if (legacy) {
+        setCurrentId(legacy.id);
+        setStudy(migrate(legacy));
+        setActive(true);
+        setLive(loadLive(legacy.id) ?? IDLE);
+      } else if (currentId()) {
         const durable = await loadStudy(study.id);
-        if (durable && durable.savedAt > study.savedAt) s = durable;
-        if (!hasContent(s ?? study)) {
-          const other = (await listStudies()).find((m) => m.id !== study.id && (m.notes > 0 || m.sessions > 0 || (m.tasks ?? 0) > 0));
-          s = (other && (await loadStudy(other.id))) || s;
-        }
+        if (durable && durable.savedAt > study.savedAt) setStudy(migrate(durable));
       }
-      if (s && s.id !== study.id) { setCurrentId(s.id); setLive(loadLive(s.id) ?? IDLE); }
-      if (s) setStudy(migrate(s));
+      await refreshLibrary();
       requestPersistence();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    const id = window.setTimeout(() => save(study).then((ok) => setSaved(ok ? "saved" : "failed")), 300);
+    if (!active && !hasContent(study)) return;
+    const id = window.setTimeout(() => {
+      save(study).then((ok) => {
+        setSaved(ok ? "saved" : "failed");
+        void refreshLibrary();
+      });
+    }, 300);
     return () => clearTimeout(id);
-  }, [study]);
-  useEffect(() => saveLive(study.id, live), [study.id, live]);
+  }, [study, active, refreshLibrary]);
+  useEffect(() => { if (active) saveLive(study.id, live); }, [study.id, live, active]);
   useEffect(() => { const on = () => setView(hashView()); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   useEffect(() => {
-    document.title = view === "session" ? `Session · ${study.title} · Thinkaloud Kit` : hasContent(study) ? `${study.title} · Thinkaloud Kit` : "Thinkaloud Kit";
-  }, [view, study.title, study]);
+    document.title = view === "session" ? `Session · ${study.title} · Thinkaloud Kit` : active && hasContent(study) ? `${study.title} · Thinkaloud Kit` : "Thinkaloud Kit";
+  }, [view, study.title, study, active]);
 
   const elapsed = useCallback(() => live.base + (live.since ? (Date.now() - live.since) / 1000 : 0), [live]);
   const session = study.sessions.find((x) => x.id === live.sessionId) ?? null;
@@ -129,19 +143,48 @@ function Shell() {
   }, [live.since, live.sessionId]);
 
   /* ---------- actions ---------- */
-  const replaceStudy = async (next: Study) => {
-    await save(study);
+  const replaceStudy = async (next: Study, keepActive = true) => {
+    if (active && hasContent(study)) await save(study);
     const s = migrate(next);
-    setCurrentId(s.id);
+    if (keepActive) setCurrentId(s.id); else clearCurrentId();
     setStudy(s);
-    setLive(loadLive(s.id) ?? IDLE);
-    await save(s);
+    setActive(keepActive);
+    setLive(keepActive ? loadLive(s.id) ?? IDLE : IDLE);
+    if (hasContent(s)) await save(s);
+    await refreshLibrary();
+  };
+  const closeActiveTest = async () => {
+    if (live.sessionId) { stopRecording(); setLive(IDLE); }
+    if (hasContent(study)) await save(study);
+    clearCurrentId();
+    setStudy(blankStudy());
+    setActive(false);
+    setSwitchOpen(false);
+    await refreshLibrary();
+    go("home");
+    say("Closed active test. It stays stored in Saved tests.");
+  };
+  const openSavedStudy = async (id: string) => {
+    const loaded = await loadStudy(id);
+    if (!loaded) return;
+    await replaceStudy(loaded, true);
+    setSwitchOpen(false);
+    const dest: View = loaded.completedAt
+      ? "review"
+      : loaded.sessions.some((x) => x.done)
+        ? "sessions"
+        : "create";
+    go(dest);
   };
   const create = () => {
-    if (!study.tasks.length) update((s) => ({ ...s, tasks: [{ id: uid(), title: "", prompt: "", success: "" }] }));
+    const fresh: Study = { ...blankStudy(), tasks: [{ id: uid(), title: "", prompt: "", success: "" }] };
+    setCurrentId(fresh.id);
+    setStudy(fresh);
+    setActive(true);
+    setLive(IDLE);
     go("create");
   };
-  const sample = async () => { await replaceStudy(demoStudy()); go("review"); say("This is a sample with 5 sessions. Nothing in it is real."); };
+  const sample = async () => { await replaceStudy(demoStudy(), true); go("review"); say("This is a sample with 5 sessions. Nothing in it is real."); };
   const backup = () => {
     download(`thinkaloud-${slug(study.title)}.json`, JSON.stringify(study, null, 2), "application/json");
     update((s) => ({ ...s, backedUpAt: Date.now() }));
@@ -159,12 +202,18 @@ function Shell() {
     download(`${slug(study.title)}-findings.csv`, rainbowCsv(study), "text/csv");
     say("Spreadsheet downloaded.");
   };
-  const markStudyDone = () => {
-    update((s) => ({ ...s, completedAt: Date.now() }));
+  const markStudyDone = async () => {
+    const finished: Study = { ...study, completedAt: Date.now(), savedAt: Date.now() };
+    await save(finished);
+    if (live.sessionId) { stopRecording(); setLive(IDLE); }
+    clearCurrentId();
+    setStudy(blankStudy());
+    setActive(false);
     setWrapOpen(false);
+    await refreshLibrary();
     go("home");
-    const label = study.title && study.title !== "Untitled study" ? `"${study.title}"` : "your test";
-    say(`Marked ${label} as done.`);
+    const label = finished.title && finished.title !== "Untitled study" ? `"${finished.title}"` : "your test";
+    say(`Saved ${label} to Saved tests.`, { label: "View", run: () => go("tests") });
   };
 
   const record = async (sid: string) => {
@@ -211,9 +260,9 @@ function Shell() {
       const data = JSON.parse(await f.text());
       if (fileMode.current === "restore") {
         if (!isStudy(data)) throw new Error("That file isn't a Thinkaloud Kit test.");
-        await replaceStudy({ ...data, savedAt: Date.now() });
+        await replaceStudy({ ...data, savedAt: Date.now() }, true);
         setDataOpen(false);
-        go("home");
+        go(data.completedAt ? "review" : data.sessions?.some((x: { done?: boolean }) => x.done) ? "sessions" : "create");
         say(`Restored "${data.title}"`);
       } else {
         const { study: merged, added } = mergeStudy(study, data, "");
@@ -228,35 +277,52 @@ function Shell() {
   const pickFile = (mode: "restore" | "merge") => { fileMode.current = mode; fileRef.current?.click(); };
   const newTest = async () => {
     const old = study;
-    await replaceStudy({ ...blankStudy(), tasks: [{ id: uid(), title: "", prompt: "", success: "" }] });
+    const hadOld = active && hasContent(old);
+    if (hadOld) await save(old);
+    const fresh: Study = { ...blankStudy(), tasks: [{ id: uid(), title: "", prompt: "", success: "" }] };
+    setCurrentId(fresh.id);
+    setStudy(fresh);
+    setActive(true);
+    setLive(IDLE);
     setDataOpen(false);
+    setSwitchOpen(false);
+    await refreshLibrary();
     go("create");
-    // the old test stays on this device until you start another one; a backup keeps it for good
-    if (!hasContent(old)) await deleteStudy(old.id);
-    say(`Started a new test. "${old.title}" is kept on this device.`, hasContent(old) ? { label: "Go back to it", run: () => { void replaceStudy(old); go("home"); } } : undefined);
+    if (hadOld) {
+      say(`Started a new test. "${old.title}" is kept in Saved tests.`, { label: "Go back to it", run: () => { void openSavedStudy(old.id); } });
+    }
   };
 
   const applyTemplate = async (id: string) => {
     const t = STUDY_TEMPLATES.find((x) => x.id === id);
     if (!t) return;
     const old = study;
-    const kept = hasContent(old);
-    const base = kept ? blankStudy() : old;
-    const filled: Study = { ...base, title: t.title, goal: t.goal, tasks: t.tasks.map((k) => ({ ...k, id: uid() })), savedAt: Date.now() };
-    if (kept) await replaceStudy(filled); else setStudy(filled);
+    const hadOld = active && hasContent(old);
+    if (hadOld) await save(old);
+    const filled: Study = { ...blankStudy(), title: t.title, goal: t.goal, tasks: t.tasks.map((k) => ({ ...k, id: uid() })), savedAt: Date.now() };
+    await replaceStudy(filled, true);
     go("create");
-    say(kept ? `Started "${t.title}". "${old.title}" is kept on this device.` : `Filled in "${t.title}". Change anything you like.`,
-      kept ? { label: "Go back to it", run: () => { void replaceStudy(old); go("home"); } } : undefined);
+    say(hadOld ? `Started "${t.title}". "${old.title}" is kept in Saved tests.` : `Filled in "${t.title}". Change anything you like.`,
+      hadOld ? { label: "Go back to it", run: () => { void openSavedStudy(old.id); } } : undefined);
   };
 
-  const deleteTest = async () => {
-    const old = study;
-    if (live.sessionId) { stopRecording(); setLive(IDLE); }
-    await replaceStudy(blankStudy());
-    await deleteStudy(old.id);
-    go("home");
-    say(`Deleted "${old.title}".`, { label: "Undo", run: () => { void replaceStudy(old); go("sessions"); } });
+  const deleteSavedStudy = async (id: string) => {
+    const loaded = await loadStudy(id);
+    const title = loaded?.title || studies.find((m) => m.id === id)?.title || "test";
+    const wasActive = active && study.id === id;
+    if (wasActive) {
+      if (live.sessionId) { stopRecording(); setLive(IDLE); }
+      clearCurrentId();
+      setStudy(blankStudy());
+      setActive(false);
+      setSwitchOpen(false);
+    }
+    await deleteStudy(id);
+    await refreshLibrary();
+    if (wasActive) go("home");
+    say(`Deleted "${title}".`, loaded ? { label: "Undo", run: () => { void replaceStudy(loaded, true).then(() => go(loaded.completedAt ? "review" : "sessions")); } } : undefined);
   };
+  const deleteTest = async () => { await deleteSavedStudy(study.id); };
   const deleteSession = (sid: string) => {
     const before = study;
     const label = study.sessions.find((x) => x.id === sid)?.label ?? "";
@@ -266,7 +332,7 @@ function Shell() {
   };
 
   /* ---------- which screen ---------- */
-  const hasTest = hasContent(study);
+  const hasTest = active && hasContent(study);
   let page: View = view;
   if (page === "ready") page = "sessions";
   if (page === "session" && !session) page = "home";
@@ -274,15 +340,8 @@ function Shell() {
   if ((page === "sort" || page === "review" || page === "sessions") && !hasTest) page = "home";
   const doneSession = study.sessions.find((x) => x.id === doneId);
   const unsortedCount = study.observations.filter((o) => !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
-  const lastTab: View = TABS.includes(view)
-    ? view
-    : study.completedAt
-      ? "review"
-      : study.sessions.some((x) => x.done)
-        ? "sessions"
-        : "create";
   const inShell = SHELL_PAGES.includes(page);
-  const nudge = page !== "session" && needsBackup(study);
+  const nudge = page !== "session" && active && needsBackup(study);
 
   return (
     <>
@@ -317,11 +376,13 @@ function Shell() {
         {inShell && (
           <Workspace
             study={study}
-            hasTest={hasTest}
+            isActive={active}
+            savedCount={studies.length}
             page={page as ShellPage}
             onGo={(p) => { if (p !== "sort") setSortTaskId(null); go(p); }}
-            onNew={() => (hasTest ? void newTest() : create())}
+            onNew={() => (active && hasContent(study) ? void newTest() : create())}
             onOpenData={() => setDataOpen(true)}
+            onOpenSwitcher={() => setSwitchOpen(true)}
             needsBackup={nudge}
             liveLabel={session?.label ?? null}
             next={nextLabel(study)}
@@ -332,19 +393,19 @@ function Shell() {
           >
             {page === "home" && (
               <Home
-                study={study}
-                hasTest={hasTest}
-                next={nextLabel(study)}
-                live={session ? { label: session.label, task: Math.min(live.taskIdx + 1, study.tasks.length), elapsed: elapsed() } : null}
-                onNew={() => (hasTest ? void newTest() : create())}
+                onNew={() => (active && hasContent(study) ? void newTest() : create())}
                 onTemplate={() => setTplOpen(true)}
                 onSample={() => void sample()}
                 onRestore={() => pickFile("restore")}
-                onStart={() => setNewOpen(true)}
-                onResume={() => go("session")}
-                onOpen={() => go(lastTab)}
-                onBackup={backup}
-                onDelete={() => void deleteTest()}
+              />
+            )}
+            {page === "tests" && (
+              <Tests
+                studies={studies}
+                activeId={active ? study.id : null}
+                onOpen={(id) => void openSavedStudy(id)}
+                onDelete={(id) => void deleteSavedStudy(id)}
+                onNew={() => (active && hasContent(study) ? void newTest() : create())}
               />
             )}
             {page === "guide" && <Guide />}
@@ -400,7 +461,20 @@ function Shell() {
           onCsv={downloadCsv}
           onReport={downloadReport}
           onBackup={backup}
-          onDone={markStudyDone}
+          onDone={() => void markStudyDone()}
+        />
+      )}
+      {switchOpen && (
+        <TestSwitcherDialog
+          study={study}
+          isActive={active}
+          studies={studies}
+          onClose={() => setSwitchOpen(false)}
+          onCloseActive={() => void closeActiveTest()}
+          onOpenStudy={(id) => void openSavedStudy(id)}
+          onBackup={backup}
+          onDeleteActive={() => void deleteTest()}
+          onNew={() => (active && hasContent(study) ? void newTest() : create())}
         />
       )}
       {newOpen && <NewSession study={study} update={update} next={nextLabel(study)} onStart={startSession} onClose={() => setNewOpen(false)} />}
@@ -504,6 +578,80 @@ function WrapUpDialog({ study, unsorted, onClose, onGoSort, onCopy, onCsv, onRep
       <div className="dialog__foot">
         <button type="button" className="btn btn--small" onClick={() => dlg.current?.close()}>Keep editing</button>
         <button type="button" className="btn btn--primary" onClick={onDone}>Mark done &amp; go home</button>
+      </div>
+    </dialog>
+  );
+}
+
+/* Active Test switcher dialog: makes it unmistakable which single test is open,
+   and lets the user switch to another saved/completed test, close it, or delete it. */
+function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, onOpenStudy, onBackup, onDeleteActive, onNew }: {
+  study: Study; isActive: boolean; studies: StudyMeta[];
+  onClose: () => void; onCloseActive: () => void; onOpenStudy: (id: string) => void;
+  onBackup: () => void; onDeleteActive: () => void; onNew: () => void;
+}) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  const [confirmDel, setConfirmDel] = useState(false);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  const activeTitle = study.title && study.title !== "Untitled study" ? study.title : "New test";
+  const others = studies.filter((m) => !isActive || m.id !== study.id);
+  const doneCount = study.sessions.filter((x) => x.done).length;
+
+  return (
+    <dialog ref={dlg} className="dialog dialog--wrap" onClose={onClose} aria-labelledby="sw-h">
+      <h2 id="sw-h">{isActive ? "Active test" : "Saved tests"}</h2>
+      <p className="muted">Thinkaloud Kit opens one test at a time. All finished and paused tests stay stored in Saved tests.</p>
+
+      {isActive && (
+        <div className="sw-current">
+          <div className="sw-current__info">
+            <span className="sw-current__k">
+              <span className={"sb__status-dot sb__status-dot--" + (study.completedAt ? "ok" : "active")} aria-hidden="true" />
+              {study.completedAt ? "Currently viewing (Completed)" : "Currently open"}
+            </span>
+            <b>{activeTitle}</b>
+            <span className="sw-current__meta">{plural(study.tasks.length, "task")} · {plural(doneCount, "session")} done · {plural(study.groups.length, "finding")}</span>
+          </div>
+          {confirmDel ? (
+            <div className="confirm confirm--danger" role="alert">
+              <p>Delete "{activeTitle}" permanently from this browser?</p>
+              <div className="actions actions--tight">
+                <button type="button" className="btn btn--small" onClick={onBackup}>Download backup</button>
+                <button type="button" className="btn btn--small btn--danger" onClick={onDeleteActive}>Delete test</button>
+                <button type="button" className="link" onClick={() => setConfirmDel(false)}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div className="sw-current__acts">
+              <button type="button" className="btn btn--small" onClick={onCloseActive}>Close test</button>
+              <button type="button" className="btn btn--small btn--quiet-danger" onClick={() => setConfirmDel(true)}>Delete</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {others.length > 0 && (
+        <div className="sw-others">
+          <p className="ws-sec-label">Switch to another saved test</p>
+          <div className="sw-list">
+            {others.map((m) => (
+              <button key={m.id} type="button" className="sw-row" onClick={() => onOpenStudy(m.id)}>
+                <span className="sw-row__txt">
+                  <b>{m.title || "Untitled test"}</b>
+                  <span>{plural(m.sessions, "session")}{m.findings ? ` · ${plural(m.findings, "finding")}` : ""}</span>
+                </span>
+                <span className={"sw-row__tag" + (m.completedAt ? " is-done" : "")}>
+                  {m.completedAt ? "Completed" : "Open"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="dialog__foot">
+        <button type="button" className="btn btn--small" onClick={onNew}>+ New test</button>
+        <button type="button" className="btn btn--primary btn--small" onClick={() => dlg.current?.close()}>Done</button>
       </div>
     </dialog>
   );
