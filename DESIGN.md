@@ -1,53 +1,131 @@
-# Thinkaloud Kit Design System — Material Design 3 (M3)
+# Thinkaloud Kit — Design System (`DESIGN.md`)
 
-Local-first usability research toolkit built with authentic **Google Material Design 3 (M3)** using zero-dependency CSS custom properties, tonal surface elevation, and system typography. The moderator watches the participant, not the tool, so every screen stays calm, structured, and accessible.
+**Thinkaloud Kit** is a free, local-first UX research toolkit built with **strict Google Material Design 3 (M3)** tokens, surfaces, typography, and interaction rules in zero-dependency CSS (`src/app.css`).
 
-## Navigation & Layout Architecture
+All studies, sessions, recordings, transcripts, findings, and personas stay inside the browser (IndexedDB + active-study `localStorage` mirror). No accounts, no cloud backend, and no runtime UI library overhead.
 
-- **Desktop M3 Navigation Rail (`80px` wide, sticky full height, `--md-surface-container-low`):**
-  - Top: App icon + **M3 FAB** (`56px × 56px`, `border-radius: 16px`, `--md-primary-container` / `--md-on-primary-container`) to start a new study.
-  - Middle: Four vertical icon + label destinations (`Home`, `Studies`, `Personas`, `Guide`) with M3 `56px × 32px` active pill indicators (`--md-secondary-container` / `--md-on-secondary-container`) and subtle numeric counts.
-  - Bottom: Circular utility icon buttons for Theme (`Light / Dark / Auto`) and `Backup & export` (with dot indicator when backup is needed).
-- **Mobile M3 Bottom Navigation Bar (`<= 900px`):** Fixed bottom navigation bar (`--md-surface-container`) with the same 4 destinations and `56px × 32px` active pill indicators, plus a floating M3 FAB (`56px × 56px`, `16px` radius).
-- **M3 Top App Bar (`64px` height, `--md-surface`):** Context-only bar with no duplicated top-level links. Inside a study (`Script`, `Sessions`, `Sort notes`, `Results`), holds the active study switcher pill (`Study Name ⌄`), the 4-step M3 segmented stepper (`1 Script › 2 Sessions › 3 Sort notes › 4 Results`), and the step-level secondary action cleanly on one row.
-- **Focused Live Session & Post-Session Summary:** One-column `640px` layout with `24px` side padding. Only the active task card is elevated; finished tasks fold into single rows and upcoming tasks stay quiet.
+---
 
-## M3 Color & Tonal Surface Tokens
+## 1. Material Design 3 Color & Tonal Surface System
 
-| Token | Light | Dark |
+Surfaces use official M3 `--md-sys-color-*` tonal roles instead of heavy drop shadows or decorative gradients. Elevation shadows are used only for dialogs, popovers, the snackbar, and the active Live Session card.
+
+### Light Theme (Default)
+
+| Role | CSS Token | Value |
 |---|---|---|
-| `--md-surface` | `#f8f9fa` | `#131314` |
-| `--md-surface-container-lowest` | `#ffffff` | `#0e0e0f` |
-| `--md-surface-container-low` | `#f1f3f4` | `#1e1f20` |
-| `--md-surface-container` | `#e8eaed` | `#282a2c` |
-| `--md-surface-container-high` | `#dde1e6` | `#333537` |
-| `--md-on-surface` | `#1f1f1f` | `#e3e3e3` |
-| `--md-on-surface-variant` | `#444746` | `#c4c7c5` |
-| `--md-outline` | `#747775` | `#8e918f` |
-| `--md-outline-variant` | `#c4c7c5` | `#444746` |
-| `--md-primary` / `--md-on-primary` | `#0b57d0` / `#ffffff` | `#a8c7fa` / `#062e6f` |
-| `--md-primary-container` / `--md-on-primary-container` | `#d3e3fd` / `#041e49` | `#0842a0` / `#d3e3fd` |
-| `--md-secondary-container` / `--md-on-secondary-container` | `#c2e7ff` / `#001d35` | `#004a77` / `#c2e7ff` |
-| Passed (`--pass` / `--pass-bg`) | `#146c2e` / `#e6f4ea` | `#6dd58c` / `color-mix` |
-| Struggled (`--struggle` / `--struggle-bg`) | `#8a4f00` / `#fef7e0` | `#fdd663` / `color-mix` |
-| Failed (`--fail` / `--fail-bg`) | `#b3261e` / `#fce8e6` | `#f2b8b5` / `color-mix` |
-| Quote (`--quote` / `--quote-bg`) | `#673ab7` / `#f3e8fd` | `#d0bcff` / `color-mix` |
+| Canvas / Surface | `--md-sys-color-surface` | `#f8f9fa` |
+| Lowest Container | `--md-sys-color-surface-container-lowest` | `#ffffff` |
+| Low Container (Filled Cards) | `--md-sys-color-surface-container-low` | `#f1f3f4` |
+| Standard Container | `--md-sys-color-surface-container` | `#e8eaed` |
+| High Container (Dialogs) | `--md-sys-color-surface-container-high` | `#dde1e6` |
+| Primary Text | `--md-sys-color-on-surface` | `#1f1f1f` |
+| Secondary Text | `--md-sys-color-on-surface-variant` | `#444746` |
+| Primary Accent | `--md-sys-color-primary` | `#0b57d0` |
+| On Primary | `--md-sys-color-on-primary` | `#ffffff` |
+| Primary Container | `--md-sys-color-primary-container` | `#d3e3fd` |
+| On Primary Container | `--md-sys-color-on-primary-container` | `#041e49` |
+| Secondary Container | `--md-sys-color-secondary-container` | `#c2e7ff` |
+| On Secondary Container | `--md-sys-color-on-secondary-container` | `#001d35` |
+| Outline | `--md-sys-color-outline` | `#747775` |
+| Outline Variant (Dividers) | `--md-sys-color-outline-variant` | `#c4c7c5` |
+| Inverse Surface (Snackbar) | `--md-sys-color-inverse-surface` | `#303030` |
+| Inverse On Surface | `--md-sys-color-inverse-on-surface` | `#f2f2f2` |
+| Inverse Primary | `--md-sys-color-inverse-primary` | `#a8c7fa` |
 
-- **State Layers & Elevation:** Tonal surface shifts provide hierarchy instead of heavy borders. Interactive state layers use `8%` on hover and `12%` on focus/press. Drop shadows are reserved for M3 FABs, dialogs, and the active Live Session card.
-- **Accessible Semantics:** Outcomes never rely on color alone; every status pairs an icon/badge with a label, and all text/interactive pairs meet WCAG 2.1 AA (≥4.5:1).
+### Dark Theme (`data-theme="dark"` or OS dark when `Auto`)
 
-## M3 Components
+- `--md-sys-color-surface`: `#131314`
+- `--md-sys-color-surface-container-lowest`: `#0e0e0f`
+- `--md-sys-color-surface-container-low`: `#1e1f20`
+- `--md-sys-color-surface-container`: `#282a2c`
+- `--md-sys-color-surface-container-high`: `#333537`
+- `--md-sys-color-on-surface`: `#e3e3e3`
+- `--md-sys-color-on-surface-variant`: `#c4c7c5`
+- `--md-sys-color-primary`: `#a8c7fa` / `--md-sys-color-on-primary`: `#062e6f`
+- `--md-sys-color-primary-container`: `#0842a0` / `--md-sys-color-on-primary-container`: `#d3e3fd`
+- `--md-sys-color-secondary-container`: `#004a77` / `--md-sys-color-on-secondary-container`: `#c2e7ff`
+- `--md-sys-color-outline`: `#8e918f` / `--md-sys-color-outline-variant`: `#444746`
+- `--md-sys-color-inverse-surface`: `#e3e3e3` / `--md-sys-color-inverse-on-surface`: `#1f1f1f`
 
+Every `@media (prefers-color-scheme: dark)` rule is strictly scoped with `:root:not([data-theme="light"])` and mirrored under `:root[data-theme="dark"]` so switching themes never leaks OS styles.
+
+### Research Semantic Tonal Containers
+
+| Meaning | Light Ink / Container | Dark Ink |
+|---|---|---|
+| Passed | `#146c2e` on `#e6f4ea` | `#81c995` on 16% tonal mix |
+| Struggled | `#8a5100` on `#fef3dc` | `#fdd663` on 16% tonal mix |
+| Failed / Error | `#b3261e` on `#fce8e6` | `#f28b82` on 16% tonal mix |
+| Verbatim Quote | `#6530b8` on `#f3e8fd` | `#d7aefb` on 16% tonal mix |
+
+All outcomes pair color with an explicit symbol (`✓`, `~`, `×`) and text label so meaning never relies on color alone.
+
+---
+
+## 2. Material Design 3 Typography
+
+Loaded via Google Fonts in `index.html`: **Roboto** (`400`, `500`, `700`) and **Roboto Mono** (`400`, `500`), with clean generic fallbacks (`"Roboto", sans-serif` and `"Roboto Mono", monospace`). Never use Inter or Apple system fonts in the app UI.
+
+| M3 Role | Size / Line Height | Weight | Tracking | Usage |
+|---|---|---|---|---|
+| Display Small | `36px / 44px` | `400` | `0` | Home hero headline |
+| Headline Medium | `28px / 36px` | `400` | `0` | Tool & Study step headings (`h1`) |
+| Title Large | `22px / 28px` | `400` | `0` | Top App Bar brand & section headings (`h2`) |
+| Title Medium | `16px / 24px` | `500` | `0.15px` | Card titles (`h3`) |
+| Body Large | `16px / 24px` | `400` | `0.25px` | Hero lead, read-aloud prompts, text inputs |
+| Body Medium | `14px / 20px` | `400` | `0.25px` | Body copy, descriptions, notes |
+| Label Large | `14px / 20px` | `500` | `0.1px` | Buttons, stepper items, form labels |
+| Label Medium (Mono) | `12px / 16px` | `500` | `0.5px` | Timers, step indices, badges, counts |
+
+---
+
+## 3. Navigation Architecture & Toolkit Hub
+
+Research tools (`Usability Studies`, `Personas`, and upcoming modules) are launched from the **Home** Toolkit Hub rather than hardcoded into a permanent rail or bottom bar.
+
+### Scalable M3 Top App Bar (`64px` height, `--md-sys-color-surface`)
+- **Left:**
+  - On **Home**: App icon + `Thinkaloud Kit` wordmark (`Title Large`).
+  - On any tool or sub-page (`Saved studies`, `Personas`, `Guide`, or inside a study): an M3 **Back icon button (`←`)** returning to **Home**, followed by the screen title—or, inside a study, the active study switcher pill and the 4-step sequential M3 stepper (`1 Script › 2 Sessions › 3 Sort notes › 4 Results`).
+- **Right:**
+  - Optional contextual step tonal action (`+ Start P2`, `Resume P2`, or `Copy report`).
+  - Quiet M3 Text Button: `Guide`.
+  - M3 Standard Icon Button (`40×40px`): Theme toggle (`Light / Dark / Auto`).
+  - M3 Standard Icon Button (`40×40px`): `Backup & export` (with M3 badge dot when backup is needed).
+
+### Home Toolkit Hub
+1. Optional M3 Filled Continue bar when an active study has content.
+2. Clean M3 hero with `+ New study` (M3 Filled Button) and `Explore sample study` (M3 Outlined Button).
+3. **Your tools**:
+   - **Usability Studies** (M3 Filled Card with live saved count → `Saved studies`)
+   - **Personas** (M3 Filled Card with live saved count → `Personas`)
+   - **Coming Soon** muted M3 Outlined Cards with `"Coming soon"` M3 Assist Chips: Affinity Mapping, Heuristic Evaluation, Journey Mapping, Usability Calculators.
+4. Concise feature overview (M3 Filled Cards), Common Questions (M3 Outlined Card with `1px` dividers), and minimal footer.
+
+---
+
+## 4. Strict Material Design 3 Components
+
+- **State Layers:** `8%` hover tint and `12%` active/press tint via `color-mix()` across all interactive surfaces.
 - **Buttons:**
-  - Filled Button (`.btn--primary`): `--md-primary` fill, `--md-on-primary` ink, `40px–44px` height, `20px` pill radius.
-  - Filled Tonal Button (`.btn--tonal`): `--md-secondary-container` fill, `--md-on-secondary-container` ink.
-  - Outlined Button (`.btn`): transparent fill, `1px solid --md-outline-variant`, `--md-primary` ink, `20px` pill radius.
-  - Text Button (`.btn--text`): borderless `--md-primary` ink with `8%` hover state layer.
-- **Cards:** M3 Filled Cards (`--md-surface-container-low`, `16px` radius, no heavy border) and Outlined Cards (`--md-surface-container-lowest`, `1px solid --md-outline-variant`, `16px` radius) where separation is needed.
-- **Chips & Inputs:** M3 Filter Chips (`34px` min-height, `8px` radius, checkmark when selected) for severity pills and repository search filters; M3 Outlined Text Fields (`8px` radius, `2px` `--md-primary` focus ring).
+  - **Filled (`.btn--primary`):** `min-height: 40px`, `border-radius: 20px`, `--md-sys-color-primary` fill, `--md-sys-color-on-primary` text. Keep at most one primary Filled button per screen.
+  - **Filled Tonal (`.btn--tonal`):** `--md-sys-color-secondary-container` fill, `--md-sys-color-on-secondary-container` text.
+  - **Outlined (`.btn`):** `1px solid var(--md-sys-color-outline)`, transparent fill, `--md-sys-color-primary` text.
+  - **Text (`.btn--text` / `.link`):** Borderless, `--md-sys-color-primary` text.
+- **Cards:**
+  - **Filled Cards:** `--md-sys-color-surface-container-low`, `12px` radius, zero border.
+  - **Outlined Cards:** `--md-sys-color-surface`, `1px solid var(--md-sys-color-outline-variant)`, `12px` radius.
+- **Dialogs (`.dialog`):** `28px` radius, `--md-sys-color-surface-container-high`, `24px` padding, M3 elevation 3.
+- **Snackbar (`.toast`):** `--md-sys-color-inverse-surface` / `--md-sys-color-inverse-on-surface`, `4px` radius, `48px` min-height, `--md-sys-color-inverse-primary` action button, pauses auto-dismiss on hover/focus.
+- **Filter Chips & Assist Chips:** `8px` radius, `min-height: 34px` for interactive filter chips (`1px solid --md-sys-color-outline` unselected, `--md-sys-color-secondary-container` + `✓` selected).
+- **Outlined Text Fields:** `8px` radius, `1px solid var(--md-sys-color-outline)`, `2px solid var(--md-sys-color-primary)` focus ring (`outline-offset: -1px`).
 
-## Typography & Motion
+---
 
-- System Roboto / platform sans-serif (`Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`). Never Inter.
-- Timers, step indices, counts, and metric deltas use `ui-monospace, "SF Mono", Menlo, monospace` with `tabular-nums`.
-- State transitions use `150ms cubic-bezier(0.2, 0, 0, 1)` (M3 Standard easing); step/card entrances use `180ms–220ms` and disable cleanly under `@media (prefers-reduced-motion: reduce)`.
+## 5. Research Workflow & Accessibility
+
+- **Connected Workflow:** `Home → Study Studio (1 Script › 2 Sessions › 3 Sort notes › 4 Results) → Live Session → Post-Session Summary → Wrap-up`.
+- **Focused Live Session:** Single-column `640px` layout. Only the current task stays elevated and open; completed tasks collapse into compact rows; upcoming tasks remain quiet. Saving a note never interrupts the task or re-triggers card animation.
+- **Touch & Keyboard Targets:** Primary actions and ratings meet `40–44px`; compact controls inside cards/bars meet `34px`. Full keyboard focus indicators (`:focus-visible`) and `@media (prefers-reduced-motion: reduce)` are enforced globally.
+- **Standalone Exports:** HTML reports, 16:9 slide decks, and persona sheets stay self-contained for print/PDF with warm print-friendly paper styling and clean `@media print` page breaks.

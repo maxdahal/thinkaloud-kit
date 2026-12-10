@@ -658,12 +658,10 @@ function Shell() {
           <Workspace
             study={study}
             savedCount={studies.length}
-            personaCount={personas.length}
             theme={theme}
             onTheme={setTheme}
             page={page as ShellPage}
             onGo={(p) => { if (p !== "sort") setSortTaskId(null); if (p !== "sessions") setOpenSessionId(null); go(p); }}
-            onOpenNew={() => setNewTestOpen(true)}
             onOpenData={() => setDataOpen(true)}
             onOpenSwitcher={() => setSwitchOpen(true)}
             needsBackup={nudge}
@@ -680,6 +678,8 @@ function Shell() {
               <Home
                 activeStudy={hasTest ? study : null}
                 liveLabel={session?.label ?? null}
+                savedCount={studies.length}
+                personaCount={personas.length}
                 onNew={() => setNewTestOpen(true)}
                 onSample={() => void sample()}
                 onContinue={() => go(session ? "session" : study.completedAt ? "review" : study.sessions.some((x) => x.done) ? "sessions" : "create")}

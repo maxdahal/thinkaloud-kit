@@ -25,28 +25,26 @@ const WARM_TOKENS = [
   "#6530b8", // quote
 ];
 
-describe("Phase 3: HTML exports align with DESIGN.md warm Light palette", () => {
+describe("Phase 3: HTML exports align with printable warm Light palette", () => {
   const study = demoStudy();
 
-  it("reportHtml uses all DESIGN.md warm Light tokens, clean print rules, and system typography only", () => {
+  it("reportHtml uses all warm Light tokens, clean print rules, and avoids Inter", () => {
     const html = reportHtml(study);
     for (const token of WARM_TOKENS) {
       expect(html).toContain(token);
     }
     expect(html).toContain("@media print");
     expect(html).toContain("break-inside:avoid");
-    expect(html).toContain("-apple-system");
     expect(html).not.toMatch(/\bInter\b/);
   });
 
-  it("slideDeckHtml uses all DESIGN.md warm Light tokens, clean print rules, and system typography only", () => {
+  it("slideDeckHtml uses all warm Light tokens, clean print rules, and avoids Inter", () => {
     const html = slideDeckHtml(study);
     for (const token of WARM_TOKENS) {
       expect(html).toContain(token);
     }
     expect(html).toContain("@media print");
     expect(html).toContain("break-inside:avoid");
-    expect(html).toContain("-apple-system");
     expect(html).not.toMatch(/\bInter\b/);
   });
 
@@ -60,7 +58,7 @@ describe("Phase 3: HTML exports align with DESIGN.md warm Light palette", () => 
   });
 });
 
-describe("Phase 3: CSS scoping, target sizes, and PWA config", () => {
+describe("Phase 3: Strict Material Design 3 CSS tokens, Roboto typography, scoping, and PWA config", () => {
   it("scopes every prefers-color-scheme: dark block to :root:not([data-theme=\"light\"])", async () => {
     const css = await readAppCss();
     const matches = [...css.matchAll(/@media\s*\(\s*prefers-color-scheme:\s*dark\s*\)\s*\{([\s\S]*?)\n\}/g)];
@@ -69,27 +67,46 @@ describe("Phase 3: CSS scoping, target sizes, and PWA config", () => {
       expect(m[1]).toContain(':root:not([data-theme="light"])');
     }
     expect(css).toContain(':root[data-theme="dark"] .btn--danger');
-    expect(css).not.toMatch(/font-family[^;]*\bInter\b/i);
   });
 
-  it("enforces DESIGN.md interactive target minimums and Material Design 3 tokens in app.css", async () => {
+  it("uses Roboto and Roboto Mono typography with zero Inter or Apple system fonts", async () => {
+    const css = await readAppCss();
+    expect(css).toContain('"Roboto", sans-serif');
+    expect(css).toContain('"Roboto Mono", monospace');
+    expect(css).not.toMatch(/font-family[^;]*\bInter\b/i);
+    expect(css).not.toContain("-apple-system");
+    expect(css).not.toContain("BlinkMacSystemFont");
+  });
+
+  it("enforces official M3 tokens, component shapes, and interactive target minimums with zero legacy rail/bar CSS", async () => {
     const css = await readAppCss();
     expect(css).toMatch(/\.iconbtn\s*\{[^}]*width:\s*40px[^}]*height:\s*40px/);
-    expect(css).toMatch(/\.m3-fab\s*\{[^}]*width:\s*56px[^}]*height:\s*56px/);
+    expect(css).toMatch(/\.m3-appbar\s*\{[^}]*height:\s*64px/);
     expect(css).toMatch(/\.seq-link[^{]*\{[^}]*min-height:\s*34px/);
+    expect(css).toMatch(/\.toast\s*\{[^}]*min-height:\s*48px/);
     expect(css).toMatch(/\.toast__close\s*\{[^}]*min-width:\s*34px[^}]*min-height:\s*34px/);
-    expect(css).toMatch(/\.repo-chip\s*\{[^}]*min-height:\s*34px/);
-    expect(css).toMatch(/\.reel-pill\s*\{[^}]*min-height:\s*34px/);
-    expect(css).toMatch(/\.chipbtn\s*\{[^}]*min-height:\s*34px/);
+    expect(css).toMatch(/\.repo-chip[^{]*\{[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.likert__opt\s*\{[^}]*height:\s*44px/);
+
+    // Zero leftover legacy navigation rail / bottom bar / old editorial / Apple HIG classes
+    for (const legacy of [".m3-rail", ".m3-bottomnav", ".m3-fab", ".topbar", ".ed-home", ".hprev", ".cap-viz"]) {
+      expect(css).not.toContain(legacy);
+    }
+
     for (const token of [
-      "--md-surface",
-      "--md-surface-container-low",
-      "--md-surface-container",
-      "--md-surface-container-high",
-      "--md-primary",
-      "--md-primary-container",
-      "--md-secondary-container",
+      "--md-sys-color-surface",
+      "--md-sys-color-surface-container-lowest",
+      "--md-sys-color-surface-container-low",
+      "--md-sys-color-surface-container",
+      "--md-sys-color-surface-container-high",
+      "--md-sys-color-primary",
+      "--md-sys-color-on-primary",
+      "--md-sys-color-primary-container",
+      "--md-sys-color-secondary-container",
+      "--md-sys-color-outline",
+      "--md-sys-color-outline-variant",
+      "--md-sys-color-inverse-surface",
+      "--md-sys-color-inverse-on-surface",
       "--pass-bg",
       "--struggle-bg",
       "--fail-bg",
