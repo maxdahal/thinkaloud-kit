@@ -46,11 +46,11 @@ export function Workspace({
   const title = study.title && study.title !== "Untitled study" ? study.title : "New test";
   const inStudyPage = page === "create" || page === "sessions" || page === "sort" || page === "review";
 
-  const steps: { id: Tab; label: string; locked: boolean; lockReason?: string }[] = [
-    { id: "create", label: "Script", locked: false },
-    { id: "sessions", label: "Sessions", locked: named === 0, lockReason: "Add at least one task in Script first" },
-    { id: "sort", label: "Sort notes", locked: done === 0, lockReason: "Finish at least one session first" },
-    { id: "review", label: "Results", locked: done === 0, lockReason: "Finish at least one session first" },
+  const steps: { id: Tab; num: string; label: string; locked: boolean; lockReason?: string }[] = [
+    { id: "create", num: "01", label: "Script", locked: false },
+    { id: "sessions", num: "02", label: "Sessions", locked: named === 0, lockReason: "Add at least one task in Script first" },
+    { id: "sort", num: "03", label: "Sort notes", locked: done === 0, lockReason: "Finish at least one session first" },
+    { id: "review", num: "04", label: "Results", locked: done === 0, lockReason: "Finish at least one session first" },
   ];
   const currentIdx = steps.findIndex((s) => s.id === page);
 
@@ -60,8 +60,8 @@ export function Workspace({
   const headerMeta: Record<ShellPage, { title: string; sub?: string; actions?: React.ReactNode }> = {
     home: { title: "Home" },
     tests: {
-      title: "Saved tests",
-      sub: savedCount ? `${plural(savedCount, "test")} stored in this browser.` : "Completed and saved tests stay stored here.",
+      title: "Saved studies",
+      sub: savedCount ? `${plural(savedCount, "study", "studies")} stored in this browser.` : "Completed and saved studies stay stored here.",
     },
     personas: {
       title: "Personas",
@@ -156,6 +156,7 @@ export function Workspace({
   const nextBar = stepNext[page];
   const dotTone = liveLabel ? "live" : study.completedAt ? "ok" : "active";
   const cycleTheme = () => onTheme(theme === "auto" ? "light" : theme === "light" ? "dark" : "auto");
+  const themeLabel = theme === "light" ? "Light" : theme === "dark" ? "Dark" : "Auto";
   const isWide = page === "home" || page === "personas" || inStudyPage;
 
   return (
@@ -172,7 +173,7 @@ export function Workspace({
               Home
             </button>
             <button type="button" className={"tnav__i" + (page === "tests" ? " is-active" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
-              <span>Saved tests</span>
+              <span>Saved studies</span>
               {savedCount > 0 && <span className="tnav__c">{savedCount}</span>}
             </button>
             <button type="button" className={"tnav__i" + (page === "personas" ? " is-active" : "")} aria-current={page === "personas" ? "page" : undefined} onClick={() => onGo("personas")}>
@@ -185,27 +186,14 @@ export function Workspace({
           </nav>
 
           <div className="topbar__right">
-            <div className="theme-sw theme-sw--top" role="group" aria-label="Color theme">
-              {([
-                ["light", "Light theme"],
-                ["dark", "Dark theme"],
-                ["auto", "Auto theme (follows system)"],
-              ] as [ThemeMode, string][]).map(([m, lbl]) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={"theme-sw__b" + (theme === m ? " is-on" : "")}
-                  aria-label={lbl}
-                  aria-pressed={theme === m}
-                  title={`Theme: ${m}`}
-                  onClick={() => onTheme(m)}
-                >
-                  {m === "light" ? <SunIcon /> : m === "dark" ? <MoonIcon /> : <span className="theme-sw__auto">Auto</span>}
-                </button>
-              ))}
-            </div>
-            <button type="button" className="iconbtn topbar__theme-m" onClick={cycleTheme} aria-label={`Theme: ${theme}`} title={`Theme: ${theme}`}>
-              {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+            <button
+              type="button"
+              className="iconbtn topbar__theme"
+              onClick={cycleTheme}
+              aria-label={`Color theme: ${themeLabel}. Click to switch.`}
+              title={`Theme: ${themeLabel}`}
+            >
+              {theme === "dark" ? <MoonIcon /> : theme === "light" ? <SunIcon /> : <AutoThemeIcon />}
             </button>
             <button
               type="button"
@@ -218,7 +206,7 @@ export function Workspace({
               {needsBackup && <span className="topbar__dot" aria-hidden="true" />}
             </button>
             <button type="button" className={"btn topbar__cta" + (inStudyPage || page === "home" ? "" : " btn--primary")} onClick={onOpenNew}>
-              <PlusIcon /><span>New test</span>
+              <PlusIcon /><span>New study</span>
             </button>
           </div>
         </div>
@@ -226,7 +214,7 @@ export function Workspace({
         {/* Mobile second-row tabs (hidden on desktop) */}
         <nav className="topbar__mnav" aria-label="Main mobile">
           <button type="button" className={"mbar__pill" + (page === "home" ? " is-active" : "")} aria-current={page === "home" ? "page" : undefined} onClick={() => onGo("home")}>Home</button>
-          <button type="button" className={"mbar__pill" + (page === "tests" ? " is-active" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>Tests{savedCount ? ` (${savedCount})` : ""}</button>
+          <button type="button" className={"mbar__pill" + (page === "tests" ? " is-active" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>Studies{savedCount ? ` (${savedCount})` : ""}</button>
           <button type="button" className={"mbar__pill" + (page === "personas" ? " is-active" : "")} aria-current={page === "personas" ? "page" : undefined} onClick={() => onGo("personas")}>Personas</button>
           <button type="button" className={"mbar__pill" + (page === "guide" ? " is-active" : "")} aria-current={page === "guide" ? "page" : undefined} onClick={() => onGo("guide")}>Guide</button>
         </nav>
@@ -253,7 +241,7 @@ export function Workspace({
                             <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : s.locked ? " is-locked" : " is-next")}>
                               {isCurrent ? (
                                 <span className="seq-label" aria-current="step">
-                                  <span className="seq-n" aria-hidden="true">{i + 1}</span>
+                                  <span className="seq-n" aria-hidden="true">{s.num}</span>
                                   <span>{s.label}</span>
                                 </span>
                               ) : isPast ? (
@@ -269,7 +257,7 @@ export function Workspace({
                                   onClick={() => onGo(s.id)}
                                   title={s.locked ? s.lockReason : `Go to ${s.label}`}
                                 >
-                                  <span className="seq-n" aria-hidden="true">{i + 1}</span>
+                                  <span className="seq-n" aria-hidden="true">{s.num}</span>
                                   <span>{s.label}</span>
                                 </button>
                               )}
@@ -340,5 +328,8 @@ function SunIcon() {
   return <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5" /><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" /></svg>;
 }
 function MoonIcon() {
-  return <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15.5 11.8A6 6 0 0 1 8.2 4.5a6.2 6.2 0 1 0 7.3 7.3Z" /></svg>;
+  return <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15.5 11.8A6 6 0 0 1 8.2 4.5a6.2 6.2 0 1 0 7.3 7.3Z" /></svg>;
+}
+function AutoThemeIcon() {
+  return <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.25" /><path d="M10 3.75v12.5" /><path d="M10 3.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" stroke="none" /></svg>;
 }

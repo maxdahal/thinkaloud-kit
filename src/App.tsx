@@ -683,6 +683,7 @@ function Shell() {
                 onNew={() => setNewTestOpen(true)}
                 onSample={() => void sample()}
                 onContinue={() => go(session ? "session" : study.completedAt ? "review" : study.sessions.some((x) => x.done) ? "sessions" : "create")}
+                onGo={go}
               />
             )}
             {page === "tests" && (

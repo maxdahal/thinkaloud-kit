@@ -72,17 +72,18 @@ describe("Phase 3: CSS scoping, target sizes, and PWA config", () => {
     expect(css).not.toMatch(/font-family[^;]*\bInter\b/i);
   });
 
-  it("enforces DESIGN.md interactive target minimums in app.css", async () => {
+  it("enforces DESIGN.md interactive target minimums and Editorial Bento tokens in app.css", async () => {
     const css = await readAppCss();
-    const themeRule = css.match(/\.theme-sw--top\s+\.theme-sw__b\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(themeRule).toMatch(/min-width:\s*34px/);
-    expect(themeRule).toMatch(/min-height:\s*34px/);
+    expect(css).toMatch(/\.iconbtn\s*\{[^}]*width:\s*36px[^}]*height:\s*36px/);
     expect(css).toMatch(/\.seq-link[^{]*\{[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.toast__close\s*\{[^}]*min-width:\s*34px[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.repo-chip\s*\{[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.reel-pill\s*\{[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.chipbtn\s*\{[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.likert__opt\s*\{[^}]*height:\s*44px/);
+    for (const token of ["--pass-bg", "--struggle-bg", "--fail-bg", "--quote-bg", "--primary-bg", "--primary-ink"]) {
+      expect(css).toContain(token);
+    }
   });
 
   it("uses thinkaloud-app-v1 cache name and relative ./sw.js registration", () => {

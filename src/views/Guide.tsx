@@ -7,7 +7,7 @@ export function Guide() {
       <div className="guide guide--flush">
         {TIPS.map((t, i) => (
           <section className="gcard" key={t.title}>
-            <span className="gcard__n">{i + 1}</span>
+            <span className="gcard__n">{String(i + 1).padStart(2, "0")}</span>
             <h2>{t.title}</h2>
             <p>{t.body}</p>
           </section>

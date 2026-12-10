@@ -45,9 +45,9 @@ export function Tests({
   if (!studies.length) {
     return (
       <div className="emptycard">
-        <b>No saved tests yet</b>
-        <span>Tests you create or finish stay stored here in your browser.</span>
-        <button type="button" className="btn btn--primary" onClick={onNew}>+ New test</button>
+        <b>No saved studies yet</b>
+        <span>Studies you create or finish stay stored here in your browser.</span>
+        <button type="button" className="btn btn--primary" onClick={onNew}>+ New study</button>
       </div>
     );
   }

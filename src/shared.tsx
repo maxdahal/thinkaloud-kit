@@ -15,7 +15,7 @@ export interface LiveState {
 export const IDLE: LiveState = { sessionId: null, taskIdx: 0, base: 0, since: null };
 
 export const OUT_LABEL: Record<Outcome, string> = { pass: "Passed", struggle: "Struggled", fail: "Failed", skipped: "Skipped" };
-export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+export const plural = (n: number, w: string, many?: string) => `${n} ${n === 1 ? w : (many ?? `${w}s`)}`;
 export const mins = (sec: number) => (sec < 60 ? `${Math.max(0, Math.round(sec))} sec` : `${Math.round(sec / 60)} min`);
 export const mmss = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
