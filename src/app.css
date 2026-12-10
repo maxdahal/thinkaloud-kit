@@ -618,7 +618,7 @@ textarea.input {
 }
 
 .m3-appbar__in {
-  max-width: 1040px;
+  max-width: 960px;
   height: 100%;
   margin: 0 auto;
   padding: 0 24px;
@@ -882,7 +882,7 @@ textarea.input {
 }
 
 .studio__body--wide {
-  max-width: 1080px;
+  max-width: 1120px;
 }
 
 @keyframes m3Enter {
@@ -1011,19 +1011,6 @@ textarea.input {
   padding-top: 12px;
 }
 
-.m3-hero__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: var(--shape-sm);
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-}
-
 .m3-hero h1 {
   font-size: 36px;
   line-height: 44px;
@@ -1061,9 +1048,11 @@ textarea.input {
 }
 
 .m3-section__head p {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.25px;
   color: var(--md-sys-color-on-surface-variant);
+  text-wrap: pretty;
 }
 
 /* Active Tools — M3 Filled Cards (12px radius, surface-container-low, no border) */
@@ -1156,29 +1145,41 @@ textarea.input {
   color: var(--md-sys-color-primary);
 }
 
-/* Coming Soon — M3 Outlined Cards + M3 Assist Chips */
+/* Coming Soon — M3 Outlined Cards + Icon + M3 Assist Chips */
 .m3-tools-soon {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
 .m3-soon-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
+  gap: 10px;
+  padding: 18px;
   border-radius: var(--shape-md);
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface);
   min-width: 0;
 }
 
-.m3-soon-card__top {
+.m3-soon-card__head {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+}
+
+.m3-soon-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--shape-sm);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
 }
 
 .m3-soon-card h3 {
@@ -1189,9 +1190,10 @@ textarea.input {
 }
 
 .m3-soon-card p {
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--md-sys-color-on-surface-variant);
+  text-wrap: pretty;
 }
 
 /* M3 Assist Chip */
@@ -1208,13 +1210,15 @@ textarea.input {
   line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.25px;
+  white-space: nowrap;
 }
 
-/* Feature Overview — M3 Filled Cards */
+/* Feature Overview — M3 Filled Cards with Compact UI Fragments */
 .m3-feat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  column-gap: 16px;
+  row-gap: 24px;
 }
 
 .m3-feat-card {
@@ -1227,19 +1231,112 @@ textarea.input {
   min-width: 0;
 }
 
-.m3-feat-card__k {
+.m3-feat-viz {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 76px;
+  padding: 12px 14px;
+  border-radius: var(--shape-sm);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.m3-viz-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m3-viz-mono {
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.5px;
-  color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.m3-viz-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.m3-viz-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--shape-full);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.m3-viz-tag--pass {
+  background: var(--pass-bg);
+  color: var(--pass);
+}
+
+.m3-viz-tag--struggle {
+  background: var(--struggle-bg);
+  color: var(--struggle);
+}
+
+.m3-viz-tag--fail {
+  background: var(--fail-bg);
+  color: var(--fail);
+}
+
+.m3-viz-tag--quote {
+  background: var(--quote-bg);
+  color: var(--quote);
+}
+
+.m3-viz-quote {
+  padding: 6px 10px;
+  border-radius: var(--shape-xs);
+  background: var(--quote-bg);
+  color: var(--quote);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.m3-viz-matrix {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.m3-viz-matrix .mark {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
+.m3-viz-end {
+  margin-left: auto;
+}
+
+.m3-viz-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--shape-sm);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .m3-feat-card p {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 24px;
   color: var(--md-sys-color-on-surface-variant);
+  text-wrap: pretty;
 }
 
 /* FAQ — M3 Outlined Card with M3 Dividers */
@@ -1296,10 +1393,11 @@ textarea.input {
 
 .m3-faq__item p {
   padding: 0 20px 18px;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: 16px;
+  line-height: 24px;
   color: var(--md-sys-color-on-surface-variant);
   max-width: 720px;
+  text-wrap: pretty;
 }
 
 /* Minimal M3 Footer */
@@ -4794,6 +4892,17 @@ textarea.input {
 }
 
 @media (max-width: 640px) {
+  .btn,
+  .btn--small,
+  .m3-brand {
+    min-height: 44px;
+  }
+
+  .iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+
   .m3-appbar {
     height: auto;
     min-height: 64px;
