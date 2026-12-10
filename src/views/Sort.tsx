@@ -231,7 +231,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
             <h3>{un.length ? `Unsorted notes (${un.length})` : "Unsorted notes"}</h3>
             {un.length > 0 && (
               <span className="muted small">
-                {passed ? "Everyone passed this task, so sorting is optional." : "Tick notes about the same issue, then name it."}
+                {passed ? "All passed; sorting is optional." : "Select related notes to group into a finding."}
               </span>
             )}
           </div>
@@ -252,7 +252,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Name the finding, e.g. Missed the accessibility filter"
                 />
-                <button type="submit" className="btn btn--primary btn--small">Save finding</button>
+                <button type="submit" className="btn btn--tonal btn--small">Save finding</button>
               </form>
               <div className="sev-row" role="group" aria-label="Optional severity">
                 <span className="sev-row__l">Severity:</span>
@@ -389,7 +389,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
                           autoFocus
                           onKeyDown={(e) => { if (e.key === "Escape") setEditingRec(null); }}
                         />
-                        <button type="submit" className="btn btn--small btn--primary">Save</button>
+                        <button type="submit" className="btn btn--small btn--tonal">Save</button>
                         <button type="button" className="link link--quiet" onClick={() => setEditingRec(null)}>Cancel</button>
                       </form>
                     ) : g.recommendation ? (
@@ -419,7 +419,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
               })}
             </div>
           ) : (
-            <p className="muted small">No findings on this task yet. Tick one or more notes above to create one.</p>
+            <p className="muted small">Select notes above to create a finding.</p>
           )}
         </div>
       </section>

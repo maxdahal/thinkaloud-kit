@@ -158,7 +158,7 @@ export function Personas({
       <div className="emptycard per-empty">
         <span className="per-av per-av--violet per-av--lg" aria-hidden="true">MC</span>
         <b>Build research-backed personas</b>
-        <span>Capture user goals, pain points, context, and real quotes pulled straight from your saved studies.</span>
+        <span>Group user goals, pain points, and verbatim quotes from your saved studies.</span>
         <div className="actions actions--tight per-empty__acts">
           <button type="button" className="btn btn--primary" onClick={createNew}>+ New persona</button>
           <button type="button" className="btn" onClick={addSample}>Load sample persona</button>
@@ -237,12 +237,12 @@ export function Personas({
             <textarea id="per-bio" className="input" rows={2} value={active.bio} placeholder="Who they are and when they use the product" onChange={(e) => patchActive({ bio: e.target.value })} />
           </div>
 
-          <div className="field">
+          <div className="field per-quote-box">
             <div className="per-label-row">
               <label htmlFor="per-quote">Defining quote</label>
               {studies.length > 0 && (
                 <button type="button" className="link" onClick={() => setQuotePicker((v) => !v)}>
-                  {quotePicker ? "Close quotes" : "Pull from saved tests"}
+                  {quotePicker ? "Close quotes" : "Pull from saved studies"}
                 </button>
               )}
             </div>
@@ -262,10 +262,10 @@ export function Personas({
               if (!displaySource) return null;
               return (
                 <div className="per-qsrc">
-                  <span className="muted small">Source: {displaySource}</span>
+                  <span>Source: {displaySource}</span>
                   {liveStudy && (
                     <button type="button" className="link" onClick={() => onOpenStudy(liveStudy.id, ref?.sessionId)}>
-                      Open study
+                      Open study →
                     </button>
                   )}
                 </div>

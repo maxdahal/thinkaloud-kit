@@ -162,34 +162,35 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
           </div>
         </div>
       )}
-      {used && <p className="muted small tasks-note">Sessions you've run keep their notes when you edit a task.</p>}
       <div ref={list}>
         {tasks.map((t, i) => (
           <div className="tcard" key={t.id}>
             <div className="tcard__top">
-              <span className="tcard__n">Task {i + 1}</span>
+              <span className="tcard__n">T{i + 1}</span>
               <input className="input input--title" aria-label={`Task ${i + 1} name`} value={t.title} placeholder="Short name, e.g. Find a bus" onChange={(e) => setTask(t.id, { title: e.target.value })} />
-              {tasks.length > 1 && (
-                <div className="tcard__move" role="group" aria-label={`Reorder task ${i + 1}`}>
-                  <button
-                    type="button"
-                    className="tcard__mvbtn"
-                    disabled={i === 0}
-                    aria-label={`Move task ${i + 1} up`}
-                    title="Move up"
-                    onClick={() => reorder(t.id, -1)}
-                  >↑</button>
-                  <button
-                    type="button"
-                    className="tcard__mvbtn"
-                    disabled={i === tasks.length - 1}
-                    aria-label={`Move task ${i + 1} down`}
-                    title="Move down"
-                    onClick={() => reorder(t.id, 1)}
-                  >↓</button>
-                </div>
-              )}
-              <button type="button" className="remove" onClick={() => remove(t.id)} aria-label={`Remove task ${i + 1}`}>Remove</button>
+              <div className="tcard__ctrls">
+                {tasks.length > 1 && (
+                  <div className="tcard__move" role="group" aria-label={`Reorder task ${i + 1}`}>
+                    <button
+                      type="button"
+                      className="tcard__mvbtn"
+                      disabled={i === 0}
+                      aria-label={`Move task ${i + 1} up`}
+                      title="Move up"
+                      onClick={() => reorder(t.id, -1)}
+                    >↑</button>
+                    <button
+                      type="button"
+                      className="tcard__mvbtn"
+                      disabled={i === tasks.length - 1}
+                      aria-label={`Move task ${i + 1} down`}
+                      title="Move down"
+                      onClick={() => reorder(t.id, 1)}
+                    >↓</button>
+                  </div>
+                )}
+                <button type="button" className="remove" onClick={() => remove(t.id)} aria-label={`Remove task ${i + 1}`}>Remove</button>
+              </div>
             </div>
             {confirmTaskId === t.id && (
               <div className="confirm confirm--danger" role="alert">

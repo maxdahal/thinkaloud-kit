@@ -24,7 +24,7 @@ export function Done({ study, session, next, onSus, onNext, onSessions }: {
       <>
         <p className="step">Session with {session.label}</p>
         <h1>Wrap-up questionnaire</h1>
-        <p className="lead">Hand the screen to {session.label}, or read each line aloud. 1 means strongly disagree, 5 strongly agree. It takes about a minute.</p>
+        <p className="lead">Hand the screen to {session.label} or read aloud. 1 = strongly disagree, 5 = strongly agree.</p>
         <SusForm initial={session.sus} onSave={(a) => { onSus(a); setAsking(false); }} onSkip={() => setAsking(false)} />
       </>
     );
@@ -37,7 +37,7 @@ export function Done({ study, session, next, onSus, onNext, onSessions }: {
         <div>
           <h1>{session.label} session saved</h1>
           <p className="sd-head__meta">
-            {mmss(session.durationSec)} · {plural(notes.length, "note")} · Thank the participant before moving on.
+            {mmss(session.durationSec)} · {plural(notes.length, "note")}
           </p>
         </div>
       </header>
@@ -73,8 +73,8 @@ export function Done({ study, session, next, onSus, onNext, onSessions }: {
         {score === null ? (
           <>
             <div>
-              <b>Optional: Wrap-up questionnaire</b>
-              <span>10 quick SUS statements for {session.label} to rate (~1 min).</span>
+              <b>Wrap-up questionnaire</b>
+              <span>Optional 10-item SUS rating (~1 min).</span>
             </div>
             <button type="button" className="btn btn--small" onClick={() => setAsking(true)}>Ask now</button>
           </>

@@ -849,7 +849,7 @@ function DataDialog({ study, savedCount, personaCount, onClose, onBackup, onBack
   return (
     <dialog ref={dlg} className="dialog" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="data-h">
       <h2 id="data-h">Backup &amp; export</h2>
-      <p className="muted">Your tests and personas live only in this browser. Backup files keep them safe and let you move them to another computer.</p>
+      <p className="muted">All data stays in this browser. Download a backup to move or archive it.</p>
       <div className="dlist">
         {hasWorkspace && (
           <button type="button" className="drow" onClick={onBackupWorkspace}>
@@ -971,8 +971,8 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
 
   return (
     <dialog ref={dlg} className="dialog dialog--wrap" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="sw-h">
-      <h2 id="sw-h">{isActive ? "Active test" : "Saved tests"}</h2>
-      <p className="muted">Thinkaloud Kit opens one test at a time. All finished and paused tests stay stored in Saved tests.</p>
+      <h2 id="sw-h">{isActive ? "Active study" : "Saved studies"}</h2>
+      <p className="muted">One study stays active at a time. All others are kept in Saved studies.</p>
 
       {isActive && (
         <div className="sw-current">
@@ -1106,8 +1106,8 @@ function RestoreConflictDialog({ incomingTitle, existingTitle, onReplace, onCopy
   useEffect(() => { dlg.current?.showModal(); }, []);
   return (
     <dialog ref={dlg} className="dialog dialog--new" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="rc-h">
-      <h2 id="rc-h">This test is already saved</h2>
-      <p className="muted">A saved test named "{existingTitle}" has the same ID as "{incomingTitle}". Choose how to restore it without losing data.</p>
+      <h2 id="rc-h">This study is already saved</h2>
+      <p className="muted">"{existingTitle}" shares an ID with "{incomingTitle}". Choose how to restore it.</p>
       <div className="new-opts">
         <button type="button" className="new-opt new-opt--primary" onClick={onCopy}>
           <b>Import as a separate copy</b>

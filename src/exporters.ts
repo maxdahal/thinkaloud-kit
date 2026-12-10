@@ -247,6 +247,7 @@ export function reportHtml(s: Study): string {
     : "<p class=muted>No findings grouped yet.</p>";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · usability report</title>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
 *{box-sizing:border-box}body{margin:0;font:400 15px/1.55 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--bg);padding:32px 20px 56px}
@@ -257,7 +258,7 @@ h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}h2{font-
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
 .stat span{font-size:12px;font-weight:600;color:var(--mut)}.stat b{font-size:26px;letter-spacing:-.02em}.stat small{font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
-th{font-size:12px;color:var(--mut);font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--mut);font-weight:600}.n{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 .findings{padding:0;list-style:none;margin:0}.findings li{display:grid;grid-template-columns:96px 1fr;gap:2px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .findings small{grid-column:2}.findings .rec{grid-column:2;margin:6px 0 0;font-size:13px;color:var(--blue);font-weight:500}.sev{grid-row:span 3;align-self:start;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;text-align:center;background:var(--fill);color:var(--mut)}
 .s4{background:#f9e3e3;color:var(--fail)}.s3{background:#f9edd8;color:var(--struggle)}.s2{background:#e4eefb;color:var(--blue)}.s1{background:#e2f2e7;color:var(--pass)}
@@ -373,6 +374,7 @@ export function slideDeckHtml(s: Study): string {
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · Slide Deck</title>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
 *{box-sizing:border-box}
@@ -390,7 +392,7 @@ h2{margin:0 0 24px;font-size:30px;line-height:1.2;letter-spacing:-.02em}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
 .kpi{padding:14px 18px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .kpi span{display:block;font-size:12px;font-weight:600;color:var(--mut)}
-.kpi b{display:block;font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:2px 0}
+.kpi b{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30px;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
 .kpi small{font-size:12px;color:var(--mut)}
 .matrix{width:100%;border-collapse:collapse;font-size:14px}
 .matrix th,.matrix td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center}

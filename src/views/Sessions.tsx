@@ -209,8 +209,8 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
         <div className="emptycard">
           <span className="avatar avatar--lg" aria-hidden="true">{next}</span>
           <b>No sessions yet</b>
-          <span>Each person you test with gets a row here, with how every task went and all of your notes.</span>
-          <button type="button" className="btn btn--primary" onClick={onStart}>+ Start session {next}</button>
+          <span>Each participant appears here with task outcomes and notes.</span>
+          <button type="button" className="btn btn--tonal" onClick={onStart}>+ Start session {next}</button>
         </div>
       ) : (
         <div className="slist slist--page">
@@ -324,7 +324,7 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
                                 onKeyDown={(e) => { if (e.key === "Escape") setAddingNoteKey(null); }}
                                 placeholder='Type a note or start with " for a quote'
                               />
-                              <button type="submit" className="btn btn--small btn--primary" disabled={!newNoteDraft.trim()}>Add</button>
+                              <button type="submit" className="btn btn--small btn--tonal" disabled={!newNoteDraft.trim()}>Add</button>
                             </form>
                           )}
 
@@ -399,7 +399,7 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
                           placeholder={"Paste Zoom/Meet VTT, SRT, or lines like:\n[02:14] P1: I couldn't find the filter button."}
                         />
                         <div className="actions actions--tight">
-                          <button type="button" className="btn btn--small btn--primary" disabled={!pasteText.trim()} onClick={() => saveTranscript(x.id, pasteText)}>
+                          <button type="button" className="btn btn--small btn--tonal" disabled={!pasteText.trim()} onClick={() => saveTranscript(x.id, pasteText)}>
                             Import lines
                           </button>
                         </div>

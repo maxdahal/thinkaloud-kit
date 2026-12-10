@@ -104,10 +104,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
       {otherStudies.length > 0 && (
         <section className="panel rsec cmp-panel" aria-label="Round comparison">
           <div className="panel__h panel__h--wrap">
-            <div>
-              <h2>Compare with an earlier round</h2>
-              <p className="panel__sub">Benchmark pass rate, ease, and SUS against any saved test</p>
-            </div>
+            <h2>Compare with an earlier round</h2>
             <div className="cmp-ctrl">
               <label className="sr" htmlFor="cmp-select">Baseline study</label>
               <select
@@ -210,10 +207,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
       {/* Section 1: Rainbow Sheet — Results by task */}
       <section className="panel rsec">
         <div className="panel__h panel__h--wrap">
-          <div>
-            <h2>Results by task</h2>
-            <p className="panel__sub">How each participant completed every task</p>
-          </div>
+          <h2>Results by task</h2>
           <span className="legend">
             <span><Mark o="pass" />Passed</span>
             <span><Mark o="struggle" />Struggled</span>
@@ -273,10 +267,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
       {/* Section 2: Key Findings */}
       <section className="panel rsec">
         <div className="panel__h panel__h--wrap">
-          <div>
-            <h2>Key findings</h2>
-            <p className="panel__sub">Click any finding to inspect evidence, recommendations, or video clips</p>
-          </div>
+          <h2>Key findings</h2>
           <div className="rfnd-tools">
             <div className="seg" role="group" aria-label="Sort findings by">
               <button type="button" className={"seg__b" + (sortBy === "priority" ? " is-on" : "")} aria-pressed={sortBy === "priority"} onClick={() => setSortBy("priority")}>Priority</button>
@@ -343,7 +334,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
                       </ul>
                       <div className="rfnd__foot">
                         {reelClips > 0 && (
-                          <button type="button" className="btn btn--small btn--primary" onClick={() => onPlayReel(g.id)}>
+                          <button type="button" className="btn btn--small btn--tonal" onClick={() => onPlayReel(g.id)}>
                             <Icon n="play" size={11} />Play highlight reel ({reelClips})
                           </button>
                         )}
@@ -360,8 +351,8 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
         ) : (
           <div className="emptycard emptycard--inline">
             <b>No findings grouped yet</b>
-            <span>Sort your session notes into findings so they appear in this report.</span>
-            <button type="button" className="btn btn--small btn--primary" onClick={() => onEditInSort()}>Go to Sort notes</button>
+            <span>Group your session notes in Sort notes to populate this report.</span>
+            <button type="button" className="btn btn--small btn--tonal" onClick={() => onEditInSort()}>Go to Sort notes</button>
           </div>
         )}
       </section>

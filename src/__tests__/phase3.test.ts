@@ -75,7 +75,7 @@ describe("Phase 3: Satoshi typography, Warm Light & Soft Dark M3 tokens, and PWA
     expect(indexHtml).not.toMatch(/\bRoboto\b/i);
 
     expect(css).toContain('"Satoshi"');
-    expect(css).toContain("--mono: var(--font)");
+    expect(css).toContain("--mono: ui-monospace");
     expect(css).not.toMatch(/IBM\s*Plex/i);
     expect(css).not.toMatch(/\bInter\b/i);
     expect(css).not.toMatch(/\bRoboto\b/i);

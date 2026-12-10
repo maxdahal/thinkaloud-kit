@@ -218,6 +218,7 @@ export function personaHtml(p: Persona): string {
   const accent = accentMap[p.color] ?? accentMap.blue;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.name || "Persona")} · Thinkaloud Kit</title>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f1ed;color:#1f1f1d;font:400 15px/1.55 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:40px 24px}

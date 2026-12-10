@@ -1,6 +1,6 @@
 # Thinkaloud.kit — Design System (`DESIGN.md`)
 
-**Thinkaloud.kit** is a free, 100% local-first UX research toolkit unified under **Google Material Design 3 (M3)** with **Satoshi** typography throughout, **Warm Light and Soft Dark** themes only, a **scalable Top App Bar + vertical in-body study stepper**, and an **Editorial Bento Homepage**.
+**Thinkaloud.kit** is a free, 100% local-first UX research toolkit unified under **Google Material Design 3 (M3)** with **Satoshi** primary typography, **system monospace** metadata (`tabular-nums`), **Warm Light and Soft Dark** themes only, a **scalable Top App Bar + vertical in-body study stepper**, and a **spacious visual-first Homepage**.
 
 All styling lives in zero-dependency plain CSS (`src/app.css`). Research data stays inside the browser (IndexedDB + active-study `localStorage` mirror).
 
@@ -56,21 +56,21 @@ Every semantic state pairs color with a symbol (`✓`, `~`, `×`) and text label
 
 ## 2. Typography
 
-Loaded in `index.html`: **Satoshi** (`400;500;700` via Fontshare) across the entire interface, with `font-variant-numeric: tabular-nums` on timers, metrics, and indices.
+Loaded in `index.html`: **Satoshi** (`400,500,700` via Fontshare) for all UI text and headings, paired with system monospace (`tabular-nums`) for timers, counts, percentages, task badges, and format pills.
 - `--font: "Satoshi", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;`
-- `--mono: var(--font);`
+- `--mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;`
 
-**Banned typefaces:** Never use Inter or Roboto anywhere in the app or exports.
+**Banned typefaces:** Never use Inter, Roboto, or IBM Plex anywhere in the app or exports.
 
 ### M3 Type Scale
-- **Display Small:** `36px / 44px` (`600` hero display)
+- **Display:** `48px / 1.08` (`600` hero display; `34px` on mobile)
 - **Headline Medium:** `28px / 36px` (`600` step & page titles)
-- **Title Large:** `22px / 28px` (`500` Top App Bar & section titles)
+- **Title Large:** `22px / 28px` (`600` Top App Bar & section titles)
 - **Title Medium:** `16px / 24px` (`600` card headings)
 - **Body Large:** `16px / 24px` (`400` leads, prompts, inputs)
 - **Body Medium:** `14px / 20px` (`400` descriptions, notes)
 - **Label Large:** `14px / 20px` (`500` buttons, stepper items, form labels)
-- **Numeric Metadata:** `Satoshi` with `font-variant-numeric: tabular-nums` for timers, metrics, counts, and indices.
+- **Numeric Metadata:** `var(--mono)` with `font-variant-numeric: tabular-nums` for timers, metrics, counts, and indices.
 
 ---
 
@@ -96,21 +96,20 @@ Single-column `640px` layout. Only the current task card is open and elevated; c
 
 - **State Layers:** `8%` hover and `12%` focus/press across interactive controls.
 - **Buttons:** Filled (`.btn--primary`, `40px` min-height, `20px` pill radius, `--md-sys-color-primary`), Filled Tonal (`.btn--tonal`, `--md-sys-color-secondary-container`), Outlined (`.btn`, `1px solid --md-sys-color-outline`), Text (`.btn--text`/`.link`, borderless).
-- **Cards:** Filled (`--md-sys-color-surface-container-low`, `12px` radius, no border) and Outlined (`--md-sys-color-surface-container-lowest`, `1px solid --md-sys-color-outline-variant`, `12px` radius).
-- **Filter Chips:** `34px` height, `8px` radius, outlined unselected, `--md-sys-color-secondary-container` selected.
-- **Dialogs:** `28px` radius, `--md-sys-color-surface-container-high`, `24px` padding.
+- **Cards:** Primary Filled cards (`--md-sys-color-surface-container-low`, `16px–20px` radius, `24px–28px` padding, no border) and clean tonal surface steps or `1px` dividers instead of nested bordered cards.
+- **Filter Chips:** `34px` height, `8px` radius, outlined unselected, semantic tinted or `--md-sys-color-secondary-container` selected.
+- **Dialogs:** `28px` radius, `--md-sys-color-surface-container-high`, `28px` padding.
 - **Snackbar (`.toast`):** M3 inverse surface, `4px` radius, `48px` min-height, pauses auto-dismiss on hover/focus.
-- **Text Fields:** Outlined M3 inputs (`8px` radius, `1px solid --md-sys-color-outline`, `2px solid --md-sys-color-primary` focus).
+- **Text Fields:** Outlined M3 inputs (`10px` radius, `1px solid --md-sys-color-outline`, `2px solid --md-sys-color-primary` focus).
 
 ---
 
-## 5. Editorial Bento Homepage
+## 5. Visual-First Homepage
 
-`Home.tsx` centers at `max-width: 1120px` with `72px` desktop section rhythm (`48px` mobile):
-1. Optional slim M3 tonal Continue bar when an active study has content.
-2. Centered Hero (`100% Local-First · Free Forever` pill, headline, 2-line subtitle, `Start a new study` Filled Button + `Explore sample study →` Text Button) + 4-Card Horizontal Showcase Strip (`Live Session`, `Rainbow Sheet`, `Transcripts & Quotes`, `Evidence-Backed Personas`) + monospace metadata line + quick-jump links when saved studies or personas exist.
-3. Editorial Statement with inline M3 tonal pills + 3x2 Mixed Bento Grid (Live Captions, `$0 Forever free`, Round Comparison `+30%`, `4-Step Guided workflow`, Highlight Reel `3 clips`, `100% Private in browser`).
-4. "Built for real usability workflows" 3x2 M3 Filled Card Grid (`01 · SESSIONS` through `06 · SEARCH`, with `05 · PERSONAS` and `06 · SEARCH` wired to open Personas and Saved studies).
-5. "Export-ready research deliverables" 2x2 Showcase with preview frames and format pills.
-6. "Free today. Growing with you." 2-column comparison (Available Now `$0 / forever` vs. Coming Soon `Planned`).
-7. 2-Column FAQ (`Your questions, answered` + `Open Guide` + 5 `<details>` rows) and minimal footer.
+`Home.tsx` centers at `max-width: 1120px` with `128px` desktop section rhythm (`72px` mobile) and `96px` top/bottom padding (`48px` mobile):
+1. Optional compact centered Continue pill when an active study has content.
+2. Centered Hero (`Local-first · Free forever`, `48px` headline, single short line, `Start a new study` Filled Button + `Try sample study →` Text Button) + tall 4-card visual strip (`Live Session`, `Rainbow Sheet`, `Quotes`, clickable `Personas`).
+3. Centered Statement + 3x2 centered icon grid (`Live Sessions`, `Local Recording`, `Transcripts`, `Rainbow Sheets`, clickable `Personas`, clickable `Saved Studies`).
+4. 2x2 large visual deliverables showcase (`16:9 Slide Deck`, `Rainbow Sheet`, `Linear & Jira Issues`, `Markdown Report`).
+5. Two-column comparison (`Available Now $0` vs. `Coming Soon Planned`, `max-width: 880px` centered).
+6. Compact 2-column FAQ (`Questions?` + `Open Guide` + 4 concise `<details>` rows) and single-line minimal footer.

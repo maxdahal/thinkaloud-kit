@@ -10,7 +10,7 @@ export function TemplateDialog({ onPick, onClose }: { onPick: (id: string) => vo
   return (
     <dialog ref={dlg} className="dialog dialog--tpl" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="tpl-h">
       <h2 id="tpl-h">Start from a template</h2>
-      <p className="muted">Common tests with the tasks already written. You can change anything after.</p>
+      <p className="muted">Pre-written tasks you can edit anytime.</p>
       <div className="tpls">
         {list.map((t) => (
           <button key={t.id} type="button" className="tpl" onClick={() => { onPick(t.id); dlg.current?.close(); }}>

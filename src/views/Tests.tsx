@@ -130,7 +130,7 @@ export function Tests({
               <div className="tlib__acts">
                 <button
                   type="button"
-                  className={"btn btn--small" + (isOpen ? " btn--primary" : "")}
+                  className={"btn btn--small" + (isOpen ? " btn--tonal" : "")}
                   onClick={() => onOpen(m.id)}
                 >
                   {isOpen ? "Resume" : m.completedAt ? "View results" : "Open"}
