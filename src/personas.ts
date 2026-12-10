@@ -218,20 +218,20 @@ export function personaHtml(p: Persona): string {
   const accent = accentMap[p.color] ?? accentMap.blue;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.name || "Persona")} · Thinkaloud Kit</title>
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f1ed;color:#1f1f1d;font:400 15px/1.55 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:40px 24px}
 .card{max-width:820px;margin:0 auto;background:#faf9f6;border:1px solid #dcdad2;border-radius:20px;padding:40px 44px;box-shadow:0 12px 40px rgba(0,0,0,.06)}
 .top{display:flex;align-items:center;gap:18px;padding-bottom:24px;border-bottom:1px solid #dcdad2}
-.av{width:64px;height:64px;border-radius:16px;background:${accent};color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
-h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.av{width:64px;height:64px;border-radius:16px;background:${accent};color:#fff;display:grid;place-items:center;font-size:24px;font-weight:600;flex:none}
+h1{margin:0;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
 .role{margin:4px 0 0;font-size:16px;font-weight:600;color:${accent}}
 .bio{margin:20px 0 0;font-size:16px;line-height:1.6;color:#3d3d39}
 blockquote{margin:22px 0 0;padding:16px 20px;border-radius:14px;background:#f2eefb;border-left:4px solid #6530b8;font-size:17px;font-style:italic;color:#3e1d73}
 blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:600;color:#5e5d58}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px}
-h2{margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#5e5d58}
+h2{margin:0 0 10px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#5e5d58}
 ul{margin:0;padding-left:18px;display:grid;gap:8px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding-top:20px;border-top:1px solid #dcdad2}
 .tag{padding:4px 12px;border-radius:999px;background:#e7e6e0;font-size:13px;font-weight:600;color:#3d3d39}

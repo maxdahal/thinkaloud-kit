@@ -56,9 +56,10 @@ Every semantic state pairs color with a symbol (`✓`, `~`, `×`) and text label
 
 ## 2. Typography
 
-Loaded in `index.html`: **Satoshi** (`400,500,700` via Fontshare) for all UI text and headings, paired with system monospace (`tabular-nums`) for timers, counts, percentages, task badges, and format pills.
+Loaded in `index.html`: **Satoshi Variable** (`300–900` via Fontshare `satoshi@1`) for all UI text and headings, paired with system monospace (`tabular-nums`) for timers, counts, percentages, task badges, and format pills.
 - `--font: "Satoshi", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;`
 - `--mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;`
+- **Weight rule:** `font-weight: 600` for all non-body text (headings, app bar titles, buttons, links, labels, nav/stepper items, chips, pills, badges, table headers, summaries, and metrics); `font-weight: 400` for body copy.
 
 **Banned typefaces:** Never use Inter, Roboto, or IBM Plex anywhere in the app or exports.
 
@@ -69,7 +70,7 @@ Loaded in `index.html`: **Satoshi** (`400,500,700` via Fontshare) for all UI tex
 - **Title Medium:** `16px / 24px` (`600` card headings)
 - **Body Large:** `16px / 24px` (`400` leads, prompts, inputs)
 - **Body Medium:** `14px / 20px` (`400` descriptions, notes)
-- **Label Large:** `14px / 20px` (`500` buttons, stepper items, form labels)
+- **Label Large:** `14px / 20px` (`600` buttons, stepper items, form labels)
 - **Numeric Metadata:** `var(--mono)` with `font-variant-numeric: tabular-nums` for timers, metrics, counts, and indices.
 
 ---

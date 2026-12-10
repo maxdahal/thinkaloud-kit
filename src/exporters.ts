@@ -247,12 +247,12 @@ export function reportHtml(s: Study): string {
     : "<p class=muted>No findings grouped yet.</p>";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · usability report</title>
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
 *{box-sizing:border-box}body{margin:0;font:400 15px/1.55 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--bg);padding:32px 20px 56px}
 main{max-width:860px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:44px 48px 52px;box-shadow:0 12px 36px rgba(31,31,29,.05)}
-h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:19px;margin:36px 0 12px}
+h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:19px;font-weight:600;margin:36px 0 12px}b,strong{font-weight:600}
 .muted,small{color:var(--mut)}.lede{font-size:17px;color:var(--mut);margin:0 0 24px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
@@ -260,7 +260,7 @@ h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}h2{font-
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
 th{font-size:12px;color:var(--mut);font-weight:600}.n{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
 .findings{padding:0;list-style:none;margin:0}.findings li{display:grid;grid-template-columns:96px 1fr;gap:2px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
-.findings small{grid-column:2}.findings .rec{grid-column:2;margin:6px 0 0;font-size:13px;color:var(--blue);font-weight:500}.sev{grid-row:span 3;align-self:start;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;text-align:center;background:var(--fill);color:var(--mut)}
+.findings small{grid-column:2}.findings .rec{grid-column:2;margin:6px 0 0;font-size:13px;color:var(--blue);font-weight:600}.sev{grid-row:span 3;align-self:start;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;text-align:center;background:var(--fill);color:var(--mut)}
 .s4{background:#f9e3e3;color:var(--fail)}.s3{background:#f9edd8;color:var(--struggle)}.s2{background:#e4eefb;color:var(--blue)}.s1{background:#e2f2e7;color:var(--pass)}
 blockquote{margin:0 0 12px;padding:14px 18px;background:var(--fill);border-left:3px solid var(--quote);border-radius:10px;color:#3e1d73;font-style:italic}blockquote small{display:block;font-style:normal;margin-top:4px;color:var(--mut)}
 footer{margin-top:48px;font-size:12px;color:var(--mut)}
@@ -374,7 +374,7 @@ export function slideDeckHtml(s: Study): string {
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · Slide Deck</title>
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
 *{box-sizing:border-box}
@@ -384,9 +384,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Satoshi",
 .toolbar button:hover{background:rgba(250,249,246,.2)}
 .slide{width:min(1120px,100%);aspect-ratio:16/9;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:52px 60px;display:flex;flex-direction:column;justify-content:flex-start;box-shadow:0 12px 40px rgba(31,31,29,.08);overflow:hidden}
 .slide--cover{justify-content:center;background:var(--card)}
-.eyebrow{margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
-h1{margin:0;font-size:48px;line-height:1.1;letter-spacing:-.03em;max-width:820px}
-h2{margin:0 0 24px;font-size:30px;line-height:1.2;letter-spacing:-.02em}
+.eyebrow{margin:0 0 10px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
+h1{margin:0;font-size:48px;line-height:1.1;font-weight:600;letter-spacing:-.03em;max-width:820px}
+h2{margin:0 0 24px;font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.02em}b,strong{font-weight:600}
 .lede{margin:18px 0 0;font-size:21px;line-height:1.45;color:var(--mut);max-width:740px}
 .cover-meta{margin-top:40px;display:flex;flex-wrap:wrap;gap:24px;font-size:15px;font-weight:600;color:var(--mut)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
