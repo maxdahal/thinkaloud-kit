@@ -47,7 +47,7 @@ export function Home({
             <b>{resumeTitle}</b>
             <span className="home-resume__meta">{resumeStep}</span>
           </div>
-          <button type="button" className="btn btn--small" onClick={onContinue}>Continue →</button>
+          <button type="button" className="btn btn--tonal btn--small" onClick={onContinue}>Continue →</button>
         </aside>
       )}
 
@@ -63,7 +63,7 @@ export function Home({
           <button type="button" className="btn btn--primary" onClick={onNew}>
             Start a new study
           </button>
-          <button type="button" className="ed-textlink" onClick={onSample}>
+          <button type="button" className="btn btn--text" onClick={onSample}>
             Explore sample study →
           </button>
         </div>

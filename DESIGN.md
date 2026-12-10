@@ -1,58 +1,53 @@
-# Thinkaloud Kit Design System — Editorial Bento
+# Thinkaloud Kit Design System — Material Design 3 (M3)
 
-Calm, tactile, local-first UX research workspace. The moderator watches the participant rather than the tool, so every screen keeps crisp hairline boundaries, generous whitespace, high-contrast charcoal primary pills, and semantic tinted containers.
+Local-first usability research toolkit built with authentic **Google Material Design 3 (M3)** using zero-dependency CSS custom properties, tonal surface elevation, and system typography. The moderator watches the participant, not the tool, so every screen stays calm, structured, and accessible.
 
-## The Flow
+## Navigation & Layout Architecture
 
-Home → Study Studio (`01 Script` → `02 Sessions` → `03 Sort notes` → `04 Results`) with focused Live Session (`640px`), Post-Session Summary (`640px`), and Wrap-up.
+- **Desktop M3 Navigation Rail (`80px` wide, sticky full height, `--md-surface-container-low`):**
+  - Top: App icon + **M3 FAB** (`56px × 56px`, `border-radius: 16px`, `--md-primary-container` / `--md-on-primary-container`) to start a new study.
+  - Middle: Four vertical icon + label destinations (`Home`, `Studies`, `Personas`, `Guide`) with M3 `56px × 32px` active pill indicators (`--md-secondary-container` / `--md-on-secondary-container`) and subtle numeric counts.
+  - Bottom: Circular utility icon buttons for Theme (`Light / Dark / Auto`) and `Backup & export` (with dot indicator when backup is needed).
+- **Mobile M3 Bottom Navigation Bar (`<= 900px`):** Fixed bottom navigation bar (`--md-surface-container`) with the same 4 destinations and `56px × 32px` active pill indicators, plus a floating M3 FAB (`56px × 56px`, `16px` radius).
+- **M3 Top App Bar (`64px` height, `--md-surface`):** Context-only bar with no duplicated top-level links. Inside a study (`Script`, `Sessions`, `Sort notes`, `Results`), holds the active study switcher pill (`Study Name ⌄`), the 4-step M3 segmented stepper (`1 Script › 2 Sessions › 3 Sort notes › 4 Results`), and the step-level secondary action cleanly on one row.
+- **Focused Live Session & Post-Session Summary:** One-column `640px` layout with `24px` side padding. Only the active task card is elevated; finished tasks fold into single rows and upcoming tasks stay quiet.
 
-- **Unified Top Navigation Bar (`.topbar`):** A `56px` sticky bar (`max-width: 1120px`) with the app icon + `Thinkaloud Kit` wordmark on the left, four plain-text links (`Home`, `Saved studies`, `Personas`, `Guide`) spaced cleanly in the center (`gap: 32px`, active state uses `--ink` text rather than a pill), and right-aligned circular outline controls for Theme (`Light / Dark / Auto`), Backup & export, and `+ New study` (charcoal pill on non-study pages; quiet outline pill on Home and inside a study so only one primary CTA appears on screen).
-- **Editorial Bento Homepage:** Optional single-line **Continue** bar for returning researchers above a centered editorial hero (`100% Local-First · Free Forever` eyebrow, charcoal pill CTA `Start a new study`, secondary link `Explore sample study →`), a 4-card product showcase strip, an editorial statement + 3×2 mixed bento grid, a 3×2 numbered workflow feature grid (`01 · SESSIONS` through `06 · SEARCH`), a 2×2 deliverables showcase, a 2-column Available Now (`$0 / forever`) vs. Coming Soon comparison, a 2-column native `<details>` FAQ with a link to Guide, and a minimal footer.
-- **Sequential Study Studio Header:** Inside a study, the active study switcher sits beside the hairline-bordered 4-step strip (`01 Script › 02 Sessions › 03 Sort notes › 04 Results`) with monospace step indices, `--pass-bg`/`--pass` checkmarks for past steps, `--card` + `--ink` active highlight for the current step, and quiet muted labels for locked future steps. Inline `← Back` and charcoal pill `Next →` / `Done` sit directly underneath each step.
-- **Focused Live Session (`640px`):** One elevated open task card at a time; finished tasks fold into compact single rows and upcoming tasks stay quiet. Choosing Passed, Struggled, or Failed closes the task (after the optional 1–7 ease rating) and opens the next.
-- **Evidence-Backed Personas & Saved Studies:** Structured local personas linked to verbatim study quotes and cross-study search across findings, recommendations, and quotes.
+## M3 Color & Tonal Surface Tokens
 
-## Tokens
+| Token | Light | Dark |
+|---|---|---|
+| `--md-surface` | `#f8f9fa` | `#131314` |
+| `--md-surface-container-lowest` | `#ffffff` | `#0e0e0f` |
+| `--md-surface-container-low` | `#f1f3f4` | `#1e1f20` |
+| `--md-surface-container` | `#e8eaed` | `#282a2c` |
+| `--md-surface-container-high` | `#dde1e6` | `#333537` |
+| `--md-on-surface` | `#1f1f1f` | `#e3e3e3` |
+| `--md-on-surface-variant` | `#444746` | `#c4c7c5` |
+| `--md-outline` | `#747775` | `#8e918f` |
+| `--md-outline-variant` | `#c4c7c5` | `#444746` |
+| `--md-primary` / `--md-on-primary` | `#0b57d0` / `#ffffff` | `#a8c7fa` / `#062e6f` |
+| `--md-primary-container` / `--md-on-primary-container` | `#d3e3fd` / `#041e49` | `#0842a0` / `#d3e3fd` |
+| `--md-secondary-container` / `--md-on-secondary-container` | `#c2e7ff` / `#001d35` | `#004a77` / `#c2e7ff` |
+| Passed (`--pass` / `--pass-bg`) | `#146c2e` / `#e6f4ea` | `#6dd58c` / `color-mix` |
+| Struggled (`--struggle` / `--struggle-bg`) | `#8a4f00` / `#fef7e0` | `#fdd663` / `color-mix` |
+| Failed (`--fail` / `--fail-bg`) | `#b3261e` / `#fce8e6` | `#f2b8b5` / `color-mix` |
+| Quote (`--quote` / `--quote-bg`) | `#673ab7` / `#f3e8fd` | `#d0bcff` / `color-mix` |
 
-| Token | Role | Light | Dark |
-|---|---|---|---|
-| `--bg` | Warm alabaster / slate canvas | `#f2f1ed` | `#18181a` |
-| `--sb` | Surface chrome | `#eae9e4` | `#131315` |
-| `--card` | Elevated card surface | `#faf9f6` | `#202023` |
-| `--fill` | Subtle muted fill | `#e7e6e0` | `#2a2a2e` |
-| `--ink` | Primary ink & charcoal CTA fill | `#1f1f1d` | `#ecebe6` |
-| `--ink-2` | Secondary text | `#5e5d58` | `#a3a29c` |
-| `--line` | 1px hairline border | `#dcdad2` | `#323236` |
-| `--blue` | Links, focus rings, active accents | `#0b5fd6` | `#52a4ff` |
-| `--blue-fill` | Secondary accent fill | `#0b62de` | `#1a73e8` |
-| `--primary-bg` / `--primary-ink` | Primary tinted container | `#eef0ff` / `#001945` | `color-mix` / `#d6e6ff` |
-| `--pass` / `--pass-bg` | Passed outcome | `#1c7235` / `#e6f3ea` | `#5cd685` / `color-mix` |
-| `--struggle` / `--struggle-bg` | Struggled outcome | `#8c5300` / `#f9efe0` | `#f0b849` / `color-mix` |
-| `--fail` / `--fail-bg` | Failed outcome | `#b52424` / `#fbe9e9` | `#f27474` / `color-mix` |
-| `--quote` / `--quote-bg` | Verbatim quote | `#6530b8` / `#f2ecf9` | `#c3b1f7` / `color-mix` |
+- **State Layers & Elevation:** Tonal surface shifts provide hierarchy instead of heavy borders. Interactive state layers use `8%` on hover and `12%` on focus/press. Drop shadows are reserved for M3 FABs, dialogs, and the active Live Session card.
+- **Accessible Semantics:** Outcomes never rely on color alone; every status pairs an icon/badge with a label, and all text/interactive pairs meet WCAG 2.1 AA (≥4.5:1).
 
-- **Primary CTA Contrast:** High-contrast charcoal pills (`background: var(--ink); color: var(--card); border-radius: 9999px;`). Blue is reserved for links, focus rings, and active highlights.
-- **Shadows:** Zero drop shadows on standard cards, panels, or bento tiles (1px hairline borders only). Soft elevation shadows are reserved strictly for dialogs and the active Live Session card.
-- **Accessible Semantics:** Outcome is never shown by color alone; every status pairs an icon/badge with a clear text label, and all text/interactive pairs meet WCAG 2.1 AA (≥4.5:1).
+## M3 Components
 
-## Typography
+- **Buttons:**
+  - Filled Button (`.btn--primary`): `--md-primary` fill, `--md-on-primary` ink, `40px–44px` height, `20px` pill radius.
+  - Filled Tonal Button (`.btn--tonal`): `--md-secondary-container` fill, `--md-on-secondary-container` ink.
+  - Outlined Button (`.btn`): transparent fill, `1px solid --md-outline-variant`, `--md-primary` ink, `20px` pill radius.
+  - Text Button (`.btn--text`): borderless `--md-primary` ink with `8%` hover state layer.
+- **Cards:** M3 Filled Cards (`--md-surface-container-low`, `16px` radius, no heavy border) and Outlined Cards (`--md-surface-container-lowest`, `1px solid --md-outline-variant`, `16px` radius) where separation is needed.
+- **Chips & Inputs:** M3 Filter Chips (`34px` min-height, `8px` radius, checkmark when selected) for severity pills and repository search filters; M3 Outlined Text Fields (`8px` radius, `2px` `--md-primary` focus ring).
 
-System typography only (`-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif`). Never Inter. Step indices, timers, counts, and metric deltas use `ui-monospace, "SF Mono", Menlo, monospace` with `font-variant-numeric: tabular-nums`.
+## Typography & Motion
 
-- Display headline: `40px / 46px`, bold, `-0.8px` tracking
-- Section headline: `24px / 30px`, semibold, `-0.3px` tracking
-- Task title: `24px / 30px`, semibold
-- Lead: `17px / 25px`, body: `15px / 22px`, metadata: `13px`
-- Read-aloud script box: `17px / 25px` on `--fill`
-
-## Layout & Targets
-
-- Study Studio & Home container: `1080px` / `1120px` max width; Live Session & Post-Session Summary: focused `640px` single column with `24px` side padding.
-- Primary interactive targets: at least `44px`; compact controls inside cards/bars: at least `34px`.
-- Radii: `9999px` for primary pills, icon buttons, and status badges; `16px` for cards, bento tiles, open task card, and dialogs; `10px–12px` for inputs and compact buttons.
-
-## Motion
-
-- Hover & state changes: `120ms ease-out` on `background-color`, `border-color`, and `color` only.
-- Step & card entry: `180ms cubic-bezier(0.2, 0, 0, 1)` (`4px` rise on studio step switch; `6px` rise over `220ms` on the Live Session open card only when advancing tasks or ease rating).
-- All motion is disabled under `@media (prefers-reduced-motion: reduce)`.
+- System Roboto / platform sans-serif (`Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`). Never Inter.
+- Timers, step indices, counts, and metric deltas use `ui-monospace, "SF Mono", Menlo, monospace` with `tabular-nums`.
+- State transitions use `150ms cubic-bezier(0.2, 0, 0, 1)` (M3 Standard easing); step/card entrances use `180ms–220ms` and disable cleanly under `@media (prefers-reduced-motion: reduce)`.
