@@ -27,55 +27,54 @@ const WARM_TOKENS = [
   "#6530b8", // quote
 ];
 
-describe("Phase 3: HTML exports use warm Light palette and IBM Plex Sans without Inter or Roboto", () => {
+describe("Phase 3: HTML exports use warm Light palette and Satoshi without Inter or Roboto", () => {
   const study = demoStudy();
 
-  it("reportHtml uses warm Light tokens, clean print rules, IBM Plex Sans, and bans Inter/Roboto", () => {
+  it("reportHtml uses warm Light tokens, clean print rules, Satoshi, and bans Inter/Roboto", () => {
     const html = reportHtml(study);
     for (const token of WARM_TOKENS) {
       expect(html).toContain(token);
     }
     expect(html).toContain("@media print");
     expect(html).toContain("break-inside:avoid");
-    expect(html).toContain("IBM Plex Sans");
+    expect(html).toContain("Satoshi");
     expect(html).not.toMatch(/\bInter\b/);
     expect(html).not.toMatch(/\bRoboto\b/i);
   });
 
-  it("slideDeckHtml uses warm Light tokens, clean print rules, IBM Plex Sans, and bans Inter/Roboto", () => {
+  it("slideDeckHtml uses warm Light tokens, clean print rules, Satoshi, and bans Inter/Roboto", () => {
     const html = slideDeckHtml(study);
     for (const token of WARM_TOKENS) {
       expect(html).toContain(token);
     }
     expect(html).toContain("@media print");
     expect(html).toContain("break-inside:avoid");
-    expect(html).toContain("IBM Plex Sans");
+    expect(html).toContain("Satoshi");
     expect(html).not.toMatch(/\bInter\b/);
     expect(html).not.toMatch(/\bRoboto\b/i);
   });
 
-  it("personaHtml stays aligned with warm Light tokens, IBM Plex Sans, and bans Inter/Roboto", () => {
+  it("personaHtml stays aligned with warm Light tokens, Satoshi, and bans Inter/Roboto", () => {
     const html = personaHtml(samplePersona());
     expect(html).toContain("#f2f1ed");
     expect(html).toContain("#faf9f6");
     expect(html).toContain("#1f1f1d");
     expect(html).toContain("#dcdad2");
-    expect(html).toContain("IBM Plex Sans");
+    expect(html).toContain("Satoshi");
     expect(html).not.toMatch(/\bInter\b/);
     expect(html).not.toMatch(/\bRoboto\b/i);
   });
 });
 
-describe("Phase 3: IBM Plex typography, Warm Light & Soft Dark M3 tokens, and PWA config", () => {
-  it("loads IBM Plex Sans and IBM Plex Mono in index.html and bans Inter and Roboto everywhere", async () => {
+describe("Phase 3: Satoshi typography, Warm Light & Soft Dark M3 tokens, and PWA config", () => {
+  it("loads Satoshi in index.html, uses it everywhere, and bans Inter and Roboto", async () => {
     const css = await readAppCss();
-    expect(indexHtml).toContain("IBM+Plex+Sans");
-    expect(indexHtml).toContain("IBM+Plex+Mono");
+    expect(indexHtml).toContain("satoshi@");
     expect(indexHtml).not.toMatch(/\bInter\b/);
     expect(indexHtml).not.toMatch(/\bRoboto\b/i);
 
-    expect(css).toContain('"IBM Plex Sans"');
-    expect(css).toContain('"IBM Plex Mono"');
+    expect(css).toContain('"Satoshi"');
+    expect(css).toContain("--mono: var(--font)");
     expect(css).not.toMatch(/\bInter\b/i);
     expect(css).not.toMatch(/\bRoboto\b/i);
   });

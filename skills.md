@@ -13,7 +13,7 @@ Every change to **Thinkaloud.kit** must pass this checklist before shipping.
 - **No dead or broken CSS:** Audit every `className` across all `.tsx` files in `src/`. Remove all unused/legacy rules before writing or updating `src/app.css`, and verify complete M3 styling across every active view and dialog (`Home`, `Tests`, `Personas`, `Guide`, `Create`, `Sessions`, `Sort`, `Review`, `Session`, `Done`, `Ready`, `Extras`, `Templates`, and all dialogs in `App.tsx`).
 
 ## 3. Typography & Theme Rules
-- **Font families:** Use `"IBM Plex Sans"` for UI/body and `"IBM Plex Mono"` (`tabular-nums`) for timers, indices, and metrics.
+- **Font family:** Use `"Satoshi"` everywhere across the UI and exports, with `tabular-nums` for timers, indices, and metrics.
 - **Banned fonts:** Never use **Inter** or **Roboto** anywhere in CSS, TypeScript, HTML exports, or documentation.
 - **Themes:** Warm Light (`data-theme="light"`) and Soft Dark (`data-theme="dark"`) only. Never use `@media (prefers-color-scheme: dark)` or an `"auto"` theme mode.
 

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Thinkaloud.kit — Google Material Design 3 (M3) Stylesheet
-   IBM Plex Sans / IBM Plex Mono · Warm Light & Soft Dark only · Plain CSS
+   Satoshi typography · Warm Light & Soft Dark only · Plain CSS
    ========================================================================== */
 
 :root,
@@ -51,9 +51,9 @@
   --md-sys-elevation-2: 0 1px 2px rgba(31, 31, 29, 0.12), 0 2px 6px 2px rgba(31, 31, 29, 0.08);
   --md-sys-elevation-3: 0 4px 12px rgba(31, 31, 29, 0.14), 0 8px 24px 4px rgba(31, 31, 29, 0.1);
 
-  /* Typography — IBM Plex Sans & IBM Plex Mono */
-  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Typography — Satoshi everywhere (with tabular-nums for timers & metrics) */
+  --font: "Satoshi", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --mono: var(--font);
   --font-sans: var(--font);
   --font-mono: var(--mono);
 

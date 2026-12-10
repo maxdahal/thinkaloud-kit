@@ -1,6 +1,6 @@
 # Thinkaloud.kit — Design System (`DESIGN.md`)
 
-**Thinkaloud.kit** is a free, 100% local-first UX research toolkit unified under **Google Material Design 3 (M3)** with **IBM Plex Sans / IBM Plex Mono** typography, **Warm Light and Soft Dark** themes only, a **scalable Top App Bar + vertical in-body study stepper**, and an **Editorial Bento Homepage**.
+**Thinkaloud.kit** is a free, 100% local-first UX research toolkit unified under **Google Material Design 3 (M3)** with **Satoshi** typography throughout, **Warm Light and Soft Dark** themes only, a **scalable Top App Bar + vertical in-body study stepper**, and an **Editorial Bento Homepage**.
 
 All styling lives in zero-dependency plain CSS (`src/app.css`). Research data stays inside the browser (IndexedDB + active-study `localStorage` mirror).
 
@@ -56,9 +56,9 @@ Every semantic state pairs color with a symbol (`✓`, `~`, `×`) and text label
 
 ## 2. Typography
 
-Loaded in `index.html` via Google Fonts: **IBM Plex Sans** (`400;500;600;700`) and **IBM Plex Mono** (`400;500`).
-- `--font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;`
-- `--mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;`
+Loaded in `index.html`: **Satoshi** (`400;500;700` via Fontshare) across the entire interface, with `font-variant-numeric: tabular-nums` on timers, metrics, and indices.
+- `--font: "Satoshi", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;`
+- `--mono: var(--font);`
 
 **Banned typefaces:** Never use Inter or Roboto anywhere in the app or exports.
 
