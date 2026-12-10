@@ -67,14 +67,16 @@ describe("Phase 3: HTML exports use warm Light palette and Satoshi without Inter
 });
 
 describe("Phase 3: Satoshi typography, Warm Light & Soft Dark M3 tokens, and PWA config", () => {
-  it("loads Satoshi in index.html, uses it everywhere, and bans Inter and Roboto", async () => {
+  it("loads Satoshi in index.html, uses it everywhere, and bans IBM Plex, Inter, and Roboto", async () => {
     const css = await readAppCss();
     expect(indexHtml).toContain("satoshi@");
+    expect(indexHtml).not.toMatch(/IBM\+?Plex/i);
     expect(indexHtml).not.toMatch(/\bInter\b/);
     expect(indexHtml).not.toMatch(/\bRoboto\b/i);
 
     expect(css).toContain('"Satoshi"');
     expect(css).toContain("--mono: var(--font)");
+    expect(css).not.toMatch(/IBM\s*Plex/i);
     expect(css).not.toMatch(/\bInter\b/i);
     expect(css).not.toMatch(/\bRoboto\b/i);
   });

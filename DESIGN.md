@@ -70,7 +70,7 @@ Loaded in `index.html`: **Satoshi** (`400;500;700` via Fontshare) across the ent
 - **Body Large:** `16px / 24px` (`400` leads, prompts, inputs)
 - **Body Medium:** `14px / 20px` (`400` descriptions, notes)
 - **Label Large:** `14px / 20px` (`500` buttons, stepper items, form labels)
-- **Monospace Metadata:** `IBM Plex Mono` with `font-variant-numeric: tabular-nums` for timers, metrics, counts, and indices.
+- **Numeric Metadata:** `Satoshi` with `font-variant-numeric: tabular-nums` for timers, metrics, counts, and indices.
 
 ---
 
