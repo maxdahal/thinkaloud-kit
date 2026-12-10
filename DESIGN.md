@@ -1,131 +1,116 @@
-# Thinkaloud Kit — Design System (`DESIGN.md`)
+# Thinkaloud.kit — Design System (`DESIGN.md`)
 
-**Thinkaloud Kit** is a free, local-first UX research toolkit built with **strict Google Material Design 3 (M3)** tokens, surfaces, typography, and interaction rules in zero-dependency CSS (`src/app.css`).
+**Thinkaloud.kit** is a free, 100% local-first UX research toolkit unified under **Google Material Design 3 (M3)** with **IBM Plex Sans / IBM Plex Mono** typography, **Warm Light and Soft Dark** themes only, a **scalable Top App Bar + vertical in-body study stepper**, and an **Editorial Bento Homepage**.
 
-All studies, sessions, recordings, transcripts, findings, and personas stay inside the browser (IndexedDB + active-study `localStorage` mirror). No accounts, no cloud backend, and no runtime UI library overhead.
+All styling lives in zero-dependency plain CSS (`src/app.css`). Research data stays inside the browser (IndexedDB + active-study `localStorage` mirror).
 
 ---
 
-## 1. Material Design 3 Color & Tonal Surface System
+## 1. Color System: Warm Light & Soft Dark Only
 
-Surfaces use official M3 `--md-sys-color-*` tonal roles instead of heavy drop shadows or decorative gradients. Elevation shadows are used only for dialogs, popovers, the snackbar, and the active Live Session card.
+`ThemeMode` is strictly `"light" | "dark"` (defaulting to `"light"`). Any previously saved `"auto"` preference migrates cleanly to `"light"`. `document.documentElement` always carries `data-theme="light"` or `data-theme="dark"`. No `@media (prefers-color-scheme: dark)` blocks are used.
 
-### Light Theme (Default)
+### Warm Light (`data-theme="light"`)
 
-| Role | CSS Token | Value |
+| Role | Token | Value |
 |---|---|---|
-| Canvas / Surface | `--md-sys-color-surface` | `#f8f9fa` |
-| Lowest Container | `--md-sys-color-surface-container-lowest` | `#ffffff` |
-| Low Container (Filled Cards) | `--md-sys-color-surface-container-low` | `#f1f3f4` |
-| Standard Container | `--md-sys-color-surface-container` | `#e8eaed` |
-| High Container (Dialogs) | `--md-sys-color-surface-container-high` | `#dde1e6` |
-| Primary Text | `--md-sys-color-on-surface` | `#1f1f1f` |
-| Secondary Text | `--md-sys-color-on-surface-variant` | `#444746` |
-| Primary Accent | `--md-sys-color-primary` | `#0b57d0` |
-| On Primary | `--md-sys-color-on-primary` | `#ffffff` |
-| Primary Container | `--md-sys-color-primary-container` | `#d3e3fd` |
-| On Primary Container | `--md-sys-color-on-primary-container` | `#041e49` |
-| Secondary Container | `--md-sys-color-secondary-container` | `#c2e7ff` |
-| On Secondary Container | `--md-sys-color-on-secondary-container` | `#001d35` |
-| Outline | `--md-sys-color-outline` | `#747775` |
-| Outline Variant (Dividers) | `--md-sys-color-outline-variant` | `#c4c7c5` |
-| Inverse Surface (Snackbar) | `--md-sys-color-inverse-surface` | `#303030` |
-| Inverse On Surface | `--md-sys-color-inverse-on-surface` | `#f2f2f2` |
-| Inverse Primary | `--md-sys-color-inverse-primary` | `#a8c7fa` |
+| Canvas / Surface | `--md-sys-color-surface` | `#f4f3ef` |
+| Lowest Container | `--md-sys-color-surface-container-lowest` | `#faf9f6` |
+| Low Container (Filled Cards) | `--md-sys-color-surface-container-low` | `#efeee9` |
+| Standard Container | `--md-sys-color-surface-container` | `#e7e6e0` |
+| High Container (Dialogs) | `--md-sys-color-surface-container-high` | `#deddd6` |
+| Primary Text | `--md-sys-color-on-surface` | `#1f1f1d` |
+| Secondary Text | `--md-sys-color-on-surface-variant` | `#5a5955` |
+| Outline | `--md-sys-color-outline` | `#74736d` |
+| Outline Variant | `--md-sys-color-outline-variant` | `#d5d3cb` |
+| Primary | `--md-sys-color-primary` / `--md-sys-color-on-primary` | `#0b57d0` / `#ffffff` |
+| Primary Container | `--md-sys-color-primary-container` / `--md-sys-color-on-primary-container` | `#d3e3fd` / `#041e49` |
+| Secondary Container | `--md-sys-color-secondary-container` / `--md-sys-color-on-secondary-container` | `#dce8f8` / `#0d2b52` |
 
-### Dark Theme (`data-theme="dark"` or OS dark when `Auto`)
+### Soft Dark (`data-theme="dark"`)
 
-- `--md-sys-color-surface`: `#131314`
-- `--md-sys-color-surface-container-lowest`: `#0e0e0f`
-- `--md-sys-color-surface-container-low`: `#1e1f20`
-- `--md-sys-color-surface-container`: `#282a2c`
-- `--md-sys-color-surface-container-high`: `#333537`
-- `--md-sys-color-on-surface`: `#e3e3e3`
-- `--md-sys-color-on-surface-variant`: `#c4c7c5`
-- `--md-sys-color-primary`: `#a8c7fa` / `--md-sys-color-on-primary`: `#062e6f`
-- `--md-sys-color-primary-container`: `#0842a0` / `--md-sys-color-on-primary-container`: `#d3e3fd`
-- `--md-sys-color-secondary-container`: `#004a77` / `--md-sys-color-on-secondary-container`: `#c2e7ff`
-- `--md-sys-color-outline`: `#8e918f` / `--md-sys-color-outline-variant`: `#444746`
-- `--md-sys-color-inverse-surface`: `#e3e3e3` / `--md-sys-color-inverse-on-surface`: `#1f1f1f`
-
-Every `@media (prefers-color-scheme: dark)` rule is strictly scoped with `:root:not([data-theme="light"])` and mirrored under `:root[data-theme="dark"]` so switching themes never leaks OS styles.
+| Role | Token | Value |
+|---|---|---|
+| Canvas / Surface | `--md-sys-color-surface` | `#18181a` |
+| Lowest Container | `--md-sys-color-surface-container-lowest` | `#1e1e21` |
+| Low Container (Filled Cards) | `--md-sys-color-surface-container-low` | `#222226` |
+| Standard Container | `--md-sys-color-surface-container` | `#2a2a2f` |
+| High Container (Dialogs) | `--md-sys-color-surface-container-high` | `#323238` |
+| Primary Text | `--md-sys-color-on-surface` | `#ecebe6` |
+| Secondary Text | `--md-sys-color-on-surface-variant` | `#a6a59f` |
+| Outline | `--md-sys-color-outline` | `#8e8d87` |
+| Outline Variant | `--md-sys-color-outline-variant` | `#3a3a40` |
+| Primary | `--md-sys-color-primary` / `--md-sys-color-on-primary` | `#a8c7fa` / `#062e6f` |
+| Primary Container | `--md-sys-color-primary-container` / `--md-sys-color-on-primary-container` | `#0842a0` / `#d3e3fd` |
+| Secondary Container | `--md-sys-color-secondary-container` / `--md-sys-color-on-secondary-container` | `#243b5c` / `#d3e3fd` |
 
 ### Research Semantic Tonal Containers
+- **Passed:** `#1c7235` on `#e6f3ea` (dark: `#7cd992` on 16% tonal mix)
+- **Struggled:** `#8c5300` on `#f9efe0` (dark: `#f2c464` on 16% tonal mix)
+- **Failed / Error:** `#b52424` on `#fbe9e9` (dark: `#f28b82` on 16% tonal mix)
+- **Quote:** `#6530b8` on `#f2ecf9` (dark: `#d0b3fb` on 16% tonal mix)
 
-| Meaning | Light Ink / Container | Dark Ink |
-|---|---|---|
-| Passed | `#146c2e` on `#e6f4ea` | `#81c995` on 16% tonal mix |
-| Struggled | `#8a5100` on `#fef3dc` | `#fdd663` on 16% tonal mix |
-| Failed / Error | `#b3261e` on `#fce8e6` | `#f28b82` on 16% tonal mix |
-| Verbatim Quote | `#6530b8` on `#f3e8fd` | `#d7aefb` on 16% tonal mix |
-
-All outcomes pair color with an explicit symbol (`✓`, `~`, `×`) and text label so meaning never relies on color alone.
+Every semantic state pairs color with a symbol (`✓`, `~`, `×`) and text label.
 
 ---
 
-## 2. Material Design 3 Typography
+## 2. Typography
 
-Loaded via Google Fonts in `index.html`: **Roboto** (`400`, `500`, `700`) and **Roboto Mono** (`400`, `500`), with clean generic fallbacks (`"Roboto", sans-serif` and `"Roboto Mono", monospace`). Never use Inter or Apple system fonts in the app UI.
+Loaded in `index.html` via Google Fonts: **IBM Plex Sans** (`400;500;600;700`) and **IBM Plex Mono** (`400;500`).
+- `--font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;`
+- `--mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;`
 
-| M3 Role | Size / Line Height | Weight | Tracking | Usage |
-|---|---|---|---|---|
-| Display Small | `36px / 44px` | `400` | `0` | Home hero headline |
-| Headline Medium | `28px / 36px` | `400` | `0` | Tool & Study step headings (`h1`) |
-| Title Large | `22px / 28px` | `400` | `0` | Top App Bar brand & section headings (`h2`) |
-| Title Medium | `16px / 24px` | `500` | `0.15px` | Card titles (`h3`) |
-| Body Large | `16px / 24px` | `400` | `0.25px` | Hero lead, read-aloud prompts, text inputs |
-| Body Medium | `14px / 20px` | `400` | `0.25px` | Body copy, descriptions, notes |
-| Label Large | `14px / 20px` | `500` | `0.1px` | Buttons, stepper items, form labels |
-| Label Medium (Mono) | `12px / 16px` | `500` | `0.5px` | Timers, step indices, badges, counts |
+**Banned typefaces:** Never use Inter or Roboto anywhere in the app or exports.
+
+### M3 Type Scale
+- **Display Small:** `36px / 44px` (`600` hero display)
+- **Headline Medium:** `28px / 36px` (`600` step & page titles)
+- **Title Large:** `22px / 28px` (`500` Top App Bar & section titles)
+- **Title Medium:** `16px / 24px` (`600` card headings)
+- **Body Large:** `16px / 24px` (`400` leads, prompts, inputs)
+- **Body Medium:** `14px / 20px` (`400` descriptions, notes)
+- **Label Large:** `14px / 20px` (`500` buttons, stepper items, form labels)
+- **Monospace Metadata:** `IBM Plex Mono` with `font-variant-numeric: tabular-nums` for timers, metrics, counts, and indices.
 
 ---
 
-## 3. Navigation Architecture & Toolkit Hub
+## 3. Navigation Architecture
 
-Research tools (`Usability Studies`, `Personas`, and upcoming modules) are launched from the **Home** Toolkit Hub rather than hardcoded into a permanent rail or bottom bar.
+### Main Top App Bar (`64px` height, sticky)
+- **Left:** On `Home`, App icon + `Thinkaloud Kit`. On any sub-page (`Saved studies`, `Personas`, `Guide`, or inside a study), M3 Back icon button (`←`) returning to `Home` + the current page or study title.
+- **Right:** `Guide` M3 Text Button, 2-state Light/Dark icon button (Moon in Light mode, Sun in Dark mode), and `Backup & export` icon button (with M3 badge dot when backup is needed).
+- No `Studies` or `Personas` links in the global top bar. No left navigation rail. No mobile bottom navigation bar.
 
-### Scalable M3 Top App Bar (`64px` height, `--md-sys-color-surface`)
-- **Left:**
-  - On **Home**: App icon + `Thinkaloud Kit` wordmark (`Title Large`).
-  - On any tool or sub-page (`Saved studies`, `Personas`, `Guide`, or inside a study): an M3 **Back icon button (`←`)** returning to **Home**, followed by the screen title—or, inside a study, the active study switcher pill and the 4-step sequential M3 stepper (`1 Script › 2 Sessions › 3 Sort notes › 4 Results`).
-- **Right:**
-  - Optional contextual step tonal action (`+ Start P2`, `Resume P2`, or `Copy report`).
-  - Quiet M3 Text Button: `Guide`.
-  - M3 Standard Icon Button (`40×40px`): Theme toggle (`Light / Dark / Auto`).
-  - M3 Standard Icon Button (`40×40px`): `Backup & export` (with M3 badge dot when backup is needed).
+### Vertical In-Body Study Stepper (`create`, `sessions`, `sort`, `review`)
+Inside `.studio__body--wide`, study pages render a 2-column grid:
+- **Left column (`220px` wide, sticky on desktop):** Active study switcher pill (`• Study Name ⌄`) followed by the vertical 4-step M3 stepper (`1 Script`, `2 Sessions`, `3 Sort notes`, `4 Results`) showing past (green check), current (M3 tonal pill), unlocked-future, and locked states.
+- **Right column (`minmax(0, 1fr)`):** Step title + subtitle + optional tonal action button (`+ Start P1`, `Copy report`) on one row, step content, and the inline `← Back / Next →` (or `Done`) progression bar.
+- **Mobile (`<= 900px`):** Switcher and stepper stack cleanly above step content with zero horizontal overflow.
 
-### Home Toolkit Hub
-1. Optional M3 Filled Continue bar when an active study has content.
-2. Clean M3 hero with `+ New study` (M3 Filled Button) and `Explore sample study` (M3 Outlined Button).
-3. **Your tools**:
-   - **Usability Studies** (M3 Filled Card with live saved count → `Saved studies`)
-   - **Personas** (M3 Filled Card with live saved count → `Personas`)
-   - **Coming Soon** muted M3 Outlined Cards with `"Coming soon"` M3 Assist Chips: Affinity Mapping, Heuristic Evaluation, Journey Mapping, Usability Calculators.
-4. Concise feature overview (M3 Filled Cards), Common Questions (M3 Outlined Card with `1px` dividers), and minimal footer.
+### Focused Live Session & Post-Session Summary (`Session.tsx`, `Done.tsx`)
+Single-column `640px` layout. Only the current task card is open and elevated; completed tasks collapse into compact rows; upcoming tasks stay quiet.
 
 ---
 
 ## 4. Strict Material Design 3 Components
 
-- **State Layers:** `8%` hover tint and `12%` active/press tint via `color-mix()` across all interactive surfaces.
-- **Buttons:**
-  - **Filled (`.btn--primary`):** `min-height: 40px`, `border-radius: 20px`, `--md-sys-color-primary` fill, `--md-sys-color-on-primary` text. Keep at most one primary Filled button per screen.
-  - **Filled Tonal (`.btn--tonal`):** `--md-sys-color-secondary-container` fill, `--md-sys-color-on-secondary-container` text.
-  - **Outlined (`.btn`):** `1px solid var(--md-sys-color-outline)`, transparent fill, `--md-sys-color-primary` text.
-  - **Text (`.btn--text` / `.link`):** Borderless, `--md-sys-color-primary` text.
-- **Cards:**
-  - **Filled Cards:** `--md-sys-color-surface-container-low`, `12px` radius, zero border.
-  - **Outlined Cards:** `--md-sys-color-surface`, `1px solid var(--md-sys-color-outline-variant)`, `12px` radius.
-- **Dialogs (`.dialog`):** `28px` radius, `--md-sys-color-surface-container-high`, `24px` padding, M3 elevation 3.
-- **Snackbar (`.toast`):** `--md-sys-color-inverse-surface` / `--md-sys-color-inverse-on-surface`, `4px` radius, `48px` min-height, `--md-sys-color-inverse-primary` action button, pauses auto-dismiss on hover/focus.
-- **Filter Chips & Assist Chips:** `8px` radius, `min-height: 34px` for interactive filter chips (`1px solid --md-sys-color-outline` unselected, `--md-sys-color-secondary-container` + `✓` selected).
-- **Outlined Text Fields:** `8px` radius, `1px solid var(--md-sys-color-outline)`, `2px solid var(--md-sys-color-primary)` focus ring (`outline-offset: -1px`).
+- **State Layers:** `8%` hover and `12%` focus/press across interactive controls.
+- **Buttons:** Filled (`.btn--primary`, `40px` min-height, `20px` pill radius, `--md-sys-color-primary`), Filled Tonal (`.btn--tonal`, `--md-sys-color-secondary-container`), Outlined (`.btn`, `1px solid --md-sys-color-outline`), Text (`.btn--text`/`.link`, borderless).
+- **Cards:** Filled (`--md-sys-color-surface-container-low`, `12px` radius, no border) and Outlined (`--md-sys-color-surface-container-lowest`, `1px solid --md-sys-color-outline-variant`, `12px` radius).
+- **Filter Chips:** `34px` height, `8px` radius, outlined unselected, `--md-sys-color-secondary-container` selected.
+- **Dialogs:** `28px` radius, `--md-sys-color-surface-container-high`, `24px` padding.
+- **Snackbar (`.toast`):** M3 inverse surface, `4px` radius, `48px` min-height, pauses auto-dismiss on hover/focus.
+- **Text Fields:** Outlined M3 inputs (`8px` radius, `1px solid --md-sys-color-outline`, `2px solid --md-sys-color-primary` focus).
 
 ---
 
-## 5. Research Workflow & Accessibility
+## 5. Editorial Bento Homepage
 
-- **Connected Workflow:** `Home → Study Studio (1 Script › 2 Sessions › 3 Sort notes › 4 Results) → Live Session → Post-Session Summary → Wrap-up`.
-- **Focused Live Session:** Single-column `640px` layout. Only the current task stays elevated and open; completed tasks collapse into compact rows; upcoming tasks remain quiet. Saving a note never interrupts the task or re-triggers card animation.
-- **Touch & Keyboard Targets:** Primary actions and ratings meet `40–44px`; compact controls inside cards/bars meet `34px`. Full keyboard focus indicators (`:focus-visible`) and `@media (prefers-reduced-motion: reduce)` are enforced globally.
-- **Standalone Exports:** HTML reports, 16:9 slide decks, and persona sheets stay self-contained for print/PDF with warm print-friendly paper styling and clean `@media print` page breaks.
+`Home.tsx` centers at `max-width: 1120px` with `72px` desktop section rhythm (`48px` mobile):
+1. Optional slim M3 tonal Continue bar when an active study has content.
+2. Centered Hero (`100% Local-First · Free Forever` pill, headline, 2-line subtitle, `Start a new study` Filled Button + `Explore sample study →` Text Button) + 4-Card Horizontal Showcase Strip (`Live Session`, `Rainbow Sheet`, `Transcripts & Quotes`, `Evidence-Backed Personas`) + monospace metadata line + quick-jump links when saved studies or personas exist.
+3. Editorial Statement with inline M3 tonal pills + 3x2 Mixed Bento Grid (Live Captions, `$0 Forever free`, Round Comparison `+30%`, `4-Step Guided workflow`, Highlight Reel `3 clips`, `100% Private in browser`).
+4. "Built for real usability workflows" 3x2 M3 Filled Card Grid (`01 · SESSIONS` through `06 · SEARCH`, with `05 · PERSONAS` and `06 · SEARCH` wired to open Personas and Saved studies).
+5. "Export-ready research deliverables" 2x2 Showcase with preview frames and format pills.
+6. "Free today. Growing with you." 2-column comparison (Available Now `$0 / forever` vs. Coming Soon `Planned`).
+7. 2-Column FAQ (`Your questions, answered` + `Open Guide` + 5 `<details>` rows) and minimal footer.

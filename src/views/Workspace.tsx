@@ -7,13 +7,12 @@ import { AppIcon } from "../App";
 export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
-/* Material Design 3 (M3) Top App Bar App Shell:
-   - Single scalable 64px M3 Top App Bar (no left rail, no bottom nav bar).
-   - Home: App icon + Thinkaloud Kit wordmark (Title Large) on the left.
-   - Any tool or study page: M3 Back icon button returning to Home, followed by
-     the screen title (or active study switcher + 4-step M3 stepper inside a study).
-   - Right: optional step tonal action, quiet Guide Text Button, Theme Icon Button,
-     and Backup & export Icon Button with M3 badge dot when backup is needed. */
+/* Material Design 3 (M3) App Shell:
+   - Single scalable 64px sticky Top App Bar across all pages.
+     Left: App icon + Thinkaloud Kit on Home; Back button + current page/study title elsewhere.
+     Right: Guide text button, 2-state Light/Dark toggle (Moon in Light, Sun in Dark), Backup icon button.
+   - Inside a study (create, sessions, sort, review): 2-column body layout with a 220px sticky
+     left column holding the active study switcher pill + vertical 4-step M3 stepper. */
 export function Workspace({
   study, savedCount, theme, onTheme, page, onGo, onOpenData, onOpenSwitcher, needsBackup, saveFailed, onBackup,
   liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, children,
@@ -71,14 +70,14 @@ export function Workspace({
     },
     guide: {
       title: "Guide",
-      sub: "Practical habits for running calm think-aloud sessions",
+      sub: "Practical habits for running focused think-aloud sessions",
     },
     create: {
       title: "Script",
       sub: named
         ? `${plural(named, "task")} · saves as you type`
         : study.title && study.title !== "Untitled study"
-          ? "Write the tasks you'll read aloud"
+          ? "Write the tasks you will read aloud"
           : "Name your study and write the tasks to read aloud",
     },
     sessions: {
@@ -157,13 +156,31 @@ export function Workspace({
   const head = headerMeta[page];
   const nextBar = stepNext[page];
   const dotTone = liveLabel ? "live" : study.completedAt ? "ok" : "active";
-  const cycleTheme = () => onTheme(theme === "auto" ? "light" : theme === "light" ? "dark" : "auto");
-  const themeLabel = theme === "light" ? "Light" : theme === "dark" ? "Dark" : "Auto";
+  const toggleTheme = () => onTheme(theme === "light" ? "dark" : "light");
   const isWide = page === "home" || page === "personas" || inStudyPage;
+
+  const banners = (
+    <>
+      {saveFailed && (
+        <div className="live-banner live-banner--top" role="alert">
+          <span className="rec-dot" aria-hidden="true" />
+          <span>Changes could not be saved to this browser. Download a backup so nothing is lost.</span>
+          <button type="button" className="btn btn--primary btn--small" onClick={onBackup}>Download backup</button>
+        </div>
+      )}
+      {liveLabel && page !== "sessions" && (
+        <div className="live-banner live-banner--top" role="status">
+          <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
+          <span>Session with <b>{liveLabel}</b> is still running.</span>
+          <button type="button" className="btn btn--tonal btn--small" onClick={onResume}>Resume session</button>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="m3-app">
-      <header className={"m3-appbar" + (inStudyPage ? " m3-appbar--study" : "")}>
+      <header className="m3-appbar">
         <div className={"m3-appbar__in" + (isWide ? " m3-appbar__in--wide" : "")}>
           <div className="m3-appbar__left">
             {page === "home" ? (
@@ -182,58 +199,12 @@ export function Workspace({
                 >
                   <BackIcon />
                 </button>
-                {inStudyPage ? (
-                  <div className="m3-appbar__study">
-                    <button type="button" className="studio__ctx" onClick={onOpenSwitcher} title="Active study — click to switch, close, or delete">
-                      <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
-                      <span className="studio__ctx-name">{title}</span>
-                      <ChevronDown />
-                    </button>
-                    <nav className="seq-bar" aria-label="Study progress">
-                      <ol className="seq-bar__list">
-                        {steps.map((s, i) => {
-                          const isCurrent = i === currentIdx;
-                          const isPast = i < currentIdx;
-                          return (
-                            <li key={s.id} className={"seq-item" + (isCurrent ? " is-current" : isPast ? " is-past" : s.locked ? " is-locked" : " is-next")}>
-                              {isCurrent ? (
-                                <span className="seq-label" aria-current="step">
-                                  <span className="seq-n" aria-hidden="true">{s.num}</span>
-                                  <span>{s.label}</span>
-                                </span>
-                              ) : isPast ? (
-                                <button type="button" className="seq-link" onClick={() => onGo(s.id)} title={`Go back to edit ${s.label}`}>
-                                  <span className="seq-n" aria-hidden="true"><CheckIcon /></span>
-                                  <span>{s.label}</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className={"seq-link " + (s.locked ? "seq-link--locked" : "seq-link--future")}
-                                  disabled={s.locked}
-                                  onClick={() => onGo(s.id)}
-                                  title={s.locked ? s.lockReason : `Go to ${s.label}`}
-                                >
-                                  <span className="seq-n" aria-hidden="true">{s.num}</span>
-                                  <span>{s.label}</span>
-                                </button>
-                              )}
-                              {i < steps.length - 1 && <span className="seq-sep" aria-hidden="true">›</span>}
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    </nav>
-                  </div>
-                ) : (
-                  <span className="m3-appbar__title">{head.title}</span>
-                )}
+                <span className="m3-appbar__title">{inStudyPage ? title : head.title}</span>
               </>
             )}
           </div>
 
           <div className="m3-appbar__right">
-            {head.actions && <div className="studio__acts">{head.actions}</div>}
             <button
               type="button"
               className={"btn btn--text m3-guide-btn" + (page === "guide" ? " is-active" : "")}
@@ -245,11 +216,11 @@ export function Workspace({
             <button
               type="button"
               className="iconbtn"
-              onClick={cycleTheme}
-              aria-label={`Color theme: ${themeLabel}. Click to switch.`}
-              title={`Theme: ${themeLabel}`}
+              onClick={toggleTheme}
+              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+              title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             >
-              {theme === "dark" ? <MoonIcon /> : theme === "light" ? <SunIcon /> : <AutoThemeIcon />}
+              {theme === "light" ? <MoonIcon /> : <SunIcon />}
             </button>
             <button
               type="button"
@@ -266,40 +237,94 @@ export function Workspace({
       </header>
 
       <div className={"studio__body" + (isWide ? " studio__body--wide" : "")} key={page}>
-        {page !== "home" && (
-          <div className="m3-step-head">
-            <h1>{head.title}</h1>
-            {head.sub && <p className="studio__sub">{head.sub}</p>}
-          </div>
-        )}
+        {inStudyPage ? (
+          <div className="studio-split">
+            <aside className="studio-rail" aria-label="Study navigation">
+              <button
+                type="button"
+                className="studio__ctx"
+                onClick={onOpenSwitcher}
+                title="Switch, close, or delete active study"
+              >
+                <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
+                <span className="studio__ctx-name">{title}</span>
+                <ChevronDown />
+              </button>
 
-        {saveFailed && (
-          <div className="live-banner live-banner--top" role="alert">
-            <span className="rec-dot" aria-hidden="true" />
-            <span>Changes could not be saved to this browser. Download a backup so nothing is lost.</span>
-            <button type="button" className="btn btn--primary btn--small" onClick={onBackup}>Download backup</button>
-          </div>
-        )}
-        {liveLabel && page !== "sessions" && (
-          <div className="live-banner live-banner--top" role="status">
-            <span className="rec-dot rec-dot--pulse" aria-hidden="true" />
-            <span>Session with <b>{liveLabel}</b> is still running.</span>
-            <button type="button" className="btn btn--tonal btn--small" onClick={onResume}>Resume session</button>
-          </div>
-        )}
-        {children}
-        {nextBar && (
-          <div className={"step-next" + (nextBar.narrow ? " step-next--narrow" : "")}>
-            <div className="step-next__left">
-              {nextBar.back && (
-                <button type="button" className="btn btn--text" onClick={() => onGo(nextBar.back!.to)}>
-                  {nextBar.back.label}
-                </button>
+              <nav className="vstep" aria-label="Study steps">
+                <ol className="vstep__list">
+                  {steps.map((s, i) => {
+                    const isCurrent = i === currentIdx;
+                    const isPast = i < currentIdx;
+                    return (
+                      <li key={s.id} className={"vstep__item" + (isCurrent ? " is-current" : isPast ? " is-past" : s.locked ? " is-locked" : " is-next")}>
+                        {isCurrent ? (
+                          <span className="vstep__btn vstep__btn--cur" aria-current="step">
+                            <span className="vstep__n" aria-hidden="true">{s.num}</span>
+                            <span className="vstep__lbl">{s.label}</span>
+                          </span>
+                        ) : isPast ? (
+                          <button type="button" className="vstep__btn vstep__btn--past" onClick={() => onGo(s.id)} title={`Go back to ${s.label}`}>
+                            <span className="vstep__n" aria-hidden="true"><CheckIcon /></span>
+                            <span className="vstep__lbl">{s.label}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className={"vstep__btn " + (s.locked ? "vstep__btn--locked" : "vstep__btn--future")}
+                            disabled={s.locked}
+                            onClick={() => onGo(s.id)}
+                            title={s.locked ? s.lockReason : `Go to ${s.label}`}
+                          >
+                            <span className="vstep__n" aria-hidden="true">{s.num}</span>
+                            <span className="vstep__lbl">{s.label}</span>
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            </aside>
+
+            <div className="studio-content">
+              <div className="m3-step-head m3-step-head--row">
+                <div>
+                  <h1>{head.title}</h1>
+                  {head.sub && <p className="studio__sub">{head.sub}</p>}
+                </div>
+                {head.actions && <div className="studio__acts">{head.actions}</div>}
+              </div>
+
+              {banners}
+              {children}
+
+              {nextBar && (
+                <div className={"step-next" + (nextBar.narrow ? " step-next--narrow" : "")}>
+                  <div className="step-next__left">
+                    {nextBar.back && (
+                      <button type="button" className="btn btn--text" onClick={() => onGo(nextBar.back!.to)}>
+                        {nextBar.back.label}
+                      </button>
+                    )}
+                    {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
+                  </div>
+                  <div className="step-next__act">{nextBar.action}</div>
+                </div>
               )}
-              {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
             </div>
-            <div className="step-next__act">{nextBar.action}</div>
           </div>
+        ) : (
+          <>
+            {page !== "home" && (
+              <div className="m3-step-head">
+                <h1>{head.title}</h1>
+                {head.sub && <p className="studio__sub">{head.sub}</p>}
+              </div>
+            )}
+            {banners}
+            {children}
+          </>
         )}
       </div>
     </div>
@@ -323,7 +348,4 @@ function SunIcon() {
 }
 function MoonIcon() {
   return <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15.5 11.8A6 6 0 0 1 8.2 4.5a6.2 6.2 0 1 0 7.3 7.3Z" /></svg>;
-}
-function AutoThemeIcon() {
-  return <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.25" /><path d="M10 3.75v12.5" /><path d="M10 3.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" stroke="none" /></svg>;
 }

@@ -249,7 +249,7 @@ export function reportHtml(s: Study): string {
 <title>${esc(s.title)} · usability report</title>
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
-*{box-sizing:border-box}body{margin:0;font:400 15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:var(--ink);background:var(--bg);padding:32px 20px 56px}
+*{box-sizing:border-box}body{margin:0;font:400 15px/1.55 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--bg);padding:32px 20px 56px}
 main{max-width:860px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:44px 48px 52px;box-shadow:0 12px 36px rgba(31,31,29,.05)}
 h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:19px;margin:36px 0 12px}
 .muted,small{color:var(--mut)}.lede{font-size:17px;color:var(--mut);margin:0 0 24px}
@@ -376,7 +376,7 @@ export function slideDeckHtml(s: Study): string {
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;padding:32px 24px 80px;display:grid;gap:28px;justify-items:center}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:32px 24px 80px;display:grid;gap:28px;justify-items:center}
 .toolbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;background:rgba(31,31,29,.92);color:#faf9f6;font-size:13px;backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(31,31,29,.22);z-index:10}
 .toolbar button{border:1px solid rgba(250,249,246,.22);background:rgba(250,249,246,.1);color:#faf9f6;padding:6px 12px;min-height:34px;border-radius:999px;font:600 13px/1 inherit;cursor:pointer}
 .toolbar button:hover{background:rgba(250,249,246,.2)}

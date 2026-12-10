@@ -91,7 +91,7 @@ export function Done({ study, session, next, onSus, onNext, onSessions }: {
 
       <div className="sd-acts">
         <button type="button" className="btn" onClick={onNext}>+ Start {next}</button>
-        <button type="button" className="btn btn--primary" onClick={onSessions}>Done — Back to Sessions</button>
+        <button type="button" className="btn btn--primary" onClick={onSessions}>Done, back to Sessions</button>
       </div>
     </div>
   );
