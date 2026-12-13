@@ -91,7 +91,7 @@ describe("Phase 2: notesMarkdown label resolution", () => {
     s.sessions[0].id = "uuid-p1";
     s.observations = s.observations.map((o) => (o.participantId === "P1" ? { ...o, participantId: "uuid-p1" } : o));
     const md = notesMarkdown(s, "uuid-p1");
-    expect(md).toContain("# Campus Transit Study (sample) — P1");
+    expect(md).toContain("# Campus Transit Study (sample) — Participant 1");
     expect(md).not.toContain("uuid-p1");
   });
 });

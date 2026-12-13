@@ -4,6 +4,7 @@ import { loadStudy, uid } from "../store";
 import { download, slug } from "../exporters";
 import { applyPersonaQuoteEdit, blankPersona, personaHtml, personaMarkdown, samplePersona, type Persona, type QuoteRef } from "../personas";
 import { isQuote, mmss, type Say } from "../shared";
+import { MoreMenu, TrashButton } from "../ui";
 
 const COLORS: Persona["color"][] = ["blue", "green", "amber", "violet"];
 
@@ -215,9 +216,11 @@ export function Personas({
               </div>
             </div>
             <div className="per-pane__acts">
-              <button type="button" className="btn btn--small" onClick={() => void copyMd()}>Copy Markdown</button>
-              <button type="button" className="btn btn--small" onClick={downloadCard}>Download card</button>
-              <button type="button" className="btn btn--small btn--quiet-danger" onClick={removeActive}>Delete</button>
+              <MoreMenu label={`More options for ${active.name || "this persona"}`} actions={[
+                { label: "Copy Markdown", icon: "copy", run: () => void copyMd() },
+                { label: "Download card", icon: "download", run: downloadCard },
+                { label: "Delete persona", icon: "trash", danger: true, run: removeActive },
+              ]} />
             </div>
           </div>
 
@@ -299,7 +302,7 @@ export function Personas({
           <div className="per-grid2 per-lists">
             <div className="per-listcol">
               <div className="per-label-row">
-                <h3>Goals</h3>
+                <h2 className="per-h">Goals</h2>
                 <button type="button" className="link" onClick={() => addListItem("goals")}>+ Add</button>
               </div>
               {(() => {
@@ -313,7 +316,7 @@ export function Personas({
                       placeholder="What they want to accomplish"
                       onChange={(e) => updateList("goals", idx, e.target.value)}
                     />
-                    <button type="button" className="unsort" onClick={() => removeListItem("goals", idx)} aria-label="Remove goal">×</button>
+                    <TrashButton label={`Delete goal ${idx + 1}`} onClick={() => removeListItem("goals", idx)} />
                   </div>
                 ));
               })()}
@@ -321,7 +324,7 @@ export function Personas({
 
             <div className="per-listcol">
               <div className="per-label-row">
-                <h3>Pain points</h3>
+                <h2 className="per-h">Pain points</h2>
                 <button type="button" className="link" onClick={() => addListItem("pains")}>+ Add</button>
               </div>
               {(() => {
@@ -335,7 +338,7 @@ export function Personas({
                       placeholder="What slows them down or blocks them"
                       onChange={(e) => updateList("pains", idx, e.target.value)}
                     />
-                    <button type="button" className="unsort" onClick={() => removeListItem("pains", idx)} aria-label="Remove pain point">×</button>
+                    <TrashButton label={`Delete pain point ${idx + 1}`} onClick={() => removeListItem("pains", idx)} />
                   </div>
                 ));
               })()}

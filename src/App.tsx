@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Study, StudyMeta } from "./types";
 import {
   clearCurrentId, currentId, deleteRecording, deleteRecordings, deleteStudy, extractWorkspaceBackup, isStudy, listStudies, loadAllStudies, loadLive, loadQuick, loadStudy, migrate, migrateLegacy, pruneEmpty,
@@ -7,10 +7,9 @@ import {
 import { blankStudy, demoStudy } from "./demo";
 import { briefMarkdown, download, issuesCsv, mergeStudy, rainbowCsv, reportHtml, slideDeckHtml, slug } from "./exporters";
 import { STUDY_TEMPLATES, activeGroups, countedSessions, needsBackup, prepareSessionStart, taskStats } from "./logic";
-import { onRec, pauseRecording, recSession, recState, resumeRecording, startRecording, stopRecording } from "./recorder";
+import { onRec, pauseRecording, recMode, recSession, recState, resumeRecording, startRecording, stopRecording, type RecMode } from "./recorder";
 import { IDLE, closeOnBackdrop, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
 import { Home } from "./views/Home";
-import { Tests } from "./views/Tests";
 import { Personas } from "./views/Personas";
 import { Create } from "./views/Create";
 import { NewSession } from "./views/Ready";
@@ -20,11 +19,16 @@ import { Sort } from "./views/Sort";
 import { Review } from "./views/Review";
 import { Sessions } from "./views/Sessions";
 import { Guide } from "./views/Guide";
+import { Browse } from "./views/Browse";
 import { HighlightReel, Player } from "./views/Extras";
 import { TemplateDialog } from "./views/Templates";
 import { Workspace, type ShellPage } from "./views/Workspace";
+import { Library, buildItems, type Filter } from "./views/Library";
+import { WorkPage, type Importable } from "./views/Methods";
+import { METHODS, SAMPLE_TITLES, loadWorks, newWork, sampleWork, saveWorks, type Method, type Work, type WorkMethod } from "./works";
+import { MethodIcon, MoreMenu, type MenuAction } from "./ui";
 import {
-  extractPersonasBackup, loadPersonas, loadPersonasDurable, mergePersonas, personasBackupJson, savePersonas, type Persona,
+  extractPersonasBackup, samplePersona, loadPersonas, loadPersonasDurable, mergePersonas, personasBackupJson, savePersonas, type Persona,
 } from "./personas";
 import { applyTheme, loadTheme, type ThemeMode } from "./theme";
 
@@ -45,9 +49,10 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
   }
 }
 
-const VIEWS: View[] = ["home", "tests", "personas", "create", "ready", "session", "done", "sort", "review", "sessions", "guide"];
-const hashView = (): View => { const h = location.hash.slice(1) as View; return VIEWS.includes(h) ? h : "home"; };
-const SHELL_PAGES: View[] = ["home", "tests", "personas", "guide", "create", "sessions", "sort", "review"];
+const VIEWS: View[] = ["home", "tests", "personas", "create", "ready", "session", "done", "sort", "review", "sessions", "guide", "work", "browse"];
+const hashView = (): View => { const h = location.hash.slice(1).split("/")[0] as View; return VIEWS.includes(h) ? h : "home"; };
+const SHELL_PAGES: View[] = ["home", "tests", "personas", "guide", "browse", "create", "sessions", "sort", "review", "work"];
+const OPEN_WORK_KEY = "usekit.openWork";
 const hasContent = (s: Study) => s.sessions.length > 0 || s.tasks.some((t) => t.title.trim() !== "" || t.prompt.trim() !== "");
 
 function firstStudy(): { study: Study; active: boolean } {
@@ -85,6 +90,11 @@ function Shell() {
   const [focusTaskToken, setFocusTaskToken] = useState(0);
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
+  const [works, setWorks] = useState<Work[]>(loadWorks);
+  const [workId, setWorkId] = useState<string | null>(() => localStorage.getItem(OPEN_WORK_KEY));
+  const [libFilter, setLibFilter] = useState<Filter>("all");
+  const [pickOpen, setPickOpen] = useState(false);
+  const [renaming, setRenaming] = useState<{ kind: "study" | "work"; id: string; title: string } | null>(null);
 
   const setTheme = (m: ThemeMode) => { setThemeState(m); applyTheme(m); };
   const updatePersonas = (next: Persona[]) => {
@@ -150,6 +160,99 @@ function Shell() {
     window.scrollTo(0, 0);
   };
 
+  /* ---------- the five methods beyond think-aloud tests ---------- */
+  const putWorks = (next: Work[]) => {
+    setWorks(next);
+    if (!saveWorks(next)) say("Couldn't save to this browser. Download a backup from Back up.");
+  };
+  const updateWork = (w: Work) => putWorks(works.map((x) => (x.id === w.id ? w : x)));
+  const openWork = (id: string) => {
+    setWorkId(id);
+    localStorage.setItem(OPEN_WORK_KEY, id);
+    go("work");
+  };
+  const pick = (m: Method) => {
+    setPickOpen(false);
+    if (m === "think") { setNewTestOpen(true); return; }
+    if (m === "personas") { go("personas"); return; }
+    const w = newWork(m);
+    putWorks([w, ...works]);
+    openWork(w.id);
+  };
+  const duplicateWork = (id: string) => {
+    const w = works.find((x) => x.id === id);
+    if (!w) return;
+    const copy = { ...structuredClone(w), id: uid(), title: `${w.title} (copy)`, createdAt: Date.now(), savedAt: Date.now(), sample: undefined } as Work;
+    putWorks([copy, ...works]);
+    say(`Made a copy of “${w.title}”.`);
+  };
+  const renameStudy = async (id: string, title: string) => {
+    if (hasContent(study) && active && study.id === id) { update((s) => ({ ...s, title })); setTimeout(() => void refreshLibrary(), 400); return; }
+    const loaded = await loadStudy(id);
+    if (!loaded) return;
+    await save({ ...loaded, title, savedAt: Date.now() });
+    await refreshLibrary();
+  };
+  const deletePersona = (id: string) => {
+    const before = personas;
+    const p = personas.find((x) => x.id === id);
+    updatePersonas(personas.filter((x) => x.id !== id));
+    say(`Deleted “${p?.name || "persona"}”.`, { label: "Undo", run: () => updatePersonas(before) });
+  };
+  /* Samples: one per method. Loading one twice reuses the copy already there. */
+  const sampleFor = (m: WorkMethod, list: Work[]) => list.find((w) => w.method === m && (w.sample || w.title === SAMPLE_TITLES[m])) ?? null;
+  const trySample = (m: Method) => {
+    setPickOpen(false);
+    if (m === "think") { void sample(); return; }
+    if (m === "personas") {
+      const have = personas.find((p) => p.name === samplePersona().name);
+      if (!have) updatePersonas([samplePersona(), ...personas]);
+      go("personas");
+      say("This is a sample persona. Nothing in it is real.");
+      return;
+    }
+    const existing = sampleFor(m, works);
+    if (existing) { openWork(existing.id); return; }
+    const w = sampleWork(m);
+    putWorks([w, ...works]);
+    openWork(w.id);
+    say("This is a sample. Nothing in it is real. Change anything, or delete it from ⋯.");
+  };
+  const tryAllSamples = async () => {
+    const fresh = (["affinity", "heuristic", "journey", "calc", "comp"] as WorkMethod[]).filter((m) => !sampleFor(m, works)).map(sampleWork);
+    if (fresh.length) putWorks([...fresh, ...works]);
+    if (!personas.some((p) => p.name === samplePersona().name)) updatePersonas([samplePersona(), ...personas]);
+    await loadDemo();
+    go("tests");
+    say("Added a sample for every method. Nothing in them is real.");
+  };
+  const isSamplePersona = (p: Persona) => p.name === samplePersona().name && p.role === samplePersona().role;
+  const deleteAllSamples = async () => {
+    const beforeWorks = works;
+    const beforePersonas = personas;
+    const sampleWorks = works.filter((w) => w.sample || Object.values(SAMPLE_TITLES).includes(w.title));
+    const demoMeta = studies.find((m) => m.title === demoStudy().title);
+    putWorks(works.filter((w) => !sampleWorks.includes(w)));
+    updatePersonas(personas.filter((p) => !isSamplePersona(p)));
+    const loaded = demoMeta ? await deleteSavedStudy(demoMeta.id, true) : null;
+    const n = sampleWorks.length + (beforePersonas.length - beforePersonas.filter((p) => !isSamplePersona(p)).length) + (demoMeta ? 1 : 0);
+    say(`Deleted ${n} ${n === 1 ? "sample" : "samples"}.`, {
+      label: "Undo",
+      run: () => {
+        putWorks(beforeWorks);
+        updatePersonas(beforePersonas);
+        if (loaded) { cancelMediaCleanup(`study:${loaded.id}`); void replaceStudy(loaded, true); }
+      },
+    });
+  };
+  const deleteWork = (id: string) => {
+    const before = works;
+    const w = works.find((x) => x.id === id);
+    putWorks(works.filter((x) => x.id !== id));
+    if (view === "work") go("tests");
+    say(`Deleted “${w?.title ?? "work"}”.`, { label: "Undo", run: () => putWorks(before) });
+  };
+
   // start-up: carry over an old single-study save, load the active study if one was open, and populate Saved tests
   const booted = useRef(false);
   useEffect(() => {
@@ -210,7 +313,7 @@ function Shell() {
   useEffect(() => { if (active) saveLive(study.id, live); }, [study.id, live, active]);
   useEffect(() => { const on = () => setView(hashView()); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   useEffect(() => {
-    document.title = view === "session" ? `Session · ${study.title} · Thinkaloud Kit` : active && hasContent(study) ? `${study.title} · Thinkaloud Kit` : "Thinkaloud Kit";
+    document.title = view === "session" ? `Session · ${study.title} · uxlabs` : active && hasContent(study) ? `${study.title} · uxlabs` : "uxlabs";
   }, [view, study.title, study, active]);
 
   const elapsed = useCallback(() => live.base + (live.since ? (Date.now() - live.since) / 1000 : 0), [live]);
@@ -260,7 +363,14 @@ function Shell() {
           : "create");
     go(dest);
   };
-  const sample = async () => { await replaceStudy(demoStudy(), true); go("review"); say("This is a sample with 5 sessions. Nothing in it is real."); };
+  /* Reopen the think-aloud sample if it is already here, so samples never pile up. */
+  const loadDemo = async () => {
+    const d = demoStudy();
+    const have = studies.find((m) => m.title === d.title);
+    if (have) await openSavedStudy(have.id, { view: "review" });
+    else await replaceStudy(d, true);
+  };
+  const sample = async () => { await loadDemo(); go("review"); say("This is a sample with 5 sessions. Nothing in it is real."); };
   const backup = () => {
     const ok = download(`thinkaloud-${slug(study.title)}.json`, JSON.stringify(study, null, 2), "application/json");
     if (!ok) { say("Couldn't download the backup file in this browser."); return; }
@@ -323,18 +433,21 @@ function Shell() {
     say(`Saved ${label} to Saved tests.`, { label: "View", run: () => go("tests") });
   };
 
-  const record = async (sid: string) => {
+  const record = async (sid: string, mode: RecMode) => {
     const start = Math.round(elapsed());
     try {
-      const r = await startRecording(sid, (bytes) =>
+      const r = await startRecording(sid, mode, (bytes) =>
         update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === sid ? { ...x, recordings: (x.recordings ?? []).map((y) => (y.id === r.id ? { ...y, bytes } : y)) } : x)) })));
       update((s) => ({ ...s, sessions: s.sessions.map((x) => (x.id === sid ? { ...x, recordings: [...(x.recordings ?? []), { id: r.id, start, mime: r.mime }] } : x)) }));
-      say(r.mic ? "Recording the screen and microphone, on this device only." : "Recording the screen without the microphone (no mic access).");
+      const what = mode === "audio" ? "the microphone" : mode === "camera" ? (r.mic ? "the camera and microphone" : "the camera (no microphone)") : (r.mic ? "the screen and microphone" : "the screen (no microphone access)");
+      say(`Recording ${what}, on this device only.`);
     } catch {
-      say("Recording didn't start. To record, pick a screen or tab to share.");
+      say(mode === "screen"
+        ? "Recording didn’t start. To record, pick a screen or tab to share."
+        : `Recording didn’t start. Allow ${mode === "camera" ? "the camera and microphone" : "the microphone"} in your browser’s address bar, then try again.`);
     }
   };
-  const startSession = (label: string, withRec: boolean) => {
+  const startSession = (label: string, withRec: RecMode | null) => {
     const prepared = prepareSessionStart(study, label);
     if (!prepared) {
       say("Add at least one task in Script before starting a session.");
@@ -345,7 +458,7 @@ function Shell() {
     void save(prepared.study).then((ok) => { setSaved(ok ? "saved" : "failed"); void refreshLibrary(); });
     setLive({ sessionId: prepared.sessionId, taskIdx: prepared.taskIdx, base: prepared.base, since: Date.now(), ease: false });
     go("session");
-    if (withRec) void record(prepared.sessionId);
+    if (withRec) void record(prepared.sessionId, withRec);
   };
   const endSession = () => {
     if (!live.sessionId) return;
@@ -469,7 +582,7 @@ function Shell() {
         return;
       }
       if (fileMode.current === "restore") {
-        if (!isStudy(data)) throw new Error("That file isn't a Thinkaloud Kit backup.");
+        if (!isStudy(data)) throw new Error("That file isn't a uxlabs backup.");
         const existing = studies.find((m) => m.id === data.id) ?? (active && study.id === data.id && hasContent(study) ? { id: study.id, title: study.title } : null);
         if (existing) {
           setDataOpen(false);
@@ -487,11 +600,11 @@ function Shell() {
           const extras: string[] = [];
           if (addedTasks) extras.push(`${plural(addedTasks, "new task")} added`);
           if (skipped) extras.push(`${plural(skipped, "note")} skipped (missing task)`);
-          say(`Merged ${plural(added, "note")}${extras.length ? ` (${extras.join(", ")})` : ""}. Sort them in Sort notes.`);
+          say(`Merged ${plural(added, "note")}${extras.length ? ` (${extras.join(", ")})` : ""}. Group them in Synthesize.`);
         }
       }
     } catch (err) {
-      say(err instanceof Error && err.message.includes("Thinkaloud") ? err.message : "Couldn't read that file. Pick a Thinkaloud Kit .json backup.");
+      say(err instanceof Error && err.message.includes("uxlabs") ? err.message : "Couldn't read that file. Pick a uxlabs .json backup.");
     }
   };
   const pickFile = (mode: "restore" | "merge") => { fileMode.current = mode; fileRef.current?.click(); };
@@ -556,7 +669,7 @@ function Shell() {
     }
   };
 
-  const deleteSavedStudy = async (id: string) => {
+  const deleteSavedStudy = async (id: string, quiet = false) => {
     const loaded = await loadStudy(id);
     const title = loaded?.title || studies.find((m) => m.id === id)?.title || "test";
     const wasActive = active && study.id === id;
@@ -569,9 +682,10 @@ function Shell() {
     }
     await deleteStudy(id);
     await refreshLibrary();
-    if (wasActive) go("home");
+    if (wasActive && !quiet) go("home");
     const cleanupKey = `study:${id}`;
     if (loaded) scheduleMediaCleanup(cleanupKey, () => deleteRecordings(loaded));
+    if (quiet) return loaded;
     say(`Deleted "${title}".`, loaded ? {
       label: "Undo",
       run: () => {
@@ -618,6 +732,48 @@ function Shell() {
   if (page === "session" && !session) page = "home";
   if (page === "done" && !study.sessions.find((x) => x.id === doneId)) page = hasTest ? "review" : "home";
   if ((page === "sort" || page === "review" || page === "sessions") && !hasTest) page = "home";
+  const work = works.find((w) => w.id === workId) ?? null;
+  if (page === "work" && !work) page = "tests";
+  const continueActive = () => go(session ? "session" : study.completedAt ? "review" : study.sessions.some((x) => x.done) ? "sessions" : "create");
+  const items = buildItems({
+    studies, personas, works,
+    sampleStudyTitle: demoStudy().title,
+    isSamplePersona,
+    activeId: hasTest ? study.id : null,
+    liveLabel: session?.label ?? null,
+    on: {
+      openStudy: (id) => (hasTest && id === study.id ? continueActive() : void openSavedStudy(id)),
+      renameStudy: (id, title) => setRenaming({ kind: "study", id, title }),
+      deleteStudy: (id) => void deleteSavedStudy(id),
+      openWork,
+      renameWork: (id) => setRenaming({ kind: "work", id, title: works.find((w) => w.id === id)?.title ?? "" }),
+      duplicateWork,
+      toggleWorkDone: (id) => {
+        const w = works.find((x) => x.id === id);
+        if (!w) return;
+        updateWork({ ...w, doneAt: w.doneAt ? undefined : Date.now(), savedAt: Date.now() });
+        say(w.doneAt ? `Moved “${w.title}” back to in progress.` : `Marked “${w.title}” as done. It’s under Completed.`);
+      },
+      deleteWork,
+      openPersonas: () => go("personas"),
+      deletePersona,
+    },
+  });
+  const testActions: MenuAction[] = [
+    { label: "Switch test", icon: "switch", run: () => setSwitchOpen(true) },
+    { label: "Rename", icon: "edit", run: () => setRenaming({ kind: "study", id: study.id, title: study.title }) },
+    { label: "Back up this test", icon: "download", run: () => backup() },
+    { label: "Delete test", icon: "trash", danger: true, run: () => void deleteSavedStudy(study.id) },
+  ];
+  const importable: Importable = hasTest && study.observations.length
+    ? {
+        title: study.title || "this test",
+        notes: study.observations.map((o) => {
+          const label = study.sessions.find((x) => x.id === o.participantId)?.label ?? "";
+          return { text: o.note, who: label.replace(/^P(\d+)$/, "Participant $1") };
+        }),
+      }
+    : null;
   const doneSession = study.sessions.find((x) => x.id === doneId);
   const validTaskIds = new Set(study.tasks.map((t) => t.id));
   const unsortedCount = study.observations.filter((o) => validTaskIds.has(o.taskId) && !isSorted(study, o) && !everyonePassed(study, o.taskId)).length;
@@ -663,7 +819,6 @@ function Shell() {
             page={page as ShellPage}
             onGo={(p) => { if (p !== "sort") setSortTaskId(null); if (p !== "sessions") setOpenSessionId(null); go(p); }}
             onOpenData={() => setDataOpen(true)}
-            onOpenSwitcher={() => setSwitchOpen(true)}
             needsBackup={nudge}
             saveFailed={saved === "failed"}
             onBackup={backup}
@@ -673,28 +828,34 @@ function Shell() {
             onResume={() => go("session")}
             onCopyReport={() => void copyReport()}
             onFinishStudy={() => setWrapOpen(true)}
+            onNew={() => setPickOpen(true)}
+            testActions={testActions}
+            workInfo={page === "work" && work ? {
+              method: work.method,
+              title: work.title || "Untitled",
+              actions: <MoreMenu label={`More options for ${work.title}`} actions={[
+                { label: "Rename", icon: "edit", run: () => setRenaming({ kind: "work", id: work.id, title: work.title }) },
+                { label: "Duplicate", icon: "copy", run: () => duplicateWork(work.id) },
+                work.doneAt
+                  ? { label: "Move back to in progress", icon: "switch", run: () => updateWork({ ...work, doneAt: undefined, savedAt: Date.now() }) }
+                  : { label: "Mark as done", icon: "check", run: () => { updateWork({ ...work, doneAt: Date.now(), savedAt: Date.now() }); say("Marked as done. It’s under Completed in All work."); } },
+                { label: `Delete ${METHODS.find((m) => m.id === work.method)!.name.toLowerCase()}`, icon: "trash", danger: true, run: () => deleteWork(work.id) },
+              ]} />,
+            } : null}
           >
             {page === "home" && (
               <Home
-                activeStudy={hasTest ? study : null}
-                liveLabel={session?.label ?? null}
-                savedCount={studies.length}
-                personaCount={personas.length}
-                onNew={() => setNewTestOpen(true)}
-                onSample={() => void sample()}
-                onContinue={() => go(session ? "session" : study.completedAt ? "review" : study.sessions.some((x) => x.done) ? "sessions" : "create")}
+                items={items}
+                onNewAny={() => setPickOpen(true)}
+                onSample={() => void tryAllSamples()}
                 onGo={go}
+                onPick={pick}
               />
             )}
             {page === "tests" && (
-              <Tests
-                studies={studies}
-                activeId={active ? study.id : null}
-                onOpen={(id) => void openSavedStudy(id)}
-                onDelete={(id) => void deleteSavedStudy(id)}
-                onNew={() => setNewTestOpen(true)}
-              />
+              <Library filter={libFilter} onFilter={setLibFilter} items={items} onPick={pick} onSample={trySample} onDeleteSamples={() => void deleteAllSamples()} onNewStudy={() => setPickOpen(true)} />
             )}
+            {page === "work" && work && <WorkPage key={work.id} work={work} onChange={updateWork} say={say} importable={importable} />}
             {page === "personas" && (
               <Personas
                 personas={personas}
@@ -705,6 +866,7 @@ function Shell() {
               />
             )}
             {page === "guide" && <Guide />}
+            {page === "browse" && <Browse onStart={pick} onGuide={() => go("guide")} onSample={() => void tryAllSamples()} />}
             {page === "create" && <Create study={study} update={update} say={say} focusTaskToken={focusTaskToken} />}
             {page === "sessions" && (
               <Sessions
@@ -715,7 +877,7 @@ function Shell() {
                 update={update}
                 say={say}
                 onStart={() => setNewOpen(true)}
-                onResume={(label) => (session?.label === label ? go("session") : startSession(label, false))}
+                onResume={(label) => (session?.label === label ? go("session") : startSession(label, null))}
                 onDelete={deleteSession}
                 onPlay={(sid, t) => setPlay({ sid, t })}
               />
@@ -742,7 +904,7 @@ function Shell() {
         )}
         {page === "session" && session && (
           <Session study={study} session={session} live={live} setLive={setLive} update={update} elapsed={elapsed}
-            recording={rec === "on" || rec === "starting" ? "on" : rec === "paused" ? "paused" : "off"} onStopRec={stopRecording} onEnd={endSession} />
+            recording={rec === "on" || rec === "starting" ? "on" : rec === "paused" ? "paused" : "off"} recordingMode={recMode()} onStopRec={stopRecording} onEnd={endSession} />
         )}
         {page === "done" && doneSession && (
           <Done study={study} session={doneSession} next={nextLabel(study)} onSus={saveSus} onNext={() => setNewOpen(true)} onSessions={() => go("sessions")} />
@@ -799,6 +961,19 @@ function Shell() {
           onNew={() => { setSwitchOpen(false); setNewTestOpen(true); }}
         />
       )}
+      {renaming && (
+        <RenameDialog
+          title={renaming.title}
+          onClose={() => setRenaming(null)}
+          onSave={(t) => {
+            const r = renaming;
+            setRenaming(null);
+            if (r.kind === "work") { const w = works.find((x) => x.id === r.id); if (w) updateWork({ ...w, title: t, savedAt: Date.now() }); }
+            else void renameStudy(r.id, t);
+          }}
+        />
+      )}
+      {pickOpen && <PickMethodDialog onClose={() => setPickOpen(false)} onPick={pick} onSample={trySample} />}
       {newTestOpen && (
         <NewTestDialog
           onClose={() => setNewTestOpen(false)}
@@ -860,7 +1035,7 @@ function DataDialog({ study, savedCount, personaCount, onClose, onBackup, onBack
         {has && <button type="button" className="drow" onClick={onBackup}><b>Download current test backup (.json)</b><span>{last ? `Last backup ${last}` : "No backup yet"}</span></button>}
         {personaCount > 0 && <button type="button" className="drow" onClick={onBackupPersonas}><b>Download personas backup (.json)</b><span>Saves all {plural(personaCount, "persona")} with their quote sources.</span></button>}
         <button type="button" className="drow" onClick={onRestore}><b>Restore from a backup (.json)</b><span>Restores a full workspace, single test, or personas backup file.</span></button>
-        {has && <button type="button" className="drow" onClick={onMerge}><b>Merge a teammate's notes</b><span>Adds notes from their backup. Sort them in Sort notes.</span></button>}
+        {has && <button type="button" className="drow" onClick={onMerge}><b>Merge a teammate's notes</b><span>Adds notes from their backup. Group them in Synthesize.</span></button>}
         {has && <button type="button" className="drow" onClick={onSlides}><b>Download 16:9 slide deck (HTML/PDF)</b><span>Stakeholder presentation slides ready to print or save as PDF.</span></button>}
         {has && <button type="button" className="drow" onClick={onReport}><b>Download printable report (HTML)</b><span>A single-page summary you can read, print, or save as PDF.</span></button>}
         {has && hasFindings && <button type="button" className="drow" onClick={onCsv}><b>Download Rainbow Sheet (CSV)</b><span>Spreadsheet with each finding, severity, recommendation, and participant.</span></button>}
@@ -971,8 +1146,8 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
 
   return (
     <dialog ref={dlg} className="dialog dialog--wrap" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="sw-h">
-      <h2 id="sw-h">{isActive ? "Active study" : "Saved studies"}</h2>
-      <p className="muted">One study stays active at a time. All others are kept in Saved studies.</p>
+      <h2 id="sw-h">{isActive ? "Open test" : "Your tests"}</h2>
+      <p className="muted">One test is open at a time. The rest stay in All work.</p>
 
       {isActive && (
         <div className="sw-current">
@@ -1161,15 +1336,56 @@ function WorkspaceRestoreDialog({ studyCount, personaCount, conflictCount, onCop
   );
 }
 
-/* The app's mark: a speech bubble (thinking aloud) with a check, on Apple-style blue. */
+function RenameDialog({ title, onClose, onSave }: { title: string; onClose: () => void; onSave: (t: string) => void }) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  const [v, setV] = useState(title);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog uk-pick" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="rn-h">
+      <h2 id="rn-h">Rename</h2>
+      <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) onSave(v.trim()); }}>
+        <div className="field">
+          <label htmlFor="rn-in">Name</label>
+          <input id="rn-in" className="input" value={v} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setV(e.target.value)} />
+        </div>
+        <div className="new-form__acts">
+          <button type="button" className="btn btn--text" onClick={() => dlg.current?.close()}>Cancel</button>
+          <button type="submit" className="btn btn--primary" disabled={!v.trim()}>Save</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+/* "+ New": pick a method. One list, one choice. */
+function PickMethodDialog({ onClose, onPick, onSample }: { onClose: () => void; onPick: (m: Method) => void; onSample: (m: Method) => void }) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dlg.current?.showModal(); }, []);
+  return (
+    <dialog ref={dlg} className="dialog uk-pick" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="pick-h">
+      <h2 id="pick-h">Start something new</h2>
+      <div className="uk-pick__list">
+        {METHODS.map((m) => (
+          <div key={m.id} className="uk-pick__item">
+            <button type="button" className="uk-pick__row" onClick={() => onPick(m.id)}>
+              <span className="uk-mlabel__ic" data-m={m.id}><MethodIcon m={m.id} /></span>
+              <span><b>{m.name}</b><span>{m.line}</span></span>
+            </button>
+            <button type="button" className="uk-pick__sample" onClick={() => onSample(m.id)} aria-label={`Try a sample ${m.name.toLowerCase()}`}>Try a sample</button>
+          </div>
+        ))}
+      </div>
+      <div className="new-form__acts"><button type="button" className="btn btn--text" onClick={() => dlg.current?.close()}>Cancel</button></div>
+    </dialog>
+  );
+}
+
+/* The app's mark: a plain "u" on our blue. The full text logo lives in ui.tsx. */
 export function AppIcon() {
-  const gid = useId();
   return (
     <svg className="appicon" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-      <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a9bff" /><stop offset="1" stopColor="#0060df" /></linearGradient></defs>
-      <rect width="32" height="32" rx="7.5" fill={`url(#${gid})`} />
-      <path d="M9 9.5h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6.5L12 25v-3.5H9a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z" fill="#fff" />
-      <path d="m12.2 15.6 2.6 2.6 5-5" fill="none" stroke="#0a6ae6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="8" fill="#2459E0" />
+      <text x="16" y="22.5" textAnchor="middle" fontFamily="Google Sans Flex, Helvetica, Arial, sans-serif" fontSize="15" fontWeight="700" letterSpacing="-0.5" fill="#fff">ux</text>
     </svg>
   );
 }

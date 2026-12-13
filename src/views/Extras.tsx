@@ -49,7 +49,7 @@ export function Player({ session, t, onClose }: { session: Session; t: number; o
       ) : !url ? (
         <p className="muted">Loading the recording…</p>
       ) : (
-        <video ref={video} src={url} controls playsInline onLoadedMetadata={onMeta} />
+        <video ref={video} src={url} controls playsInline onLoadedMetadata={onMeta} className={seg?.mime?.startsWith("audio") ? "is-audio" : undefined} />
       )}
       <div className="dialog__foot">
         <span className="muted small">{session.label} · from {fmt(Math.max(0, t - 3))} session time</span>
@@ -160,6 +160,7 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
           playsInline
           onLoadedMetadata={onMeta}
           onTimeUpdate={onTimeUpdate}
+          className={cur.seg.mime?.startsWith("audio") ? "is-audio" : undefined}
         />
       )}
 

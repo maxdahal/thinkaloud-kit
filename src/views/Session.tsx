@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { liveStream, type RecMode } from "../recorder";
 import type { Outcome, Session as Sess, Study, TranscriptCue } from "../types";
 import { uid } from "../store";
 import { Icon, Mark, OUT_LABEL, isQuote, mmss, plural, tagFor, type LiveState, type Update } from "../shared";
@@ -28,9 +29,9 @@ function getSpeechCtor(): (new () => SpeechRec) | null {
 /* The session: only the current task is open. Choosing how it went closes it to one quiet line
    (after the optional ease question) and opens the next task. Optional browser-native live captions
    let the moderator click any spoken phrase to save it as a verbatim timestamped quote. */
-export function Session({ study, session, live, setLive, update, elapsed, recording, onStopRec, onEnd }: {
+export function Session({ study, session, live, setLive, update, elapsed, recording, recordingMode, onStopRec, onEnd }: {
   study: Study; session: Sess; live: LiveState; setLive: (l: LiveState) => void; update: Update;
-  elapsed: () => number; recording: "on" | "paused" | "off"; onStopRec: () => void; onEnd: () => void;
+  elapsed: () => number; recording: "on" | "paused" | "off"; recordingMode?: RecMode | null; onStopRec: () => void; onEnd: () => void;
 }) {
   const T = study.tasks;
   const i = Math.max(0, Math.min(live.taskIdx, T.length - 1));
@@ -178,13 +179,14 @@ export function Session({ study, session, live, setLive, update, elapsed, record
 
   return (
     <>
+      <LivePreview on={recording !== "off" && recordingMode === "camera"} />
       <div className="s-head">
         <div>
           <p className="step">{study.title}</p>
           <h1 className="h1--sm">Session with {session.label}</h1>
         </div>
         <div className="s-tools">
-          {recording !== "off" && <span className="rec"><span className="rec-dot" aria-hidden="true" />{recording === "paused" ? "Recording paused" : "Recording"} <button type="button" className="link link--quiet" onClick={onStopRec}>Stop</button></span>}
+          {recording !== "off" && <span className="rec" role="status"><span className="rec-dot" aria-hidden="true" />{recording === "paused" ? "Recording paused" : `Recording ${recordingMode === "audio" ? "audio" : recordingMode === "camera" ? "camera" : "screen"}`} <button type="button" className="link link--quiet" onClick={onStopRec}>Stop</button></span>}
           <button
             type="button"
             className={"btn btn--small cap-toggle" + (captionsOn ? " is-on" : "")}
@@ -341,5 +343,29 @@ function MicIcon() {
       <rect x="7" y="3" width="6" height="9" rx="3" />
       <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7.5 17.5h5" />
     </svg>
+  );
+}
+
+/* Live camera preview while recording with the camera. Muted, so it never echoes. */
+function LivePreview({ on }: { on: boolean }) {
+  const v = useRef<HTMLVideoElement>(null);
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const el = v.current;
+    if (!el) return;
+    el.srcObject = on ? liveStream() : null;
+    if (on) void el.play().catch(() => {});
+  }, [on]);
+  if (!on || !liveStream()) return null;
+  return (
+    <figure className={"uk-live" + (small ? " is-small" : "")} aria-label="Live camera preview">
+      <video ref={v} muted playsInline autoPlay />
+      <figcaption>
+        <span className="uk-live__dot" aria-hidden="true" />Live
+        <button type="button" onClick={() => setSmall((x) => !x)} aria-label={small ? "Make preview bigger" : "Make preview smaller"}>{small
+          ? <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3L8.5 7.5M7 13H3V9M3 13l4.5-4.5" /></svg>
+          : <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5" /></svg>}</button>
+      </figcaption>
+    </figure>
   );
 }

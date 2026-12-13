@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TrashButton } from "../ui";
 import type { Study, Task } from "../types";
 import { uid } from "../store";
 import { TEMPLATES, moveTask, pruneTaskReferences } from "../logic";
@@ -125,8 +126,9 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
   const reorder = (id: string, dir: -1 | 1) => update((s) => ({ ...s, tasks: moveTask(s.tasks, id, dir) }));
   const used = study.sessions.length > 0;
   return (
-    <>
-      <section className="script-meta" aria-label="Test details">
+    <div className="uk-plan">
+      <section className="script-meta uk-card uk-plan__about" aria-labelledby="about-h">
+        <h2 id="about-h" className="uk-plan__h">About this test</h2>
         <div className="script-meta__grid">
           <div className="field">
             <label htmlFor="name">Test name</label>
@@ -149,6 +151,7 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
           </div>
         </details>
       </section>
+      <section className="uk-plan__tasks" aria-label="Tasks">
       <div className="tasks-h">
         <h2>Tasks <span className="muted small normal">{plural(tasks.length, "task")}</span></h2>
         {tasks.some((t) => t.title.trim() || t.prompt.trim()) && !confirmAll && <button type="button" className="link link--danger" onClick={() => setConfirmAll(true)}>Delete all tasks</button>}
@@ -166,7 +169,7 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
         {tasks.map((t, i) => (
           <div className="tcard" key={t.id}>
             <div className="tcard__top">
-              <span className="tcard__n">T{i + 1}</span>
+              <span className="tcard__n" aria-hidden="true">{i + 1}</span>
               <input className="input input--title" aria-label={`Task ${i + 1} name`} value={t.title} placeholder="Short name, e.g. Find a bus" onChange={(e) => setTask(t.id, { title: e.target.value })} />
               <div className="tcard__ctrls">
                 {tasks.length > 1 && (
@@ -178,7 +181,7 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
                       aria-label={`Move task ${i + 1} up`}
                       title="Move up"
                       onClick={() => reorder(t.id, -1)}
-                    >↑</button>
+                    ><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg></button>
                     <button
                       type="button"
                       className="tcard__mvbtn"
@@ -186,17 +189,17 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
                       aria-label={`Move task ${i + 1} down`}
                       title="Move down"
                       onClick={() => reorder(t.id, 1)}
-                    >↓</button>
+                    ><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button>
                   </div>
                 )}
-                <button type="button" className="remove" onClick={() => remove(t.id)} aria-label={`Remove task ${i + 1}`}>Remove</button>
+                <TrashButton label={`Delete task ${i + 1}`} onClick={() => remove(t.id)} />
               </div>
             </div>
             {confirmTaskId === t.id && (
               <div className="confirm confirm--danger" role="alert">
                 <p>Remove "{t.title.trim() || `Task ${i + 1}`}"? Linked session notes, outcomes, ease ratings, and findings for this task will also be removed.</p>
                 <div className="actions actions--tight">
-                  <button type="button" className="btn btn--small btn--danger" onClick={() => commitRemove(t.id)}>Remove task</button>
+                  <button type="button" className="btn btn--small btn--danger" onClick={() => commitRemove(t.id)}>Delete task</button>
                   <button type="button" className="link" onClick={() => setConfirmTaskId(null)}>Cancel</button>
                 </div>
               </div>
@@ -227,6 +230,7 @@ export function Create({ study, update, say, focusTaskToken = 0 }: { study: Stud
           </div>
         </div>
       </div>
-    </>
+      </section>
+    </div>
   );
 }

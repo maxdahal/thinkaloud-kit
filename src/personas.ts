@@ -177,7 +177,7 @@ export function samplePersona(): Persona {
     role: "Daily Campus Commuter",
     bio: "Graduate student balancing morning classes and lab shifts. Checks departure times while walking between buildings and relies on step-free routes when carrying equipment.",
     quote: "I wouldn't have guessed that sliders icon has accessibility options.",
-    quoteSource: "P2 · Campus Transit Study (sample)",
+    quoteSource: "Participant 2 · Campus Transit Study (sample)",
     goals: [
       "Check the next bus arrival in under 15 seconds while walking",
       "Filter for step-free boarding without digging through settings",
@@ -217,18 +217,18 @@ export function personaHtml(p: Persona): string {
   const accentMap = { blue: "#0b5fd6", green: "#1c7235", amber: "#8c5300", violet: "#6530b8" };
   const accent = accentMap[p.color] ?? accentMap.blue;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(p.name || "Persona")} · Thinkaloud Kit</title>
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
+<title>${esc(p.name || "Persona")} · uxlabs</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f2f1ed;color:#1f1f1d;font:400 15px/1.55 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:40px 24px}
+body{margin:0;background:#f2f1ed;color:#1f1f1d;font:400 15px/1.55 "Google Sans Flex",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:40px 24px}
 .card{max-width:820px;margin:0 auto;background:#faf9f6;border:1px solid #dcdad2;border-radius:20px;padding:40px 44px;box-shadow:0 12px 40px rgba(0,0,0,.06)}
 .top{display:flex;align-items:center;gap:18px;padding-bottom:24px;border-bottom:1px solid #dcdad2}
 .av{width:64px;height:64px;border-radius:16px;background:${accent};color:#fff;display:grid;place-items:center;font-size:24px;font-weight:600;flex:none}
 h1{margin:0;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
 .role{margin:4px 0 0;font-size:16px;font-weight:600;color:${accent}}
 .bio{margin:20px 0 0;font-size:16px;line-height:1.6;color:#3d3d39}
-blockquote{margin:22px 0 0;padding:16px 20px;border-radius:14px;background:#f2eefb;border-left:4px solid #6530b8;font-size:17px;font-style:italic;color:#3e1d73}
+blockquote{margin:22px 0 0;padding:16px 20px;border-radius:14px;background:#f2eefb;font-size:17px;font-style:italic;color:#3e1d73}blockquote::before{content:"\\201C";display:block;font:700 28px/1 Georgia,serif;color:#6530b8;margin-bottom:2px}
 blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:600;color:#5e5d58}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px}
 h2{margin:0 0 10px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#5e5d58}
@@ -251,6 +251,6 @@ footer{margin-top:28px;font-size:12px;color:#5e5d58}
     <div><h2>Pain points</h2><ul>${pains.length ? pains.map((g) => `<li>${esc(g)}</li>`).join("") : "<li>None listed</li>"}</ul></div>
   </div>
   ${p.tools.length ? `<div class="tags">${p.tools.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
-  <footer>Built locally in Thinkaloud Kit.</footer>
+  <footer>Built locally in uxlabs.</footer>
 </article></body></html>`;
 }

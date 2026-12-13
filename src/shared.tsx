@@ -2,7 +2,7 @@ import type { Observation, Outcome, Study } from "./types";
 
 /* Shared bits for the step-by-step screens. */
 
-export type View = "home" | "tests" | "personas" | "create" | "ready" | "session" | "done" | "sort" | "review" | "sessions" | "guide";
+export type View = "home" | "tests" | "personas" | "create" | "ready" | "session" | "done" | "sort" | "review" | "sessions" | "guide" | "work" | "browse";
 export type Update = (fn: (s: Study) => Study) => void;
 export type Say = (text: string, action?: { label: string; run: () => void }) => void;
 export interface LiveState {
@@ -32,7 +32,7 @@ export const everyonePassed = (s: Study, taskId: string) => {
   return done.length > 0 && done.every((x) => x.outcomes[taskId] === "pass");
 };
 
-export const nextLabel = (s: Study) => "P" + (Math.max(0, ...s.sessions.map((x) => Number(x.label.replace(/\D/g, "")) || 0)) + 1);
+export const nextLabel = (s: Study) => "Participant " + (Math.max(0, ...s.sessions.map((x) => Number(x.label.replace(/\D/g, "")) || 0)) + 1);
 
 const PATHS: Record<string, string> = {
   pass: "M5 12.5l4.5 4.5L19 7.5",

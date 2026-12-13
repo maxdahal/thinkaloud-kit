@@ -42,6 +42,12 @@ export function isStudy(x: unknown): x is Study {
 }
 
 /** Bring any saved or imported study up to the current schema. Never drops data. */
+/** "P3" becomes "Participant 3". Other labels (names, codes) are left as they are. */
+export const fullLabel = (label: string) => {
+  const m = /^p\s*(\d+)$/i.exec((label ?? "").trim());
+  return m ? `Participant ${Number(m[1])}` : label;
+};
+
 export function migrate(raw: Study): Study {
   const s: Study = { ...raw };
   s.title = typeof s.title === "string" && s.title.trim() ? s.title : "Untitled study";
@@ -50,7 +56,14 @@ export function migrate(raw: Study): Study {
   s.groups = Array.isArray(s.groups) ? s.groups : [];
   s.questions = typeof s.questions === "string" ? s.questions : "";
   s.tasks = s.tasks.map((t) => ({ ...t, prompt: t.prompt ?? "", success: t.success ?? "" }));
-  s.sessions = s.sessions.map((x) => ({ ...x, outcomes: x.outcomes ?? {}, durationSec: x.durationSec ?? 0, done: x.done ?? true }));
+  s.sessions = s.sessions.map((x) => ({
+    ...x,
+    label: fullLabel(x.label),
+    outcomes: x.outcomes ?? {},
+    durationSec: x.durationSec ?? 0,
+    done: x.done ?? true,
+    transcript: x.transcript?.map((c) => (c.speaker ? { ...c, speaker: fullLabel(c.speaker) } : c)),
+  }));
   s.savedAt = typeof s.savedAt === "number" ? s.savedAt : Date.now();
   s.version = STUDY_VERSION;
   return s;

@@ -78,8 +78,8 @@ describe("migrate", () => {
 describe("exports and merge", () => {
   it("writes a rainbow sheet with one column per participant", () => {
     const csv = rainbowCsv(demoStudy()).split("\n");
-    expect(csv[0]).toContain("P1");
-    expect(csv[0]).toContain("P5");
+    expect(csv[0]).toContain("Participant 1");
+    expect(csv[0]).toContain("Participant 5");
   });
   it("puts research questions in the brief", () => {
     const md = briefMarkdown(demoStudy());
@@ -99,5 +99,16 @@ describe("exports and merge", () => {
   it("counts frequency by distinct participants", () => {
     const s = demoStudy();
     expect(frequency(s, s.groups[0])).toBe(5);
+  });
+});
+
+describe("participant labels", () => {
+  it("turns P1-style labels into Participant 1 on load, and leaves other labels alone", async () => {
+    const { fullLabel } = await import("../store");
+    expect(fullLabel("P1")).toBe("Participant 1");
+    expect(fullLabel("p 12")).toBe("Participant 12");
+    expect(fullLabel("Participant 3")).toBe("Participant 3");
+    expect(fullLabel("Maya")).toBe("Maya");
+    expect(fullLabel("PX7")).toBe("PX7");
   });
 });

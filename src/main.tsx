@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { applyTheme, loadTheme } from "./theme";
 import "./app.css";
+import "./usekit.css";
+import "./browse.css";
 
 applyTheme(loadTheme());
 

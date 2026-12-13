@@ -1,6 +1,6 @@
 import type { Group, Observation, Outcome, Session, Study, Tag, Task } from "./types";
 import { STUDY_VERSION } from "./types";
-import { uid } from "./store";
+import { fullLabel, uid } from "./store";
 
 /* A filled-in sample study so the app opens mid-use. All of it is made up. */
 
@@ -62,15 +62,15 @@ export function demoStudy(): Study {
   const observations: Observation[] = rows.map(([p, t, ts, tag, note, g]) => ({ id: uid(), participantId: p, taskId: t, t: sec(ts), tag, note, groupId: g }));
   const outcomes: Record<string, Outcome[]> = { P1: ["pass", "struggle", "fail", "pass"], P2: ["pass", "struggle", "pass", "struggle"], P3: ["pass", "pass", "struggle", "pass"], P4: ["pass", "fail", "struggle", "struggle"], P5: ["pass", "struggle", "pass", "pass"] };
   const p2Transcript = [
-    { id: uid(), t: 122, speaker: "P2", text: "Okay, library schedule is right here at the top, that was super fast." },
-    { id: uid(), t: 196, speaker: "P2", text: "Wait, I tapped the bus card twice to see stops and nothing opened." },
-    { id: uid(), t: 228, speaker: "P2", text: "I wouldn't have guessed that sliders icon has accessibility options." },
-    { id: uid(), t: 252, speaker: "P2", text: "I was checking the search bar for a wheelchair filter instead." },
-    { id: uid(), t: 408, speaker: "P2", text: "If there's a protest downtown, I'd expect a red delay banner right at the top." },
+    { id: uid(), t: 122, speaker: "Participant 2", text: "Okay, library schedule is right here at the top, that was super fast." },
+    { id: uid(), t: 196, speaker: "Participant 2", text: "Wait, I tapped the bus card twice to see stops and nothing opened." },
+    { id: uid(), t: 228, speaker: "Participant 2", text: "I wouldn't have guessed that sliders icon has accessibility options." },
+    { id: uid(), t: 252, speaker: "Participant 2", text: "I was checking the search bar for a wheelchair filter instead." },
+    { id: uid(), t: 408, speaker: "Participant 2", text: "If there's a protest downtown, I'd expect a red delay banner right at the top." },
   ];
   const sessions: Session[] = P.map((p, i) => ({
     id: p,
-    label: p,
+    label: fullLabel(p),
     dateISO: new Date(2026, 10, 16 + i, 10).toISOString(),
     durationSec: 540 + i * 37,
     outcomes: Object.fromEntries(tasks.map((t, j) => [t.id, outcomes[p][j]])),

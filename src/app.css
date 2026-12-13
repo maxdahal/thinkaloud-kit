@@ -1,66 +1,91 @@
 /* ==========================================================================
-   Thinkaloud.kit — Google Material Design 3 (M3) Stylesheet
-   Satoshi typography · Warm Light & Soft Dark only · Plain CSS
+   uxlabs stylesheet (token names kept from the earlier M3 build)
+   Google Sans Flex typography · Warm Light & Soft Dark only · Plain CSS
    ========================================================================== */
 
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* M3 System Color Roles — Warm Light */
-  --md-sys-color-surface: #f4f3ef;
-  --md-sys-color-surface-container-lowest: #faf9f6;
-  --md-sys-color-surface-container-low: #efeee9;
-  --md-sys-color-surface-container: #e7e6e0;
-  --md-sys-color-surface-container-high: #deddd6;
-  --md-sys-color-on-surface: #1f1f1d;
-  --md-sys-color-on-surface-variant: #5a5955;
+  /* uxlabs color roles (light). Names stay M3 so every existing screen picks them up. */
+  --md-sys-color-surface: #eef3fa;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f5f8fd;
+  --md-sys-color-surface-container: #e9eef5;
+  --md-sys-color-surface-container-high: #e1e8f1;
+  --md-sys-color-on-surface: #14161c;
+  --md-sys-color-on-surface-variant: #5b6475;
 
-  --md-sys-color-primary: #0b57d0;
+  --md-sys-color-primary: #2459e0;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #d3e3fd;
-  --md-sys-color-on-primary-container: #041e49;
+  --md-sys-color-primary-container: #e6edfd;
+  --md-sys-color-on-primary-container: #1d46b8;
 
-  --md-sys-color-secondary-container: #dce8f8;
-  --md-sys-color-on-secondary-container: #0d2b52;
+  --md-sys-color-secondary-container: #e6edfd;
+  --md-sys-color-on-secondary-container: #1d46b8;
 
-  --md-sys-color-outline: #74736d;
-  --md-sys-color-outline-variant: #d5d3cb;
+  --md-sys-color-outline: #8a93a3;
+  --md-sys-color-outline-variant: #d9e1ec;
 
-  --md-sys-color-inverse-surface: #2b2b28;
-  --md-sys-color-inverse-on-surface: #f4f3ef;
-  --md-sys-color-inverse-primary: #a8c7fa;
+  --md-sys-color-inverse-surface: #14161c;
+  --md-sys-color-inverse-on-surface: #eef3fa;
+  --md-sys-color-inverse-primary: #9db7f5;
 
   --md-sys-color-error: #b52424;
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #fbe9e9;
   --md-sys-color-on-error-container: #4a0e0e;
 
-  /* M3 Semantic Tonal Roles (Research Outcomes & Quotes) */
-  --pass: #1c7235;
-  --pass-bg: #e6f3ea;
-  --struggle: #8c5300;
-  --struggle-bg: #f9efe0;
-  --fail: #b52424;
-  --fail-bg: #fbe9e9;
-  --quote: #6530b8;
-  --quote-bg: #f2ecf9;
+  /* Outcomes: color plus a mark and a word, never color alone (Apple-style semantic tints, our shades). */
+  --pass: #17723a;
+  --pass-bg: #e3f4e8;
+  --struggle: #b25000;
+  --struggle-bg: #fdefd9;
+  --fail: #b42318;
+  --fail-bg: #fce8e6;
+  --quote: #6b3fc0;
+  --quote-bg: #f0eafb;
+
+  /* Method colors: one per method, used for its icon tile only (like Settings icons). */
+  --m-think: #2459e0;
+  --m-affinity: #8a4fd0;
+  --m-heuristic: #e2700f;
+  --m-journey: #0f8f9c;
+  --m-personas: #d33f78;
+  --m-calc: #2b9348;
+  --m-comp: #4c4fd8;
+  --minor: #7a6400;
+  --minor-bg: #fbf3cc;
+
+  /* uxlabs tokens */
+  --uk-blue: #2459e0;
+  --uk-blue-hover: #1e4dc6;
+  --uk-link: #1f4fcc;
+  --uk-tint: #e6edfd;
+  --uk-tint-ink: #1d46b8;
+  --uk-page: #eef3fa;
+  --uk-card: #ffffff;
+  --uk-ink: #14161c;
+  --uk-ink2: #5b6475;
+  --uk-line: #d9e1ec;
+  --uk-chip: #e9eef5;
+  --uk-seg: #e3e9f2;
 
   /* M3 Elevation Shadows (dialogs, menus, snackbar, active live session card only) */
   --md-sys-elevation-1: 0 1px 2px rgba(31, 31, 29, 0.1), 0 1px 3px 1px rgba(31, 31, 29, 0.06);
   --md-sys-elevation-2: 0 1px 2px rgba(31, 31, 29, 0.12), 0 2px 6px 2px rgba(31, 31, 29, 0.08);
   --md-sys-elevation-3: 0 4px 12px rgba(31, 31, 29, 0.14), 0 8px 24px 4px rgba(31, 31, 29, 0.1);
 
-  /* Typography — Satoshi for UI & headings, system monospace for tabular metrics */
-  --font: "Satoshi", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Typography — Google Sans Flex for UI & headings, system monospace for tabular metrics */
+  --font: "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: var(--font);
   --font-mono: var(--mono);
 
   /* M3 Shape Scale */
   --shape-xs: 4px;
   --shape-sm: 8px;
-  --shape-md: 12px;
+  --shape-md: 10px;
   --shape-lg: 16px;
   --shape-xl: 28px;
   --shape-full: 9999px;
@@ -74,18 +99,30 @@
 /* M3 System Color Roles — Soft Dark */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --md-sys-color-surface: #18181a;
-  --md-sys-color-surface-container-lowest: #1e1e21;
-  --md-sys-color-surface-container-low: #222226;
+  --md-sys-color-surface: #121418;
+  --md-sys-color-surface-container-lowest: #1b1e24;
+  --md-sys-color-surface-container-low: #181b20;
   --md-sys-color-surface-container: #2a2a2f;
   --md-sys-color-surface-container-high: #323238;
   --md-sys-color-on-surface: #ecebe6;
   --md-sys-color-on-surface-variant: #a6a59f;
 
-  --md-sys-color-primary: #a8c7fa;
-  --md-sys-color-on-primary: #062e6f;
-  --md-sys-color-primary-container: #0842a0;
-  --md-sys-color-on-primary-container: #d3e3fd;
+  --md-sys-color-primary: #8fb0ff;
+  --md-sys-color-on-primary: #0b1f5c;
+  --md-sys-color-primary-container: #1d3a8f;
+  --md-sys-color-on-primary-container: #dbe5ff;
+  --uk-blue: #4d7cf0;
+  --uk-blue-hover: #6a91f3;
+  --uk-link: #9db7f5;
+  --uk-tint: #1f2c4d;
+  --uk-tint-ink: #c9d8ff;
+  --uk-page: #121418;
+  --uk-card: #1b1e24;
+  --uk-ink: #eceef2;
+  --uk-ink2: #a3abb9;
+  --uk-line: #2c313a;
+  --uk-chip: #252a33;
+  --uk-seg: #20242c;
 
   --md-sys-color-secondary-container: #243b5c;
   --md-sys-color-on-secondary-container: #d3e3fd;
@@ -102,14 +139,16 @@
   --md-sys-color-error-container: #5c1f1d;
   --md-sys-color-on-error-container: #fbe9e9;
 
-  --pass: #7cd992;
-  --pass-bg: color-mix(in srgb, #7cd992 16%, var(--md-sys-color-surface-container-low));
-  --struggle: #f2c464;
-  --struggle-bg: color-mix(in srgb, #f2c464 16%, var(--md-sys-color-surface-container-low));
-  --fail: #f28b82;
-  --fail-bg: color-mix(in srgb, #f28b82 16%, var(--md-sys-color-surface-container-low));
-  --quote: #d0b3fb;
-  --quote-bg: color-mix(in srgb, #d0b3fb 16%, var(--md-sys-color-surface-container-low));
+  --pass: #7fdc9a;
+  --pass-bg: #163323;
+  --struggle: #f6bf6a;
+  --struggle-bg: #3a2a12;
+  --fail: #ff958a;
+  --fail-bg: #40201d;
+  --quote: #c9b2fb;
+  --quote-bg: #2b2245;
+  --minor: #e9d36a;
+  --minor-bg: #36311a;
 
   --md-sys-elevation-1: 0 1px 3px rgba(0, 0, 0, 0.34);
   --md-sys-elevation-2: 0 2px 8px rgba(0, 0, 0, 0.42);
@@ -5722,3 +5761,16 @@ textarea.input {
     scroll-behavior: auto !important;
   }
 }
+
+/* Dribbble reference (Dec 13 2026), same moves as the portfolio:
+   one phrase of the hero in primary, a name plus one muted caption line under
+   each visual card instead of a filled label pill, and outlined pills (no fill,
+   a hairline) for the eyebrow, export formats and "Planned". */
+.home-hero__accent { color: var(--md-sys-color-primary); }
+.home-vcard__foot { align-items: flex-end; }
+.home-vcard__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.home-vcard__name { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--md-sys-color-on-surface); }
+.home-vcard__cap { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); text-wrap: pretty; }
+.home-eyebrow,
+.home-fmt-pill,
+.home-chip { background: transparent; border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--shape-full); color: var(--md-sys-color-on-surface-variant); }

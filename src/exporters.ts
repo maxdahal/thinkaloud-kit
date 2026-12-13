@@ -134,7 +134,7 @@ export function mergeStudy(
   incoming: unknown,
   fallbackObserver: string,
 ): { study: Study; added: number; skipped: number; addedTasks: number } {
-  if (!isStudy(incoming)) throw new Error("That file isn't a Thinkaloud Kit study.");
+  if (!isStudy(incoming)) throw new Error("That file isn't a uxlabs study.");
   const other = incoming;
   const tasks = [...base.tasks];
   const taskMap = new Map<string, string>();
@@ -247,10 +247,10 @@ export function reportHtml(s: Study): string {
     : "<p class=muted>No findings grouped yet.</p>";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · usability report</title>
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
-*{box-sizing:border-box}body{margin:0;font:400 15px/1.55 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--bg);padding:32px 20px 56px}
+*{box-sizing:border-box}body{margin:0;font:400 15px/1.55 "Google Sans Flex",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--bg);padding:32px 20px 56px}
 main{max-width:860px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:44px 48px 52px;box-shadow:0 12px 36px rgba(31,31,29,.05)}
 h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:19px;font-weight:600;margin:36px 0 12px}b,strong{font-weight:600}
 .muted,small{color:var(--mut)}.lede{font-size:17px;color:var(--mut);margin:0 0 24px}
@@ -262,7 +262,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}.n{text-align:right;font-fami
 .findings{padding:0;list-style:none;margin:0}.findings li{display:grid;grid-template-columns:96px 1fr;gap:2px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .findings small{grid-column:2}.findings .rec{grid-column:2;margin:6px 0 0;font-size:13px;color:var(--blue);font-weight:600}.sev{grid-row:span 3;align-self:start;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;text-align:center;background:var(--fill);color:var(--mut)}
 .s4{background:#f9e3e3;color:var(--fail)}.s3{background:#f9edd8;color:var(--struggle)}.s2{background:#e4eefb;color:var(--blue)}.s1{background:#e2f2e7;color:var(--pass)}
-blockquote{margin:0 0 12px;padding:14px 18px;background:var(--fill);border-left:3px solid var(--quote);border-radius:10px;color:#3e1d73;font-style:italic}blockquote small{display:block;font-style:normal;margin-top:4px;color:var(--mut)}
+blockquote{margin:0 0 12px;padding:14px 18px;background:var(--fill);border-radius:10px;color:#3e1d73;font-style:italic}blockquote::before{content:"\\201C";display:block;font:700 28px/1 Georgia,serif;color:var(--quote);margin-bottom:2px}blockquote small{display:block;font-style:normal;margin-top:4px;color:var(--mut)}
 footer{margin-top:48px;font-size:12px;color:var(--mut)}
 @media print{body{background:#fff;padding:0}main{background:#fff;border:0;border-radius:0;box-shadow:none;padding:0}.stat{background:#fff}.stat,blockquote,.findings li{break-inside:avoid}h2{break-after:avoid}}
 @media (max-width:640px){body{padding:16px 12px 40px}main{padding:24px 20px 32px}.stats{grid-template-columns:1fr 1fr}}
@@ -274,7 +274,7 @@ ${qs.length ? `<h2>Research questions</h2><ul>${qs.map((q) => `<li>${esc(q)}</li
 <h2>Findings, most severe first</h2>${findings}
 <h2>Tasks</h2><table><thead><tr><th>Task</th>${OUTCOMES.map((o) => `<th class="n">${o.label}</th>`).join("")}<th class="n">Success</th><th class="n">Ease</th></tr></thead><tbody>${rows}</tbody></table>
 ${quotes.length ? `<h2>In their words</h2>${quotes.map((q) => `<blockquote>${esc(q.note)}<small>${esc(pLabel(s, q.participantId))} · ${esc(s.tasks.find((t) => t.id === q.taskId)?.title ?? "")}</small></blockquote>`).join("")}` : ""}
-<footer>Made with Thinkaloud Kit. Success leaves out skipped tasks. SUS grades follow the Sauro-Lewis curve.</footer>
+<footer>Made with uxlabs. Success leaves out skipped tasks. SUS grades follow the Sauro-Lewis curve.</footer>
 </main></body></html>`;
 }
 
@@ -374,11 +374,11 @@ export function slideDeckHtml(s: Study): string {
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)} · Slide Deck</title>
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f1ed;--card:#faf9f6;--fill:#e7e6e0;--ink:#1f1f1d;--mut:#5e5d58;--line:#dcdad2;--blue:#0b5fd6;--pass:#1c7235;--struggle:#8c5300;--fail:#b52424;--quote:#6530b8}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Satoshi",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:32px 24px 80px;display:grid;gap:28px;justify-items:center}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Google Sans Flex",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:32px 24px 80px;display:grid;gap:28px;justify-items:center}
 .toolbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;background:rgba(31,31,29,.92);color:#faf9f6;font-size:13px;backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(31,31,29,.22);z-index:10}
 .toolbar button{border:1px solid rgba(250,249,246,.22);background:rgba(250,249,246,.1);color:#faf9f6;padding:6px 12px;min-height:34px;border-radius:999px;font:600 13px/1 inherit;cursor:pointer}
 .toolbar button:hover{background:rgba(250,249,246,.2)}
@@ -412,7 +412,7 @@ h2{margin:0 0 24px;font-size:30px;line-height:1.2;font-weight:600;letter-spacing
 .ev{margin:6px 0 0;font-size:13px;color:var(--mut);font-style:italic}
 .ev span{font-style:normal;color:var(--mut)}
 .quotes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-blockquote{margin:0;padding:18px 20px;border-radius:14px;background:var(--fill);border-left:4px solid var(--quote);font-size:16px;line-height:1.45;color:#3e1d73;font-style:italic}
+blockquote{margin:0;padding:18px 20px;border-radius:14px;background:var(--fill);font-size:16px;line-height:1.45;color:#3e1d73;font-style:italic}
 blockquote cite{display:block;margin-top:10px;font-style:normal;font-size:12px;font-weight:600;color:var(--mut)}
 @page{size:16in 9in landscape;margin:0}
 @media print{body{background:#fff;padding:0;gap:0}.toolbar{display:none}.slide{background:#fff;border:0;width:100vw;height:100vh;border-radius:0;box-shadow:none;page-break-after:always;break-inside:avoid}.kpi,.fcard,blockquote{break-inside:avoid}}

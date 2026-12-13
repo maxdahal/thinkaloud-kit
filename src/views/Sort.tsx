@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Group, Observation, Study } from "../types";
 import { uid } from "../store";
+import { MoreMenu } from "../ui";
 import { SEVERITY, countedSessions, taskStats } from "../logic";
 import { outcomeCounts } from "../exporters";
 import { Icon, Mark, OUT_LABEL, everyonePassed, isQuote, isSorted, mmss, plural, type Say, type Update } from "../shared";
@@ -127,7 +128,7 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
       groups: s.groups.filter((g) => g.id !== gid),
       observations: s.observations.map((o) => (o.groupId === gid ? { ...o, groupId: undefined } : o)),
     }));
-    say("Finding removed. Its notes are back in the unsorted list.", { label: "Undo", run: () => update(() => before) });
+    say("Finding deleted. Its notes are back in the unsorted list.", { label: "Undo", run: () => update(() => before) });
   };
 
   const rename = (gid: string, title: string) => {
@@ -352,8 +353,13 @@ export function Sort({ study, update, say, initialTaskId, onPlay }: {
                         </div>
                       </div>
                       <div className="fcard__acts">
-                        <button type="button" className="link link--quiet" onClick={() => setRenaming(g.id)}>Rename</button>
-                        <button type="button" className="link link--quiet" onClick={() => removeFinding(g.id)}>Remove</button>
+                        <MoreMenu
+                          label={`More options for ${g.title}`}
+                          actions={[
+                            { label: "Rename", icon: "edit", run: () => setRenaming(g.id) },
+                            { label: "Delete finding", icon: "trash", danger: true, run: () => removeFinding(g.id) },
+                          ]}
+                        />
                       </div>
                     </div>
 

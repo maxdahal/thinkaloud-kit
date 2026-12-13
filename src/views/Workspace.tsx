@@ -1,21 +1,22 @@
+import { useEffect } from "react";
 import type { Study } from "../types";
 import type { ThemeMode } from "../theme";
 import { everyonePassed, isSorted, plural } from "../shared";
 import { activeGroups, countedSessions, taskStats } from "../logic";
-import { AppIcon } from "../App";
+import { MethodIcon, MoreMenu, Wordmark, type MenuAction } from "../ui";
+import { methodName, type Method } from "../works";
 
-export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review";
+export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review" | "work" | "browse";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
-/* Material Design 3 (M3) App Shell:
-   - Single scalable 64px sticky Top App Bar across all pages.
-     Left: App icon + Thinkaloud Kit on Home; Back button + current page/study title elsewhere.
-     Right: Guide text button, 2-state Light/Dark toggle (Moon in Light, Sun in Dark), Backup icon button.
-   - Inside a study (create, sessions, sort, review): 2-column body layout with a 220px sticky
-     left column holding the active study switcher pill + vertical 4-step M3 stepper. */
+/* uxlabs shell, navigation model C:
+   - Site bar on every page: text logo, All work, Guide, theme, Back up, + New.
+   - Inside a piece of work, a thin work bar: ← All work / method / name. Only think-aloud
+     tests add their four steps (Plan, Run, Synthesize, Report) on the right of that bar.
+   Test steps never sit in the site bar. */
 export function Workspace({
-  study, savedCount, theme, onTheme, page, onGo, onOpenData, onOpenSwitcher, needsBackup, saveFailed, onBackup,
-  liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, children,
+  study, savedCount, theme, onTheme, page, onGo, onOpenData, needsBackup, saveFailed, onBackup,
+  liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, onNew, workInfo, testActions, children,
 }: {
   study: Study;
   savedCount: number;
@@ -24,7 +25,6 @@ export function Workspace({
   page: ShellPage;
   onGo: (p: ShellPage) => void;
   onOpenData: () => void;
-  onOpenSwitcher: () => void;
   needsBackup: boolean;
   saveFailed: boolean;
   onBackup: () => void;
@@ -34,6 +34,9 @@ export function Workspace({
   onResume: () => void;
   onCopyReport: () => void;
   onFinishStudy: () => void;
+  onNew: () => void;
+  testActions: MenuAction[];
+  workInfo: { method: Method; title: string; actions?: React.ReactNode } | null;
   children: React.ReactNode;
 }) {
   const named = study.tasks.filter((t) => t.title.trim() || t.prompt.trim()).length;
@@ -48,20 +51,22 @@ export function Workspace({
   const inStudyPage = page === "create" || page === "sessions" || page === "sort" || page === "review";
 
   const steps: { id: Tab; num: string; label: string; locked: boolean; lockReason?: string }[] = [
-    { id: "create", num: "1", label: "Script", locked: false },
-    { id: "sessions", num: "2", label: "Sessions", locked: named === 0, lockReason: "Add at least one task in Script first" },
-    { id: "sort", num: "3", label: "Sort notes", locked: done === 0, lockReason: "Finish at least one session first" },
-    { id: "review", num: "4", label: "Results", locked: done === 0, lockReason: "Finish at least one session first" },
+    { id: "create", num: "1", label: "Plan", locked: false },
+    { id: "sessions", num: "2", label: "Run", locked: named === 0, lockReason: "Add at least one task in Plan first" },
+    { id: "sort", num: "3", label: "Synthesize", locked: done === 0, lockReason: "Finish at least one session first" },
+    { id: "review", num: "4", label: "Report", locked: done === 0, lockReason: "Finish at least one session first" },
   ];
   const currentIdx = steps.findIndex((s) => s.id === page);
 
   const nextAfterSessions: Tab = left > 0 ? "sort" : "review";
-  const nextAfterSessionsLabel = left > 0 ? "Next: Sort notes →" : "Next: Results →";
+  const nextAfterSessionsLabel = left > 0 ? "Next: Synthesize →" : "Next: Report →";
 
   const headerMeta: Record<ShellPage, { title: string; sub?: string; actions?: React.ReactNode }> = {
-    home: { title: "Thinkaloud Kit" },
+    home: { title: "uxlabs" },
+    work: { title: "" },
+    browse: { title: "Browse" },
     tests: {
-      title: "Saved studies",
+      title: "All work",
       sub: savedCount ? `${plural(savedCount, "study", "studies")} stored in this browser` : "Completed and saved studies stay stored here",
     },
     personas: {
@@ -73,7 +78,7 @@ export function Workspace({
       sub: "Practical habits for running focused think-aloud sessions",
     },
     create: {
-      title: "Script",
+      title: "Plan",
       sub: named
         ? `${plural(named, "task")} · saves as you type`
         : study.title && study.title !== "Untitled study"
@@ -81,7 +86,7 @@ export function Workspace({
           : "Name your study and write the tasks to read aloud",
     },
     sessions: {
-      title: "Sessions",
+      title: "Run",
       sub: liveLabel
         ? `${liveLabel} is in progress`
         : totalSessions > 0
@@ -92,15 +97,15 @@ export function Workspace({
           <span className="rec-dot rec-dot--pulse" aria-hidden="true" />Resume {liveLabel}
         </button>
       ) : (
-        <button type="button" className="btn btn--tonal" onClick={onStart}>+ Start {next}</button>
+        <button type="button" className="btn btn--tonal" onClick={onStart} title={`Starts with ${next}`}>+ New session</button>
       ),
     },
     sort: {
-      title: "Sort notes",
+      title: "Synthesize",
       sub: left ? `${plural(left, "note")} left to group` : "All notes grouped into findings",
     },
     review: {
-      title: "Results",
+      title: "Report",
       sub: `${plural(counted, "participant")} · ${stats.rate === null ? "No pass rate" : `${stats.rate}% passed`} · ${plural(findingsCount, "finding")}`,
       actions: (
         <button type="button" className="btn btn--tonal" onClick={onCopyReport}>Copy report</button>
@@ -114,12 +119,12 @@ export function Workspace({
       hint: named ? `${plural(named, "task")} ready` : "Add at least one task to continue",
       action: (
         <button type="button" className="btn btn--primary" disabled={!named} onClick={() => onGo("sessions")}>
-          Next: Sessions →
+          Next: Run →
         </button>
       ),
     },
     sessions: {
-      back: { label: "← Edit script", to: "create" },
+      back: { label: "← Edit plan", to: "create" },
       hint: done === 0
         ? "Run at least one session before moving on"
         : left > 0
@@ -132,16 +137,16 @@ export function Workspace({
       ),
     },
     sort: {
-      back: { label: "← Sessions", to: "sessions" },
-      hint: left ? `${plural(left, "note")} left to sort. You can still view Results anytime.` : "All notes sorted into findings",
+      back: { label: "← Run", to: "sessions" },
+      hint: left ? `${plural(left, "note")} left to sort. You can still open the Report anytime.` : "All notes sorted into findings",
       action: (
         <button type="button" className="btn btn--primary" onClick={() => onGo("review")}>
-          Next: Results →
+          Next: Report →
         </button>
       ),
     },
     review: {
-      back: study.observations.some((o) => validTaskIds.has(o.taskId)) ? { label: "← Edit notes", to: "sort" } : { label: "← Sessions", to: "sessions" },
+      back: study.observations.some((o) => validTaskIds.has(o.taskId)) ? { label: "← Synthesize", to: "sort" } : { label: "← Run", to: "sessions" },
       hint: study.completedAt
         ? `Marked done on ${new Date(study.completedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
         : "Export your report or mark this study complete",
@@ -157,7 +162,25 @@ export function Workspace({
   const nextBar = stepNext[page];
   const dotTone = liveLabel ? "live" : study.completedAt ? "ok" : "active";
   const toggleTheme = () => onTheme(theme === "light" ? "dark" : "light");
-  const isWide = page === "home" || page === "personas" || inStudyPage;
+  const openSearch = () => {
+    const box = document.querySelector<HTMLInputElement>(".bx-search input");
+    if (box) { box.focus(); return; }
+    sessionStorage.setItem("uxlabs.focusSearch", "1");
+    onGo("browse");
+    dispatchEvent(new PopStateEvent("popstate"));
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      openSearch();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  const isWide = page === "home" || page === "personas" || page === "tests" || page === "work" || page === "browse" || inStudyPage;
+  const crumb: { method: Method; title: string } | null = inStudyPage ? { method: "think", title } : page === "personas" ? { method: "personas", title: "All personas" } : workInfo;
 
   const banners = (
     <>
@@ -179,144 +202,117 @@ export function Workspace({
   );
 
   return (
-    <div className="m3-app">
-      <header className="m3-appbar">
-        <div className={"m3-appbar__in" + (isWide ? " m3-appbar__in--wide" : "")}>
-          <div className="m3-appbar__left">
-            {page === "home" ? (
-              <button type="button" className="m3-brand" onClick={() => onGo("home")} aria-current="page">
-                <AppIcon />
-                <span className="m3-brand__name">Thinkaloud Kit</span>
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="iconbtn m3-back"
-                  onClick={() => onGo("home")}
-                  aria-label="Back to Home"
-                  title="Back to Home"
-                >
-                  <BackIcon />
-                </button>
-                <span className="m3-appbar__title">{inStudyPage ? title : head.title}</span>
-              </>
-            )}
-          </div>
-
-          <div className="m3-appbar__right">
-            <button
-              type="button"
-              className={"btn btn--text m3-guide-btn" + (page === "guide" ? " is-active" : "")}
-              aria-current={page === "guide" ? "page" : undefined}
-              onClick={() => onGo("guide")}
-            >
-              Guide
+    <div className="uk-app">
+      <header className="uk-site">
+        <div className="uk-site__in">
+          <button type="button" className="uk-site__logo" onClick={() => onGo("home")} aria-current={page === "home" ? "page" : undefined}>
+            <Wordmark />
+          </button>
+          <nav className="uk-site__nav" aria-label="Site">
+            <button type="button" className={page === "tests" ? "is-on" : ""} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
+              All work
             </button>
-            <button
-              type="button"
-              className="iconbtn"
-              onClick={toggleTheme}
-              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-            >
-              {theme === "light" ? <MoonIcon /> : <SunIcon />}
-            </button>
-            <button
-              type="button"
-              className={"iconbtn m3-badge-btn" + (needsBackup ? " is-nudge" : "")}
-              onClick={onOpenData}
-              aria-label="Backup & export"
-              title="Backup & export"
-            >
-              <ShareIcon />
-              {needsBackup && <span className="m3-badge-dot" aria-hidden="true" />}
-            </button>
-          </div>
+            <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
+          </nav>
+          <span className="uk-sp" />
+          <button type="button" className="uk-site__search" onClick={openSearch} aria-label="Search tools and templates" aria-keyshortcuts="/">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span>Search…</span><kbd aria-hidden="true">/</kbd>
+          </button>
+          <a className="iconbtn uk-site__gh" href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)" title="GitHub">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+          </a>
+          <button
+            type="button"
+            className="iconbtn"
+            onClick={toggleTheme}
+            aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+            title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+          >
+            {theme === "light" ? <MoonIcon /> : <SunIcon />}
+          </button>
+          <button type="button" className="uk-site__backup" onClick={onOpenData} title="Back up and export">
+            <ShareIcon />Back up
+            {needsBackup && <span className="uk-dot uk-dot--due" aria-label="Backup due" />}
+          </button>
+          <button type="button" className="btn btn--tonal btn--small" onClick={onNew}>+ New</button>
         </div>
       </header>
 
-      <div className={"studio__body" + (isWide ? " studio__body--wide" : "")} key={page}>
-        {inStudyPage ? (
-          <div className="studio-split">
-            <aside className="studio-rail" aria-label="Study navigation">
-              <button
-                type="button"
-                className="studio__ctx"
-                onClick={onOpenSwitcher}
-                title="Switch, close, or delete active study"
-              >
-                <span className={"sb__status-dot sb__status-dot--" + dotTone} aria-hidden="true" />
-                <span className="studio__ctx-name">{title}</span>
-                <ChevronDown />
-              </button>
-
-              <nav className="vstep" aria-label="Study steps">
-                <ol className="vstep__list">
-                  {steps.map((s, i) => {
-                    const isCurrent = i === currentIdx;
-                    const isPast = i < currentIdx;
-                    return (
-                      <li key={s.id} className={"vstep__item" + (isCurrent ? " is-current" : isPast ? " is-past" : s.locked ? " is-locked" : " is-next")}>
-                        {isCurrent ? (
-                          <span className="vstep__btn vstep__btn--cur" aria-current="step">
-                            <span className="vstep__n" aria-hidden="true">{s.num}</span>
-                            <span className="vstep__lbl">{s.label}</span>
-                          </span>
-                        ) : isPast ? (
-                          <button type="button" className="vstep__btn vstep__btn--past" onClick={() => onGo(s.id)} title={`Go back to ${s.label}`}>
-                            <span className="vstep__n" aria-hidden="true"><CheckIcon /></span>
-                            <span className="vstep__lbl">{s.label}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className={"vstep__btn " + (s.locked ? "vstep__btn--locked" : "vstep__btn--future")}
-                            disabled={s.locked}
-                            onClick={() => onGo(s.id)}
-                            title={s.locked ? s.lockReason : `Go to ${s.label}`}
-                          >
-                            <span className="vstep__n" aria-hidden="true">{s.num}</span>
-                            <span className="vstep__lbl">{s.label}</span>
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </nav>
-            </aside>
-
-            <div className="studio-content">
-              <div className="m3-step-head m3-step-head--row">
-                <div>
-                  <h1>{head.title}</h1>
-                  {head.sub && <p className="studio__sub">{head.sub}</p>}
-                </div>
-                {head.actions && <div className="studio__acts">{head.actions}</div>}
-              </div>
-
-              {banners}
-              {children}
-
-              {nextBar && (
-                <div className={"step-next" + (nextBar.narrow ? " step-next--narrow" : "")}>
-                  <div className="step-next__left">
-                    {nextBar.back && (
-                      <button type="button" className="btn btn--text" onClick={() => onGo(nextBar.back!.to)}>
-                        {nextBar.back.label}
+      {crumb && (
+        <div className="uk-workbar">
+          <div className={"uk-workbar__in" + (isWide ? " is-wide" : "")}>
+            <nav className="uk-crumbs" aria-label="Breadcrumb">
+              <button type="button" onClick={() => onGo("tests")}><BackIcon />All work</button>
+              <span aria-hidden="true">/</span>
+              <span className="uk-crumbs__m"><span className="uk-filter__ic" data-m={crumb.method}><MethodIcon m={crumb.method} size={12} /></span>{methodName(crumb.method)}</span>
+              <span aria-hidden="true">/</span>
+              <span className="uk-crumbs__cur" aria-current="page">
+                {inStudyPage && <span className={"uk-dot uk-dot--" + dotTone} aria-hidden="true" />}
+                {crumb.title}
+              </span>
+              {inStudyPage && <MoreMenu label={`More options for ${crumb.title}`} actions={testActions} />}
+            </nav>
+            <span className="uk-sp" />
+            {workInfo?.actions}
+            {inStudyPage && (
+              <ol className="uk-stepper" aria-label="Test steps">
+                {steps.map((s, i) => {
+                  const isCurrent = i === currentIdx;
+                  const isPast = i < currentIdx;
+                  return (
+                    <li key={s.id} className={isCurrent ? "is-cur" : isPast ? "is-past" : ""}>
+                      {i > 0 && <span className="uk-stepper__line" aria-hidden="true" />}
+                      <button
+                        type="button"
+                        disabled={!isCurrent && !isPast && s.locked}
+                        aria-current={isCurrent ? "step" : undefined}
+                        onClick={() => !isCurrent && onGo(s.id)}
+                        title={s.locked && !isPast && !isCurrent ? s.lockReason : s.label}
+                      >
+                        <span className="uk-stepper__n" aria-hidden="true">{isPast ? <CheckIcon /> : s.num}</span>
+                        {s.label}
                       </button>
-                    )}
-                    {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
-                  </div>
-                  <div className="step-next__act">{nextBar.action}</div>
-                </div>
-              )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={"studio__body uk-body" + (isWide ? " studio__body--wide" : "")} key={page}>
+        {inStudyPage ? (
+          <div className="uk-content">
+            <div className="m3-step-head m3-step-head--row">
+              <div>
+                <h1>{head.title}</h1>
+                {head.sub && <p className="studio__sub">{head.sub}</p>}
+              </div>
+              {head.actions && <div className="studio__acts">{head.actions}</div>}
             </div>
+
+            {banners}
+            {children}
+
+            {nextBar && (
+              <div className={"step-next" + (nextBar.narrow ? " step-next--narrow" : "")}>
+                <div className="step-next__left">
+                  {nextBar.back && (
+                    <button type="button" className="btn btn--text" onClick={() => onGo(nextBar.back!.to)}>
+                      {nextBar.back.label}
+                    </button>
+                  )}
+                  {nextBar.hint && <span className="step-next__hint">{nextBar.hint}</span>}
+                </div>
+                <div className="step-next__act">{nextBar.action}</div>
+              </div>
+            )}
           </div>
         ) : (
           <>
-            {page !== "home" && (
+            {page !== "home" && page !== "tests" && page !== "work" && page !== "browse" && (
               <div className="m3-step-head">
                 <h1>{head.title}</h1>
                 {head.sub && <p className="studio__sub">{head.sub}</p>}
@@ -336,9 +332,6 @@ function BackIcon() {
 }
 function CheckIcon() {
   return <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
-}
-function ChevronDown() {
-  return <svg className="chev-sm" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" /></svg>;
 }
 function ShareIcon() {
   return <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 2.5v10M6.5 6 10 2.5 13.5 6" /><path d="M7 8.5H5.5A1.5 1.5 0 0 0 4 10v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 16v-6a1.5 1.5 0 0 0-1.5-1.5H13" /></svg>;

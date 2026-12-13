@@ -210,7 +210,7 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
           <span className="avatar avatar--lg" aria-hidden="true">{next}</span>
           <b>No sessions yet</b>
           <span>Each participant appears here with task outcomes and notes.</span>
-          <button type="button" className="btn btn--tonal" onClick={onStart}>+ Start session {next}</button>
+          <button type="button" className="btn btn--tonal" onClick={onStart}>+ New session</button>
         </div>
       ) : (
         <div className="slist slist--page">
@@ -248,7 +248,7 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
                   {!x.done && <button type="button" className={"btn btn--small " + (liveId === x.id ? "btn--live" : "")} onClick={() => onResume(x.label)}>{liveId === x.id ? "Back to it" : "Resume"}</button>}
                   {del === x.id
                     ? <><button type="button" className="btn btn--small btn--danger" onClick={() => { setDel(null); onDelete(x.id); }}>Delete {x.label}</button><button type="button" className="link link--quiet" onClick={() => setDel(null)}>Cancel</button></>
-                    : <button type="button" className="iconbtn iconbtn--quiet" aria-label={`Delete the session with ${x.label}`} title="Delete session" onClick={() => setDel(x.id)}><TrashIcon /></button>}
+                    : <button type="button" className="uk-iconbtn uk-iconbtn--danger" aria-label={`Delete the session with ${x.label}`} title="Delete session" onClick={() => setDel(x.id)}><TrashIcon /></button>}
                 </span>
                 {isOpen && (
                   <div className="srow__body">

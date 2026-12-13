@@ -55,17 +55,17 @@ describe("export label resolution & quote consistency", () => {
     });
 
     const rCsv = rainbowCsv(s);
-    expect(rCsv).toContain("P1");
+    expect(rCsv).toContain("Participant 1");
     expect(rCsv).toContain("Scrolled the whole results list");
     expect(rCsv).not.toContain("sess-uuid-001");
 
     const iCsv = issuesCsv(s);
-    expect(iCsv).toContain("P1 (02:14)");
+    expect(iCsv).toContain("Participant 1 (02:14)");
     expect(iCsv).not.toContain("sess-uuid-001");
 
     const md = briefMarkdown(s);
     expect(md).toContain("Where is the wheelchair toggle?");
-    expect(md).toContain("— P1, Accessible filter");
+    expect(md).toContain("— Participant 1, Accessible filter");
     expect(md).not.toContain("sess-uuid-001");
 
     const html = reportHtml(s);

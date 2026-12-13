@@ -27,56 +27,55 @@ const WARM_TOKENS = [
   "#6530b8", // quote
 ];
 
-describe("Phase 3: HTML exports use warm Light palette and Satoshi without Inter or Roboto", () => {
+describe("Phase 3: HTML exports use warm Light palette and Google Sans Flex without Inter or Roboto", () => {
   const study = demoStudy();
 
-  it("reportHtml uses warm Light tokens, clean print rules, Satoshi, and bans Inter/Roboto", () => {
+  it("reportHtml uses warm Light tokens, clean print rules, Google Sans Flex, and bans Inter/Roboto", () => {
     const html = reportHtml(study);
     for (const token of WARM_TOKENS) {
       expect(html).toContain(token);
     }
     expect(html).toContain("@media print");
     expect(html).toContain("break-inside:avoid");
-    expect(html).toContain("Satoshi");
+    expect(html).toContain("Google Sans Flex");
     expect(html).not.toMatch(/\bInter\b/);
     expect(html).not.toMatch(/\bRoboto\b/i);
   });
 
-  it("slideDeckHtml uses warm Light tokens, clean print rules, Satoshi, and bans Inter/Roboto", () => {
+  it("slideDeckHtml uses warm Light tokens, clean print rules, Google Sans Flex, and bans Inter/Roboto", () => {
     const html = slideDeckHtml(study);
     for (const token of WARM_TOKENS) {
       expect(html).toContain(token);
     }
     expect(html).toContain("@media print");
     expect(html).toContain("break-inside:avoid");
-    expect(html).toContain("Satoshi");
+    expect(html).toContain("Google Sans Flex");
     expect(html).not.toMatch(/\bInter\b/);
     expect(html).not.toMatch(/\bRoboto\b/i);
   });
 
-  it("personaHtml stays aligned with warm Light tokens, Satoshi, and bans Inter/Roboto", () => {
+  it("personaHtml stays aligned with warm Light tokens, Google Sans Flex, and bans Inter/Roboto", () => {
     const html = personaHtml(samplePersona());
     expect(html).toContain("#f2f1ed");
     expect(html).toContain("#faf9f6");
     expect(html).toContain("#1f1f1d");
     expect(html).toContain("#dcdad2");
-    expect(html).toContain("Satoshi");
+    expect(html).toContain("Google Sans Flex");
     expect(html).not.toMatch(/\bInter\b/);
     expect(html).not.toMatch(/\bRoboto\b/i);
   });
 });
 
-describe("Phase 3: Satoshi typography, Warm Light & Soft Dark M3 tokens, and PWA config", () => {
-  it("loads Satoshi in index.html, uses it everywhere, and bans IBM Plex, Inter, and Roboto", async () => {
+describe("Phase 3: Google Sans Flex typography, uxlabs light and dark tokens, and PWA config", () => {
+  it("loads Google Sans Flex for words and IBM Plex Mono for numbers, and bans Inter and Roboto", async () => {
     const css = await readAppCss();
-    expect(indexHtml).toContain("satoshi@");
-    expect(indexHtml).not.toMatch(/IBM\+?Plex/i);
+    expect(indexHtml).toContain("Google+Sans+Flex");
+    expect(indexHtml).toContain("IBM+Plex+Mono");
     expect(indexHtml).not.toMatch(/\bInter\b/);
     expect(indexHtml).not.toMatch(/\bRoboto\b/i);
 
-    expect(css).toContain('"Satoshi"');
-    expect(css).toContain("--mono: ui-monospace");
-    expect(css).not.toMatch(/IBM\s*Plex/i);
+    expect(css).toContain('"Google Sans Flex"');
+    expect(css).toContain('--mono: "IBM Plex Mono", ui-monospace');
     expect(css).not.toMatch(/\bInter\b/i);
     expect(css).not.toMatch(/\bRoboto\b/i);
   });
@@ -90,15 +89,15 @@ describe("Phase 3: Satoshi typography, Warm Light & Soft Dark M3 tokens, and PWA
 
     // Warm Light & Soft Dark surface tokens
     for (const token of [
-      "--md-sys-color-surface: #f4f3ef",
-      "--md-sys-color-surface-container-lowest: #faf9f6",
-      "--md-sys-color-surface-container-low: #efeee9",
-      "--md-sys-color-surface: #18181a",
-      "--md-sys-color-surface-container-lowest: #1e1e21",
-      "--md-sys-color-surface-container-low: #222226",
-      "--md-sys-color-primary: #0b57d0",
-      "--md-sys-color-primary: #a8c7fa",
-      "--md-sys-color-secondary-container: #dce8f8",
+      "--md-sys-color-surface: #eef3fa",
+      "--md-sys-color-surface-container-lowest: #ffffff",
+      "--md-sys-color-surface-container-low: #f5f8fd",
+      "--md-sys-color-surface: #121418",
+      
+      
+      "--md-sys-color-primary: #2459e0",
+      "--md-sys-color-primary: #8fb0ff",
+      "--md-sys-color-secondary-container: #e6edfd",
       "--md-sys-color-secondary-container: #243b5c",
     ]) {
       expect(css).toContain(token);
@@ -137,8 +136,8 @@ describe("Phase 3: Satoshi typography, Warm Light & Soft Dark M3 tokens, and PWA
     }
   });
 
-  it("uses thinkaloud-app-v1 cache name and relative ./sw.js registration", () => {
-    expect(sw).toContain('"thinkaloud-app-v1"');
+  it("uses uxlabs-app-v1 cache name and relative ./sw.js registration", () => {
+    expect(sw).toContain('"uxlabs-app-v1"');
     expect(sw).not.toContain("fieldnote");
     expect(mainTsx).toContain('register("./sw.js")');
   });

@@ -63,7 +63,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
       {left > 0 && (
         <div className="notice-strip" role="status">
           <span>{plural(left, "note")} still unsorted across your sessions.</span>
-          <button type="button" className="link" onClick={() => onEditInSort()}>Open Sort notes →</button>
+          <button type="button" className="link" onClick={() => onEditInSort()}>Open Synthesize →</button>
         </div>
       )}
 
@@ -215,7 +215,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
           </span>
         </div>
         {N > 0 ? (
-          <div className="rgrid-wrap">
+          <div className="rgrid-wrap" tabIndex={0} role="region" aria-label="Results by task and participant">
             <table className="rgrid rgrid--v2">
               <thead>
                 <tr>
@@ -339,7 +339,7 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
                           </button>
                         )}
                         <button type="button" className="link link--quiet" onClick={() => onEditInSort(g.taskId)}>
-                          Edit finding in Sort notes →
+                          Edit finding in Synthesize →
                         </button>
                       </div>
                     </div>
@@ -351,8 +351,8 @@ export function Review({ study, otherStudies, onPlay, onPlayReel, onEditInSort }
         ) : (
           <div className="emptycard emptycard--inline">
             <b>No findings grouped yet</b>
-            <span>Group your session notes in Sort notes to populate this report.</span>
-            <button type="button" className="btn btn--small btn--tonal" onClick={() => onEditInSort()}>Go to Sort notes</button>
+            <span>Group your session notes in Synthesize to fill this report.</span>
+            <button type="button" className="btn btn--small btn--tonal" onClick={() => onEditInSort()}>Go to Synthesize</button>
           </div>
         )}
       </section>
