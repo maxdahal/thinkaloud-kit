@@ -4,7 +4,7 @@ import type { ShellPage } from "./Workspace";
 import { METHODS, methodName, type Method } from "../works";
 import { MethodIcon, Wordmark } from "../ui";
 import { type Item } from "./Library";
-import { CATALOG_COUNTS, CATALOG_SIZE } from "./Browse";
+import { CATALOG_COUNTS } from "./Browse";
 import { pathFor } from "../route";
 import { plural } from "../shared";
 
@@ -133,11 +133,11 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         <h1 id="hm-h1">
           UX research tools.
           <br />
-          <span className="hm-hero__muted">Free and local.</span>
+          <span className="hm-hero__muted">No account. Runs locally.</span>
         </h1>
 
         <p className="hm-hero__sub">
-          {CATALOG_COUNTS.tool} interactive tools, {CATALOG_COUNTS.template} templates, and {CATALOG_COUNTS.method} study workflows that run in your browser with no account. Also published as a React package on npm.
+          {CATALOG_COUNTS.tool} interactive tools, {CATALOG_COUNTS.template} templates, and {CATALOG_COUNTS.method} study workflows that run in your browser. Nothing is tracked or uploaded. Your notes, recordings, and studies stay on this device.
         </p>
 
         <div className="hm-hero__acts">
@@ -150,6 +150,25 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
             <span>{copied ? "Copied" : "Copy"}</span>
           </button>
         </div>
+
+        <ul className="hm-trust" aria-label="Privacy guarantees">
+          <li>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="17" y1="8" x2="22" y2="13" /><line x1="22" y1="8" x2="17" y2="13" /></svg>
+            <span>No account needed</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z" /><path d="m9 12 2 2 4-4" /></svg>
+            <span>No tracking or analytics</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M2 20h20" /></svg>
+            <span>Stays on your device</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            <span>Works offline</span>
+          </li>
+        </ul>
 
         <div className="hm-bench">
           <div className="hm-bench__bar">
@@ -189,21 +208,21 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         </div>
       </section>
 
-      <section className="hm-specs" aria-label="Overview">
+      <section className="hm-specs" aria-label="Privacy and offline overview">
         <div className="hm-spec">
-          <b className="hm-spec__val">{CATALOG_SIZE}</b>
-          <h2>Tools, templates, and methods</h2>
-          <p>Research plans, consent forms, interview scripts, calculators, and study workflows organized by stage.</p>
+          <b className="hm-spec__val">0</b>
+          <h2>Accounts or logins</h2>
+          <p>Open the site and start working. There is no sign-up form, no trial timer, and no paywall.</p>
         </div>
         <div className="hm-spec">
           <b className="hm-spec__val">0 B</b>
-          <h2>Uploaded to any server</h2>
-          <p>Everything stays on your device with no accounts or servers. Back up studies as JSON files or keep working offline.</p>
+          <h2>Data sent off your device</h2>
+          <p>There is no backend database and no analytics script. Notes, transcripts, and session recordings stay in your browser.</p>
         </div>
         <div className="hm-spec">
-          <b className="hm-spec__val">9</b>
-          <h2>React components on npm</h2>
-          <p>Drop any checker or calculator into your own app with TypeScript types and zero third-party dependencies.</p>
+          <b className="hm-spec__val">100%</b>
+          <h2>Local and offline ready</h2>
+          <p>Keep working without internet and export studies to HTML reports, slides, CSV, Markdown, or JSON backups whenever you want.</p>
         </div>
       </section>
 
@@ -271,12 +290,12 @@ export default function Tool() {
         </div>
         <div className="uk-card uk-faq__list">
           {[
-            ["Is it really free?", "Yes. Your data lives in your browser, so there are no servers to pay for, and no paid tier."],
-            ["Where is my data stored?", "Your browser stores everything on this device without uploading it. Use Back up to save a copy as a file."],
-            ["Can I use the templates at work?", "Yes. Download them, change them, and share them however you like."],
-            ["Does it work offline?", "Yes. Once it has loaded, you can keep working and export without internet."],
-            ["What can I record in a session?", "Audio, your screen, or the camera. Recordings stay in this browser."],
-            ["Can I use these tools in my own React app?", "Yes. Install the uxlabs package from npm to drop any of the nine checkers and calculators into a React project, or import the plain calculation functions on their own."],
+            ["Do you collect or record any of my data?", "No. There is no server behind this site and no analytics script running in the background. Your notes, participant names, and recordings stay in your browser on this device."],
+            ["Do I need an account?", "No. Open any tool, template, or study workflow and start using it right away. Everything is free with no paid tier."],
+            ["How do I keep a copy or move to another computer?", "Use Back up in the top bar to save your studies as a JSON file, then import that file on another browser whenever you need it."],
+            ["Does it work offline?", "Yes. Once the page loads, you can run sessions, take notes, and export reports without an internet connection."],
+            ["What can I record in a session?", "Audio, your screen, or the camera. Recordings stay in this browser and are never uploaded anywhere."],
+            ["Can I use these tools in my own React app?", "Yes. Install the uxlabs package from npm to drop any of the nine checkers and calculators into a React project, or import the calculation functions on their own."],
           ].map(([q, a]) => (
             <details key={q}>
               <summary>{q}<span aria-hidden="true">+</span></summary>
@@ -289,7 +308,7 @@ export default function Tool() {
       <footer className="hm-foot">
         <div className="hm-foot__brand">
           <Wordmark />
-          <p>Free UX research tools.<br />Runs in your browser and works offline.</p>
+          <p>Free UX research tools.<br />No account, no tracking, stored locally on your device.</p>
           <p className="hm-foot__small">Built by Manahari Dahal · © 2026</p>
         </div>
         <nav className="hm-foot__cols" aria-label="Footer">

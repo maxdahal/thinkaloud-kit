@@ -292,6 +292,17 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 .hm-cmdchip:hover { border-color: color-mix(in srgb, var(--uk-ink) 32%, var(--uk-line)); background: var(--uk-seg); }
 .hm-cmdchip:hover span { color: var(--uk-ink); border-color: color-mix(in srgb, var(--uk-ink) 25%, var(--uk-line)); }
 
+/* local-first trust strip under hero CTAs */
+.hm-trust {
+  list-style: none; margin: 2px 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px;
+}
+.hm-trust li {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 13.5px; line-height: 20px; font-weight: 500; color: var(--uk-ink2);
+}
+.hm-trust svg { color: var(--pass); flex: none; }
+
 /* hairline live tool workbench */
 .hm-bench {
   width: 100%; margin-top: 18px; text-align: left;
