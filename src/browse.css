@@ -48,7 +48,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 
 /* thumbnail card */
 .bx-card { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--uk-ink); background: var(--uk-card); border: 1px solid var(--uk-line); border-radius: 14px; padding: 6px; cursor: pointer; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
-.bx-card:hover { border-color: color-mix(in srgb, var(--m) 45%, var(--uk-line)); }
+.bx-card:hover { border-color: color-mix(in srgb, var(--m, var(--uk-ink)) 45%, var(--uk-line)); }
 .bx-card__ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--m); color: #fff; }
 .bx-card:focus-visible { outline: 2px solid var(--uk-blue); outline-offset: 2px; }
 .bx-card__thumb { position: relative; display: block; }
@@ -131,7 +131,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 .bx-tabs__seg button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 14px; }
 .bx-tabs__acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .bx-act { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid var(--uk-line); border-radius: 10px; background: var(--uk-card); color: var(--uk-ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.bx-act:hover { border-color: color-mix(in srgb, var(--uk-blue) 40%, var(--uk-line)); }
+.bx-act:hover { background: var(--uk-chip); border-color: color-mix(in srgb, var(--uk-ink) 28%, var(--uk-line)); color: var(--uk-ink); }
 .bx-act--primary { background: var(--uk-blue); border-color: var(--uk-blue); color: #fff; font-weight: 600; }
 .bx-act--primary:hover { background: color-mix(in srgb, var(--uk-blue) 88%, #000); }
 
@@ -241,19 +241,26 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 }
 .hm-hero__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
 .hm-btn { height: 44px; padding: 0 20px; font-size: 14.5px; font-weight: 600; border-radius: 999px; gap: 8px; text-decoration: none; display: inline-flex; align-items: center; }
-.hm-btn--ink { background: var(--uk-ink); color: var(--uk-page); border: 1px solid var(--uk-ink); border-radius: 999px; }
-.hm-btn--ink:hover { opacity: 0.86; }
+.btn.hm-btn--ink { background: var(--uk-ink); color: var(--uk-page); border: 1px solid var(--uk-ink); border-radius: 999px; }
+.btn.hm-btn--ink:hover:not(:disabled) { background: #262626; border-color: #262626; color: #ffffff; }
+.btn.hm-btn--ink:active:not(:disabled) { background: #3a3a3d; border-color: #3a3a3d; color: #ffffff; }
+:root[data-theme="dark"] .btn.hm-btn--ink:hover:not(:disabled) { background: #e2e2e5; border-color: #e2e2e5; color: #000000; }
+:root[data-theme="dark"] .btn.hm-btn--ink:active:not(:disabled) { background: #d1d1d6; border-color: #d1d1d6; color: #000000; }
+.btn.btn--outlined:hover:not(:disabled) { background: var(--uk-chip); border-color: color-mix(in srgb, var(--uk-ink) 28%, var(--uk-line)); color: var(--uk-ink); }
+.btn.btn--outlined:active:not(:disabled) { background: var(--uk-seg); border-color: color-mix(in srgb, var(--uk-ink) 38%, var(--uk-line)); color: var(--uk-ink); }
 .hm-cmdchip {
   display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 16px;
   border: 1px solid var(--uk-line); border-radius: 999px; background: var(--uk-chip);
   color: var(--uk-ink); font: inherit; font-size: 13px; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 .hm-cmdchip code { font-family: var(--mono); font-size: 13px; color: var(--uk-ink); }
 .hm-cmdchip span {
   padding: 3px 9px; border-radius: 999px; background: var(--uk-card); border: 1px solid var(--uk-line);
-  font-size: 12px; font-weight: 600; color: var(--uk-ink2);
+  font-size: 12px; font-weight: 600; color: var(--uk-ink2); transition: color 0.15s, border-color 0.15s;
 }
-.hm-cmdchip:hover { border-color: var(--uk-ink2); }
+.hm-cmdchip:hover { border-color: color-mix(in srgb, var(--uk-ink) 32%, var(--uk-line)); background: var(--uk-seg); }
+.hm-cmdchip:hover span { color: var(--uk-ink); border-color: color-mix(in srgb, var(--uk-ink) 25%, var(--uk-line)); }
 
 /* hairline live tool workbench */
 .hm-bench {
