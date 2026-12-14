@@ -361,7 +361,8 @@ function Shell() {
     return () => { removeEventListener("popstate", on); removeEventListener("hashchange", on); document.removeEventListener("click", onClick); };
   }, []);
   // keep the address in step with the page (Browse writes its own item addresses)
-  const workMethod = works.find((w) => w.id === workId)?.method;
+  const activeWork = works.find((w) => w.id === workId);
+  const workMethod = activeWork?.method;
   useEffect(() => {
     if (view === "browse" || view === "learn" || view === "docs") {
       if (!location.pathname.startsWith(pathFor(view))) history.replaceState(null, "", pathFor(view));
@@ -372,8 +373,16 @@ function Shell() {
     if (location.pathname !== to) history.replaceState(null, "", to);
   }, [view, workMethod]);
   useEffect(() => {
-    document.title = view === "session" ? `Session · ${study.title} · uxlabs` : active && hasContent(study) ? `${study.title} · uxlabs` : "uxlabs";
-  }, [view, study.title, study, active]);
+    if (view === "browse" || view === "learn" || view === "docs") return;
+    const studyTitle = study.title && study.title !== "Untitled study" ? study.title : "Think-aloud test";
+    if (view === "home") document.title = "uxlabs · Free UX research tools and React components";
+    else if (view === "tests") document.title = "Workspace · uxlabs";
+    else if (view === "personas") document.title = "Personas · uxlabs";
+    else if (view === "guide") document.title = "Guide · uxlabs";
+    else if (view === "work") document.title = `${activeWork?.title || "Workspace"} · uxlabs`;
+    else if (view === "session") document.title = `Session · ${studyTitle} · uxlabs`;
+    else document.title = `${active && hasContent(study) ? studyTitle : "Think-aloud test"} · uxlabs`;
+  }, [view, study.title, study, active, activeWork?.title]);
 
   const elapsed = useCallback(() => live.base + (live.since ? (Date.now() - live.since) / 1000 : 0), [live]);
   const session = study.sessions.find((x) => x.id === live.sessionId) ?? null;

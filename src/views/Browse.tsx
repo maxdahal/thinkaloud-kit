@@ -67,6 +67,9 @@ export function Browse({ onStart, onGuide, onSample }: { onStart: (m: Method) =>
   };
 
   const item = sub ? itemById(sub) : undefined;
+  useEffect(() => {
+    document.title = item ? `${item.name} · Browse · uxlabs` : "Browse · uxlabs";
+  }, [item]);
 
   useEffect(() => {
     // keep the open item visible in the sidebar list without moving the page

@@ -41,6 +41,9 @@ export function Learn({ onStart, onOpenBrowse }: {
   };
 
   const topic = sub ? learnTopicById(sub) : undefined;
+  useEffect(() => {
+    document.title = topic ? `${topic.title} · Learn UX · uxlabs` : "Learn UX · uxlabs";
+  }, [topic]);
 
   useEffect(() => {
     const list = side.current, on = list?.querySelector<HTMLElement>(".is-on");
