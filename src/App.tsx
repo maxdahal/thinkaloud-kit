@@ -1442,7 +1442,7 @@ function PickMethodDialog({ onClose, onPick, onSample }: { onClose: () => void; 
 export function AppIcon() {
   return (
     <svg className="appicon" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#2459E0" />
+      <rect width="32" height="32" rx="8" fill="#181715" />
       <text x="16" y="22.5" textAnchor="middle" fontFamily="Google Sans Flex, Helvetica, Arial, sans-serif" fontSize="15" fontWeight="700" letterSpacing="-0.5" fill="#fff">ux</text>
     </svg>
   );

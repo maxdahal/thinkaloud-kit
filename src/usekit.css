@@ -500,8 +500,8 @@ li.uk-wrow .uk-iconbtn, .uk-crumbs .uk-iconbtn, .per-pane__acts .uk-iconbtn { wi
 .uk-delall:hover { background: var(--fail-bg); border-color: var(--fail); }
 .uk-delall:focus-visible { outline: 2px solid var(--fail); outline-offset: 2px; }
 .uk-tsec__note { margin: 0 8px; }
-/* dark blue that keeps white text at 5:1 */
-:root[data-theme="dark"] { --uk-blue: #3a67e0; --uk-blue-hover: #4472e6; }
+/* dark terracotta that keeps white button text above 5:1 */
+:root[data-theme="dark"] { --uk-blue: #c84b28; --uk-blue-hover: #d85a36; }
 /* table: open-button sits in the name cell but still covers the row */
 .uk-trow > .uk-trow__name { position: static; pointer-events: auto; }
 .uk-trow__name > b, .uk-trow__name > span { position: relative; pointer-events: none; }

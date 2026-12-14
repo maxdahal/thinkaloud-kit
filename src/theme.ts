@@ -16,7 +16,7 @@ export function applyTheme(mode: ThemeMode) {
   const root = document.documentElement;
   root.setAttribute("data-theme", mode);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", mode === "dark" ? "#18181a" : "#f4f3ef");
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#141311" : "#f7f4ee");
   try {
     localStorage.setItem(KEY, mode);
   } catch {
