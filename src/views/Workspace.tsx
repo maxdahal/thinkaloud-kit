@@ -6,7 +6,7 @@ import { activeGroups, countedSessions, taskStats } from "../logic";
 import { MethodIcon, MoreMenu, Wordmark, type MenuAction } from "../ui";
 import { methodName, type Method } from "../works";
 
-export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review" | "work" | "browse";
+export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review" | "work" | "browse" | "docs";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
 /* uxlabs shell, navigation model C:
@@ -65,6 +65,7 @@ export function Workspace({
     home: { title: "uxlabs" },
     work: { title: "" },
     browse: { title: "Browse" },
+    docs: { title: "Docs" },
     tests: {
       title: "Your workspace",
       sub: savedCount ? `${plural(savedCount, "study", "studies")} stored in this browser` : "Completed and saved studies stay stored here",
@@ -179,7 +180,7 @@ export function Workspace({
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
-  const isWide = page === "home" || page === "guide" || page === "personas" || page === "tests" || page === "work" || page === "browse" || inStudyPage;
+  const isWide = page === "home" || page === "guide" || page === "personas" || page === "tests" || page === "work" || page === "browse" || page === "docs" || inStudyPage;
   const crumb: { method: Method; title: string } | null = inStudyPage ? { method: "think", title } : page === "personas" ? { method: "personas", title: "All personas" } : workInfo;
 
   const banners = (
@@ -213,6 +214,7 @@ export function Workspace({
               Workspace
             </button>
             <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
+            <button type="button" className={"uk-site__docs" + (page === "docs" ? " is-on" : "")} aria-current={page === "docs" ? "page" : undefined} onClick={() => { onGo("docs"); dispatchEvent(new PopStateEvent("popstate")); }}>Docs</button>
           </nav>
           <span className="uk-sp" />
           <button type="button" className="uk-site__search" onClick={openSearch} aria-label="Search tools and templates" aria-keyshortcuts="/">
@@ -312,7 +314,7 @@ export function Workspace({
           </div>
         ) : (
           <>
-            {page !== "home" && page !== "tests" && page !== "work" && page !== "browse" && (
+            {page !== "home" && page !== "tests" && page !== "work" && page !== "browse" && page !== "docs" && (
               <div className="m3-step-head">
                 <h1>{head.title}</h1>
                 {head.sub && <p className="studio__sub">{head.sub}</p>}

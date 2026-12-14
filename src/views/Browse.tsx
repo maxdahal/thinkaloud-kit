@@ -4,6 +4,7 @@ import { METHODS, type Method } from "../works";
 import { download } from "../exporters";
 import { ToolView } from "./Tools";
 import { pathFor, readRoute } from "../route";
+import { DOC_PAGES } from "../docs";
 import { Glyph, ItemIcon, Thumb, colorOf } from "./Thumbs";
 
 /* Browse, laid out like a component library:
@@ -251,6 +252,7 @@ function Detail({ item, open, onStart, onGuide, onSample }: { item: Item; open: 
   const idx = ITEMS.findIndex((i) => i.id === item.id);
   const prev = ITEMS[idx - 1], next = ITEMS[idx + 1];
   const h1 = useRef<HTMLHeadingElement>(null);
+  const doc = DOC_PAGES.find((d) => d.browseId === item.id);
   useEffect(() => { h1.current?.focus({ preventScroll: true }); }, []);
   const [tab, setTab] = useState<"preview" | "source">("preview");
   const [stamp, setStamp] = useState(0);
@@ -270,7 +272,10 @@ function Detail({ item, open, onStart, onGuide, onSample }: { item: Item; open: 
         <p className="bx-dhead__crumb">{catName(item.cat)}</p>
         <h1 ref={h1} tabIndex={-1}>{item.name}</h1>
         <p>{item.line}</p>
-        <p className="bx-dhead__meta">{KIND_LABEL[item.kind]}{item.file ? ` · .${item.file} file` : ""} · Free · {item.kind === "method" ? "Saves to your workspace" : "Nothing leaves your browser"}</p>
+        <p className="bx-dhead__meta">
+          {KIND_LABEL[item.kind]}{item.file ? ` · .${item.file} file` : ""} · Free · {item.kind === "method" ? "Saves to your workspace" : "Nothing leaves your browser"}
+          {doc && <> · <a className="uk-link" href={pathFor("docs", { docId: doc.id })}>Use it in React</a></>}
+        </p>
       </header>
 
       <div className="bx-tabs">

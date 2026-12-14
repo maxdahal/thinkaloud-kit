@@ -9,8 +9,10 @@ const block = (name) => route.slice(route.indexOf(name), route.indexOf("};", rou
 const paths = [block("VIEW_PATH"), block("METHOD_PATH")].flatMap((b) => [...b.matchAll(/:\s*"([a-z0-9\/-]+\/)"/g)].map((m) => m[1]));
 const items = catalog.slice(catalog.indexOf("export const ITEMS"));
 const ids = [...items.matchAll(/\{ id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
-const all = [...new Set([...paths, ...ids.map((id) => `browse/${id}/`)])];
-if (paths.length < 10 || ids.length < 30) throw new Error(`route list looks wrong: ${paths.length} pages, ${ids.length} items`);
+const docs = readFileSync("src/docs.ts", "utf8");
+const docIds = [...docs.matchAll(/\{ id: "([a-z0-9-]+)", group:/g)].map((m) => m[1]).filter((id) => id !== "get-started");
+const all = [...new Set([...paths, ...ids.map((id) => `browse/${id}/`), ...docIds.map((id) => `docs/${id}/`)])];
+if (paths.length < 10 || ids.length < 30 || docIds.length < 10) throw new Error(`route list looks wrong: ${paths.length} pages, ${ids.length} items, ${docIds.length} docs`);
 
 const html = readFileSync("dist/index.html", "utf8");
 for (const p of all) {

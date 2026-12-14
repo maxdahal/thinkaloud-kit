@@ -425,7 +425,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
   .uk-crumbs button, .uk-delall, .uk-body .sev-pill { min-height: 44px; }
   a.link, button.link { min-width: 44px; justify-content: center; }
 }
-@media (max-width: 480px) { .uk-site__gh { display: none !important; } }
+@media (max-width: 520px) { .uk-site__gh { display: none !important; } }
 @media (max-width: 360px) { .uk-site__in { gap: 0; } .uk-site .iconbtn, .uk-site__backup { margin: 0; } }
 @media (max-width: 340px) { .uk-site .uk-wordmark { font-size: 16px; } .uk-site__nav button { padding-inline: 3px; } }
 
@@ -541,4 +541,44 @@ html { scrollbar-gutter: stable; }
   --uxl-struggle-bg: var(--struggle-bg);
   --uxl-fail: var(--fail);
   --uxl-fail-bg: var(--fail-bg);
+}
+
+/* ---------- Docs (the uxlabs npm package) ---------- */
+.dx-mono { font-family: var(--mono); font-weight: 500; letter-spacing: -0.01em; }
+.bx-dhead h1.dx-mono { font-weight: 600; letter-spacing: -0.03em; }
+.bx-side ul button.dx-mono { font-size: 13px; }
+.bx-side ul a.dx-ext { display: flex; align-items: center; min-height: 34px; padding: 6px 8px; border-radius: 8px; font-size: 14px; line-height: 22px; color: var(--uk-ink); text-decoration: none; }
+.bx-side ul a.dx-ext::after { content: "↗"; margin-left: 6px; color: var(--uk-ink2); font-size: 12px; }
+.bx-side ul a.dx-ext:hover { background: var(--uk-chip); }
+.dx-sec { margin-top: var(--g5, 40px); display: flex; flex-direction: column; gap: 12px; }
+.dx-sec h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--uk-ink); }
+.dx-sec > p { margin: 0; max-width: 68ch; font-size: 15px; line-height: 24px; color: var(--uk-ink2); }
+.dx-sec code, .bx-dhead code, .dx-props code { font-family: var(--mono); font-size: 0.9em; }
+.dx-sec > p code, .bx-dhead code { padding: 1px 6px; border-radius: 6px; background: var(--uk-chip); color: var(--uk-ink); }
+.dx-code { position: relative; border: 1px solid var(--uk-line); border-radius: 12px; background: var(--uk-card); }
+.dx-code pre { margin: 0; padding: 16px 96px 16px 18px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 22px; color: var(--uk-ink); white-space: pre; }
+.dx-code pre:focus-visible { outline: 2px solid var(--uk-blue); outline-offset: -2px; border-radius: 12px; }
+.dx-code__copy { position: absolute; top: 8px; right: 8px; }
+.dx-props tbody th { white-space: nowrap; }
+.dx-props td code { color: var(--uk-ink2); }
+.dx-props td:last-child { min-width: 220px; }
+.dx-sent { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.dx-sent p { margin: 0; font-size: 15px; line-height: 24px; color: var(--uk-ink); }
+.dx .bx-tabs { margin-top: var(--g3); }
+@media (max-width: 640px) {
+  .dx-code pre { padding-right: 18px; padding-top: 56px; }
+  .bx-side ul a.dx-ext { min-height: 44px; }
+}
+.dx-card { min-height: 0 !important; gap: 8px !important; }
+.dx-card__head { display: flex; align-items: center; gap: 10px; }
+.dx-card .bx-card__name { font-size: 15px; }
+@media (max-width: 560px) { .uk-site__nav button.uk-site__docs { display: none; } }
+@media (max-width: 640px) {
+  .dx-props, .dx-props tbody, .dx-props tr, .dx-props th, .dx-props td { display: block; width: auto; }
+  .dx-props thead { display: none; }
+  .dx-props tr { padding: 12px 0; border-top: 1px solid var(--uk-line); }
+  .dx-props tbody th, .dx-props td { border: 0; padding: 2px 0; white-space: normal; }
+  .dx-props td[data-label]::before { content: attr(data-label) ": "; font-size: 12px; font-weight: 600; color: var(--uk-ink2); }
+  .dx-props td:last-child { min-width: 0; }
+  .dx-props td:last-child::before { content: none; }
 }

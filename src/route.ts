@@ -13,6 +13,7 @@ const VIEW_PATH: Record<Exclude<View, "work">, string> = {
   personas: "personas/",
   guide: "guide/",
   browse: "browse/",
+  docs: "docs/",
   create: "thinkaloud/plan/",
   ready: "thinkaloud/add-participant/",
   session: "thinkaloud/session/",
@@ -31,15 +32,16 @@ export const METHOD_PATH: Record<Exclude<Method, "think" | "personas">, string> 
   comp: "competitive-analysis/",
 };
 
-export type Route = { view: View; browseId?: string; method?: Method };
+export type Route = { view: View; browseId?: string; docId?: string; method?: Method };
 
 /** The address for a page. `method` picks the path of a method page. */
-export function pathFor(view: View, opts: { method?: Method; browseId?: string } = {}): string {
+export function pathFor(view: View, opts: { method?: Method; browseId?: string; docId?: string } = {}): string {
   if (view === "work") {
     const m = opts.method && opts.method in METHOD_PATH ? (opts.method as keyof typeof METHOD_PATH) : null;
     return BASE + (m ? METHOD_PATH[m] : "workspace/");
   }
   if (view === "browse" && opts.browseId) return BASE + "browse/" + encodeURIComponent(opts.browseId) + "/";
+  if (view === "docs" && opts.docId) return BASE + "docs/" + encodeURIComponent(opts.docId) + "/";
   return BASE + VIEW_PATH[view];
 }
 
@@ -50,6 +52,8 @@ export function readRoute(loc: { pathname: string } = location): Route {
   if (p && !p.endsWith("/")) p += "/";
   const b = /^browse\/([^/]+)\/$/.exec(p);
   if (b) return { view: "browse", browseId: decodeURIComponent(b[1]) };
+  const d = /^docs\/([^/]+)\/$/.exec(p);
+  if (d) return { view: "docs", docId: decodeURIComponent(d[1]) };
   for (const [v, path] of Object.entries(VIEW_PATH)) if (path === p) return { view: v as View };
   for (const [m, path] of Object.entries(METHOD_PATH)) if (path === p) return { view: "work", method: m as Method };
   return { view: "home" };
@@ -68,6 +72,6 @@ export function upgradeHashAddress(): void {
 }
 
 /** Every static path, for the build to write a copy of the app at. */
-export function allPaths(browseIds: string[]): string[] {
-  return [...Object.values(VIEW_PATH), ...Object.values(METHOD_PATH), ...browseIds.map((id) => "browse/" + id + "/")].filter(Boolean);
+export function allPaths(browseIds: string[], docIds: string[] = []): string[] {
+  return [...Object.values(VIEW_PATH), ...Object.values(METHOD_PATH), ...browseIds.map((id) => "browse/" + id + "/"), ...docIds.map((id) => "docs/" + id + "/")].filter(Boolean);
 }

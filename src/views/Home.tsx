@@ -223,7 +223,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
           <p className="hm-foot__small">© 2026 uxlabs · 100% local</p>
         </div>
         <nav className="hm-foot__cols" aria-label="Footer">
-          <div><h3>Product</h3><a href={pathFor("browse")}>Browse</a><a href={pathFor("tests")}>Workspace</a><a href={pathFor("guide")}>Guide</a><a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer">GitHub<span className="uk-vh"> (opens in a new tab)</span></a></div>
+          <div><h3>Product</h3><a href={pathFor("browse")}>Browse</a><a href={pathFor("tests")}>Workspace</a><a href={pathFor("guide")}>Guide</a><a href={pathFor("docs")}>Docs</a><a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer">GitHub<span className="uk-vh"> (opens in a new tab)</span></a></div>
           <div><h3>Methods</h3><a href={pathFor("browse", { browseId: "m-think" })}>Think-aloud test</a><a href={pathFor("browse", { browseId: "m-affinity" })}>Affinity map</a><a href={pathFor("browse", { browseId: "m-heuristic" })}>Heuristic review</a><a href={pathFor("browse", { browseId: "m-journey" })}>Journey map</a></div>
           <div><h3>Templates</h3><a href={pathFor("browse", { browseId: "research-plan" })}>Research plan</a><a href={pathFor("browse", { browseId: "consent" })}>Consent form</a><a href={pathFor("browse", { browseId: "test-script" })}>Test script</a><a href={pathFor("browse", { browseId: "findings" })}>Findings report</a></div>
         </nav>
