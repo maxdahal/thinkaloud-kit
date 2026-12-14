@@ -47,6 +47,7 @@ describe("template preview", () => {
 });
 
 import { BASE, allPaths, pathFor, readRoute } from "../route";
+import { LEARN_CATS, LEARN_TOPICS, OFFICIAL_CREDITS } from "../learn";
 describe("readable addresses", () => {
   it("maps think-aloud steps to /thinkaloud/ paths", () => {
     expect(pathFor("sessions")).toBe(BASE + "thinkaloud/run/");
@@ -55,11 +56,32 @@ describe("readable addresses", () => {
     expect(pathFor("create")).toBe(BASE + "thinkaloud/plan/");
   });
   it("round-trips every page", () => {
-    for (const p of allPaths(ITEMS.map((i) => i.id))) {
+    for (const p of allPaths(ITEMS.map((i) => i.id), [], LEARN_TOPICS.map((t) => t.id))) {
       const r = readRoute({ pathname: BASE + "" + p });
-      const back = r.view === "browse" ? pathFor("browse", { browseId: r.browseId }) : pathFor(r.view, { method: r.method });
+      const back = r.view === "browse"
+        ? pathFor("browse", { browseId: r.browseId })
+        : r.view === "learn"
+          ? pathFor("learn", { learnId: r.learnId })
+          : pathFor(r.view, { method: r.method });
       expect(back).toBe(BASE + "" + p);
     }
   });
   it("sends unknown addresses home", () => expect(readRoute({ pathname: BASE + "nope/" }).view).toBe("home"));
+});
+
+describe("Learn UX library", () => {
+  it("has unique topic ids, valid categories, sections, and verified https official sources", () => {
+    expect(LEARN_TOPICS.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(LEARN_TOPICS.map((t) => t.id)).size).toBe(LEARN_TOPICS.length);
+    for (const t of LEARN_TOPICS) {
+      expect(LEARN_CATS.some((c) => c.id === t.cat)).toBe(true);
+      expect(t.sections.length).toBeGreaterThan(0);
+      expect(t.sources.length).toBeGreaterThan(0);
+      for (const s of t.sources) {
+        expect(s.url).toMatch(/^https:\/\//);
+        expect(s.org.length).toBeGreaterThan(1);
+      }
+    }
+    expect(OFFICIAL_CREDITS.length).toBeGreaterThanOrEqual(8);
+  });
 });

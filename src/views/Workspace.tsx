@@ -6,7 +6,7 @@ import { activeGroups, countedSessions, taskStats } from "../logic";
 import { MethodIcon, MoreMenu, Wordmark, type MenuAction } from "../ui";
 import { methodName, type Method } from "../works";
 
-export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review" | "work" | "browse" | "docs";
+export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "sessions" | "sort" | "review" | "work" | "browse" | "learn" | "docs";
 export type Tab = "create" | "sessions" | "sort" | "review";
 
 /* uxlabs shell, navigation model C:
@@ -66,6 +66,7 @@ export function Workspace({
     home: { title: "uxlabs" },
     work: { title: "" },
     browse: { title: "Browse" },
+    learn: { title: "Learn UX" },
     docs: { title: "Docs" },
     tests: {
       title: "Your workspace",
@@ -181,7 +182,7 @@ export function Workspace({
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
-  const isWide = page === "home" || page === "guide" || page === "personas" || page === "tests" || page === "work" || page === "browse" || page === "docs" || inStudyPage;
+  const isWide = page === "home" || page === "guide" || page === "personas" || page === "tests" || page === "work" || page === "browse" || page === "learn" || page === "docs" || inStudyPage;
   const crumb: { method: Method; title: string } | null = inStudyPage ? { method: "think", title } : page === "personas" ? { method: "personas", title: "All personas" } : workInfo;
 
   const banners = (
@@ -207,7 +208,7 @@ export function Workspace({
   const goFromMenu = (p: ShellPage) => {
     try { menuRef.current?.hidePopover?.(); } catch { /* popover already closed */ }
     onGo(p);
-    if (p === "browse" || p === "docs") dispatchEvent(new PopStateEvent("popstate"));
+    if (p === "browse" || p === "learn" || p === "docs") dispatchEvent(new PopStateEvent("popstate"));
   };
 
   return (
@@ -232,6 +233,7 @@ export function Workspace({
               {ongoingCount > 0 && <span className="uk-vh"> ({plural(ongoingCount, "ongoing project")})</span>}
             </button>
             <button type="button" className={"uk-site__navlink" + (page === "browse" ? " is-on" : "")} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
+            <button type="button" className={"uk-site__navlink" + (page === "learn" ? " is-on" : "")} aria-current={page === "learn" ? "page" : undefined} onClick={() => { onGo("learn"); dispatchEvent(new PopStateEvent("popstate")); }}>Learn UX</button>
             <button type="button" className={"uk-site__navlink uk-site__docs" + (page === "docs" ? " is-on" : "")} aria-current={page === "docs" ? "page" : undefined} onClick={() => { onGo("docs"); dispatchEvent(new PopStateEvent("popstate")); }}>Docs</button>
             <button
               type="button"
@@ -256,6 +258,7 @@ export function Workspace({
                 )}
               </button>
               <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => goFromMenu("browse")}>Browse</button>
+              <button type="button" className={page === "learn" ? "is-on" : ""} aria-current={page === "learn" ? "page" : undefined} onClick={() => goFromMenu("learn")}>Learn UX</button>
               <button type="button" className={page === "docs" ? "is-on" : ""} aria-current={page === "docs" ? "page" : undefined} onClick={() => goFromMenu("docs")}>Docs</button>
               <button type="button" className={page === "guide" ? "is-on" : ""} aria-current={page === "guide" ? "page" : undefined} onClick={() => goFromMenu("guide")}>Guide</button>
               <a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer" onClick={() => { try { menuRef.current?.hidePopover?.(); } catch { /* noop */ } }}>GitHub ↗<span className="uk-vh"> (opens in a new tab)</span></a>
@@ -359,7 +362,7 @@ export function Workspace({
           </div>
         ) : (
           <>
-            {page !== "home" && page !== "tests" && page !== "work" && page !== "browse" && page !== "docs" && (
+            {page !== "home" && page !== "tests" && page !== "work" && page !== "browse" && page !== "learn" && page !== "docs" && (
               <div className="m3-step-head">
                 <h1>{head.title}</h1>
                 {head.sub && <p className="studio__sub">{head.sub}</p>}

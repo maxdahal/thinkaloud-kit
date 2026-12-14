@@ -21,6 +21,7 @@ import { Review } from "./views/Review";
 import { Sessions } from "./views/Sessions";
 import { Guide } from "./views/Guide";
 import { Browse } from "./views/Browse";
+import { Learn } from "./views/Learn";
 import { Docs } from "./views/Docs";
 import { HighlightReel, Player } from "./views/Extras";
 import { TemplateDialog } from "./views/Templates";
@@ -51,7 +52,7 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
   }
 }
 
-const VIEWS: View[] = ["home", "tests", "personas", "create", "ready", "session", "done", "sort", "review", "sessions", "guide", "work", "browse", "docs"];
+const VIEWS: View[] = ["home", "tests", "personas", "create", "ready", "session", "done", "sort", "review", "sessions", "guide", "work", "browse", "learn", "docs"];
 /* The page comes from the address (see route.ts). An old "#view" link is upgraded first;
    "#work" has no method in it, so it keeps the work page and the address is fixed once known. */
 const startView = (): View => {
@@ -60,7 +61,7 @@ const startView = (): View => {
   const v = wasWork ? "work" : readRoute().view;
   return VIEWS.includes(v) ? v : "home";
 };
-const SHELL_PAGES: View[] = ["home", "tests", "personas", "guide", "browse", "docs", "create", "sessions", "sort", "review", "work"];
+const SHELL_PAGES: View[] = ["home", "tests", "personas", "guide", "browse", "learn", "docs", "create", "sessions", "sort", "review", "work"];
 const OPEN_WORK_KEY = "usekit.openWork";
 const works0 = () => loadWorks();
 /** For a method page address: the open piece of work if it is that method, else the newest one. */
@@ -175,6 +176,7 @@ function Shell() {
   const go = (v: View) => {
     // Browse keeps its own address for open items; the site's Browse button always goes to the overview
     if (v === "browse" && location.pathname !== pathFor("browse")) history.pushState(null, "", pathFor("browse"));
+    if (v === "learn" && location.pathname !== pathFor("learn")) history.pushState(null, "", pathFor("learn"));
     if (v === "docs" && location.pathname !== pathFor("docs")) history.pushState(null, "", pathFor("docs"));
     setView(v);
     window.scrollTo(0, 0);
@@ -361,7 +363,7 @@ function Shell() {
   // keep the address in step with the page (Browse writes its own item addresses)
   const workMethod = works.find((w) => w.id === workId)?.method;
   useEffect(() => {
-    if (view === "browse" || view === "docs") {
+    if (view === "browse" || view === "learn" || view === "docs") {
       if (!location.pathname.startsWith(pathFor(view))) history.replaceState(null, "", pathFor(view));
       return;
     }
@@ -925,6 +927,17 @@ function Shell() {
             )}
             {page === "guide" && <Guide />}
             {page === "docs" && <Docs />}
+            {page === "learn" && (
+              <Learn
+                onStart={pick}
+                onOpenBrowse={(browseId) => {
+                  history.pushState(null, "", pathFor("browse", { browseId }));
+                  setView("browse");
+                  dispatchEvent(new PopStateEvent("popstate"));
+                  window.scrollTo(0, 0);
+                }}
+              />
+            )}
             {page === "browse" && <Browse onStart={pick} onGuide={() => go("guide")} onSample={() => void tryAllSamples()} />}
             {page === "create" && <Create study={study} update={update} say={say} focusTaskToken={focusTaskToken} />}
             {page === "sessions" && (

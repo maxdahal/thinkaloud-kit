@@ -11,8 +11,11 @@ const items = catalog.slice(catalog.indexOf("export const ITEMS"));
 const ids = [...items.matchAll(/\{ id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
 const docs = readFileSync("src/docs.ts", "utf8");
 const docIds = [...docs.matchAll(/\{\s*id:\s*"([a-z0-9-]+)",\s*group:/g)].map((m) => m[1]).filter((id) => id !== "get-started");
-const all = [...new Set([...paths, ...ids.map((id) => `browse/${id}/`), ...docIds.map((id) => `docs/${id}/`)])];
-if (paths.length < 10 || ids.length < 30 || docIds.length < 10) throw new Error(`route list looks wrong: ${paths.length} pages, ${ids.length} items, ${docIds.length} docs`);
+const learn = readFileSync("src/learn.ts", "utf8");
+const learnBlock = learn.slice(learn.indexOf("export const LEARN_TOPICS"));
+const learnIds = [...learnBlock.matchAll(/id:\s*"([a-z0-9-]+)",\s*\n\s*cat:/g)].map((m) => m[1]);
+const all = [...new Set([...paths, ...ids.map((id) => `browse/${id}/`), ...learnIds.map((id) => `learn/${id}/`), ...docIds.map((id) => `docs/${id}/`)])];
+if (paths.length < 10 || ids.length < 30 || docIds.length < 10 || learnIds.length < 10) throw new Error(`route list looks wrong: ${paths.length} pages, ${ids.length} items, ${learnIds.length} learn, ${docIds.length} docs`);
 
 const html = readFileSync("dist/index.html", "utf8");
 for (const p of all) {

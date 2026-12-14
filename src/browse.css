@@ -636,7 +636,7 @@ dialog.dialog {
 }
 .uk-site__menu button:hover, .uk-site__menu a:hover { background: var(--uk-chip); }
 .uk-site__menu [aria-current="page"] { background: var(--uk-tint); color: var(--uk-tint-ink); font-weight: 600; }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .uk-site__nav button.uk-site__navlink { display: none; }
   .uk-site__nav button.uk-site__menubtn { display: inline-flex; }
 }
@@ -760,4 +760,57 @@ dialog.dialog {
   .dx-props td[data-label]::before { content: attr(data-label) ": "; font-size: 12px; font-weight: 600; color: var(--uk-ink2); }
   .dx-props td:last-child { min-width: 0; }
   .dx-props td:last-child::before { content: none; }
+}
+
+/* ---------- Learn UX (same frame as Browse, readable editorial detail) ---------- */
+.ln-side__cats { grid-template-columns: repeat(6, 1fr); }
+.ln-dacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ln-body { display: flex; flex-direction: column; gap: 36px; margin-top: 32px; max-width: 74ch; }
+.ln-sec { display: flex; flex-direction: column; gap: 12px; }
+.ln-sec h2 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -0.015em; color: var(--uk-ink); }
+.ln-sec p { margin: 0; font-size: 16px; line-height: 26px; color: var(--uk-ink); }
+.ln-points { margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.ln-point {
+  padding: 14px 16px; border: 1px solid var(--uk-line); border-radius: 12px; background: var(--uk-card);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.ln-point dt { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--uk-ink); }
+.ln-point dd { margin: 0; font-size: 14.5px; line-height: 22px; color: var(--uk-ink2); }
+.ln-bullets { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.ln-bullets li { font-size: 15.5px; line-height: 24px; color: var(--uk-ink); }
+.ln-practice {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;
+  padding: 20px 22px; border-radius: 14px;
+  background: color-mix(in srgb, var(--uk-tint) 60%, var(--uk-card));
+  border: 1px solid color-mix(in srgb, var(--uk-blue) 26%, var(--uk-line));
+}
+:root[data-theme="dark"] .ln-practice {
+  background: color-mix(in srgb, var(--uk-tint) 42%, var(--uk-card));
+  border-color: color-mix(in srgb, var(--uk-blue) 36%, var(--uk-line));
+}
+.ln-practice__txt { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; }
+.ln-practice__k { margin: 0; font-family: var(--mono); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--uk-tint-ink); }
+.ln-practice__txt b { font-size: 17px; line-height: 24px; font-weight: 700; color: var(--uk-ink); }
+.ln-practice__txt p:last-child { margin: 0; font-size: 14.5px; line-height: 21px; color: var(--uk-ink2); }
+.ln-sources, .ln-credits { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+.ln-credits { margin-top: 64px; }
+.ln-sources h2, .ln-credits h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--uk-ink); }
+.ln-sources__note, .ln-credits__head p { margin: 4px 0 0; font-size: 14px; line-height: 21px; color: var(--uk-ink2); max-width: 68ch; }
+.ln-srclist { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--uk-line); }
+.ln-srclist li { border-bottom: 1px solid var(--uk-line); }
+.ln-srclist li:last-child { border-bottom: 0; }
+.ln-srclist a {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px;
+  padding: 12px 10px; margin-inline: -10px; border-radius: 8px; text-decoration: none; color: var(--uk-ink);
+  transition: background-color 0.12s;
+}
+.ln-srclist a:hover { background: var(--uk-chip); }
+.ln-srclist__org { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--uk-ink2); flex: none; }
+.ln-srclist__title { font-size: 14.5px; line-height: 21px; font-weight: 500; color: var(--uk-link); flex: 1 1 280px; }
+.ln-srclist a:hover .ln-srclist__title { text-decoration: underline; }
+@media (max-width: 640px) {
+  .ln-body { gap: 28px; margin-top: 24px; }
+  .ln-sources, .ln-credits { padding: 18px 16px; }
+  .ln-practice { padding: 16px; }
+  .ln-practice .btn { width: 100%; justify-content: center; }
 }
