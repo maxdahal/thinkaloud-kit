@@ -61,6 +61,13 @@ export function demoStudy(): Study {
   const sec = (mmss: string) => Number(mmss.slice(0, 2)) * 60 + Number(mmss.slice(3));
   const observations: Observation[] = rows.map(([p, t, ts, tag, note, g]) => ({ id: uid(), participantId: p, taskId: t, t: sec(ts), tag, note, groupId: g }));
   const outcomes: Record<string, Outcome[]> = { P1: ["pass", "struggle", "fail", "pass"], P2: ["pass", "struggle", "pass", "struggle"], P3: ["pass", "pass", "struggle", "pass"], P4: ["pass", "fail", "struggle", "struggle"], P5: ["pass", "struggle", "pass", "pass"] };
+  const easeScores: Record<string, (number | undefined)[]> = {
+    P1: [6, 3, 2, 6],
+    P2: [7, 3, 5, 4],
+    P3: [6, 5, 4, 6],
+    P4: [6, 1, 3, 3],
+    P5: [7, 4, 6, 6],
+  };
   const p2Transcript = [
     { id: uid(), t: 122, speaker: "Participant 2", text: "Okay, library schedule is right here at the top, that was super fast." },
     { id: uid(), t: 196, speaker: "Participant 2", text: "Wait, I tapped the bus card twice to see stops and nothing opened." },
@@ -74,6 +81,7 @@ export function demoStudy(): Study {
     dateISO: new Date(2026, 10, 16 + i, 10).toISOString(),
     durationSec: 540 + i * 37,
     outcomes: Object.fromEntries(tasks.map((t, j) => [t.id, outcomes[p][j]])),
+    seq: Object.fromEntries(tasks.flatMap((t, j) => (easeScores[p][j] !== undefined ? [[t.id, easeScores[p][j]!]] : []))),
     done: true,
     transcript: p === "P2" ? p2Transcript : undefined,
   }));

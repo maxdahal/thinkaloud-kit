@@ -44,58 +44,6 @@ export function ItemIcon({ item, size = 18 }: { item: Item; size?: number }) {
 }
 export const colorOf = (item: Item): Method => item.method ?? CATS.find((c) => c.id === item.cat)!.m;
 
-const plain = (l: string) => l.replace(/^#+\s*|^[-*]\s+(\[ \]\s+)?|^\d+\.\s+|^>\s?|\*\*/g, "").trim();
-
-function DocThumb({ item }: { item: Item }) {
-  const lines = (item.body ?? "").split("\n").filter((l) => l.trim() && !/^\|?\s*-{3}/.test(l));
-  if (item.file === "csv") {
-    const head = lines[0].split(",").slice(0, 4).map((c) => c.replace(/\s*\(.*$/, ""));
-    const rows = lines.slice(1, 6).map((l) => l.split(",")[0]);
-    return (
-      <div className="th-sheet" aria-hidden="true">
-        <div className="th-sheet__row th-sheet__head">{head.map((h, i) => <span key={i}>{h}</span>)}</div>
-        {rows.map((r, i) => <div key={i} className="th-sheet__row"><span>{r}</span><span /><span /><span /></div>)}
-      </div>
-    );
-  }
-  const [title, ...rest] = lines;
-  return (
-    <div className="th-doc" aria-hidden="true">
-      <b>{plain(title)}</b>
-      {rest.slice(0, 7).map((l, i) => (
-        <span key={i} className={/^#{2,}/.test(l) ? "th-doc__h" : ""}>
-          {plain(l).split(/(\[[^\]]+\])/).map((part, j) => (part.startsWith("[") ? <mark key={j}>{part}</mark> : part))}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function ToolThumb({ id }: { id: string }) {
-  switch (id) {
-    case "contrast":
-      return <div className="th-tool th-contrast" aria-hidden="true"><span className="th-sw" style={{ background: "#1D2430" }} /><span className="th-sw th-sw--line" style={{ background: "#fff" }} /><b>15.6 : 1</b><span className="uk-tag uk-tag--pass">✓ AAA</span></div>;
-    case "color-blind":
-      return <div className="th-tool th-cb" aria-hidden="true">{[["#2459E0", "#34C759", "#FF9500", "#FF3B30"], ["#4a5fd6", "#a59d55", "#a7944f", "#8a7c3f"], ["#7a7d86", "#a9aaad", "#b0b0b0", "#7c7c7c"]].map((row, i) => <span key={i} className="th-cb__row">{row.map((c, j) => <i key={j} style={{ background: c }} />)}</span>)}</div>;
-    case "readability":
-      return <div className="th-tool th-big" aria-hidden="true"><b>68</b><span>Reading ease · Plain English</span><span className="th-bar"><i style={{ width: "68%" }} /></span></div>;
-    case "question-check":
-      return <div className="th-tool th-qs" aria-hidden="true"><span className="th-q">“Do you like the new checkout?”</span><span className="uk-tag uk-tag--struggle">≈ Closed</span><span className="th-q">“Tell me about the last time…”</span><span className="uk-tag uk-tag--pass">✓ Open</span></div>;
-    case "nps":
-      return <div className="th-tool th-big" aria-hidden="true"><b>+20</b><span>NPS · ±16 points</span><span className="th-stack"><i className="th-p" style={{ width: "45%" }} /><i className="th-n" style={{ width: "30%" }} /><i className="th-d" style={{ width: "25%" }} /></span></div>;
-    case "ab-test":
-      return <div className="th-tool th-ab" aria-hidden="true"><span><em>A</em><i style={{ width: "40%" }} /><b>10.0%</b></span><span><em>B</em><i style={{ width: "50%" }} /><b>12.5%</b></span><span className="uk-tag uk-tag--line">p = 0.077</span></div>;
-    case "time-on-task":
-      return <div className="th-tool th-big" aria-hidden="true"><b>0:55</b><span>Average · 95% CI 0:39 to 1:18</span><span className="th-dots">{[38, 42, 47, 52, 55, 61, 120].map((t) => <i key={t} style={{ left: `${(t / 130) * 100}%` }} />)}</span></div>;
-    case "rice":
-      return <div className="th-tool th-rice" aria-hidden="true">{[["Step-free switch", 100], ["Lift status", 53], ["Alert sound", 42]].map(([n, w]) => <span key={n}><em>{n}</em><i style={{ width: `${w}%` }} /></span>)}</div>;
-    case "method-picker":
-      return <div className="th-tool th-pick" aria-hidden="true"><span>Understand people</span><span className="is-on">See if people can use it</span><span>Make sense of notes</span></div>;
-    default:
-      return null;
-  }
-}
-
 function MethodThumb({ m }: { m: Method }) {
   switch (m) {
     case "think":
@@ -115,12 +63,10 @@ function MethodThumb({ m }: { m: Method }) {
   }
 }
 
-/** The picture at the top of a card. */
+/** Preview visual for Browse method and guide detail stages. */
 export function Thumb({ item }: { item: Item }) {
-  let art: React.ReactNode = null;
-  if (item.kind === "template") art = <DocThumb item={item} />;
-  else if (item.method) art = <MethodThumb m={item.method} />;
-  else if (item.kind === "tool") art = <ToolThumb id={item.id} />;
-  else art = <div className="th-tool th-icon" aria-hidden="true"><Glyph name={item.icon ?? "book"} size={40} /></div>;
+  const art = item.method
+    ? <MethodThumb m={item.method} />
+    : <div className="th-tool th-icon" aria-hidden="true"><Glyph name={item.icon ?? "book"} size={40} /></div>;
   return <div className="th" data-m={colorOf(item)}>{art}</div>;
 }

@@ -15,6 +15,16 @@ const OUTCOME_OPTS: { id: "" | Outcome; label: string }[] = [
   { id: "skipped", label: "Skipped" },
 ];
 
+const EASE_LABELS: Record<number, string> = {
+  1: "Ease 1/7 (very difficult)",
+  2: "Ease 2/7",
+  3: "Ease 3/7",
+  4: "Ease 4/7 (neutral)",
+  5: "Ease 5/7",
+  6: "Ease 6/7",
+  7: "Ease 7/7 (very easy)",
+};
+
 /* Every session in one list. Open one to edit outcomes, ease ratings, SUS answers,
    add/edit/copy notes task by task, or import a Zoom/Meet/Teams transcript (.vtt, .srt, .txt). */
 export function Sessions({ study, liveId, initialOpenId, next, update, say, onStart, onResume, onDelete, onPlay }: {
@@ -286,14 +296,15 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
                                 ))}
                               </select>
                               <select
-                                className="input input--sm srow__sel srow__sel--ease"
-                                aria-label={`Ease rating for ${x.label}, Task ${i + 1} ${t.title}`}
+                                className={"input input--sm srow__sel srow__sel--ease" + (ease ? "" : " is-empty")}
+                                aria-label={`Ease rating (1 to 7) for ${x.label}, Task ${i + 1} ${t.title}`}
+                                title="Single Ease Question (1 = very difficult, 7 = very easy)"
                                 value={ease ?? ""}
                                 onChange={(e) => setEase(x.id, t.id, e.target.value)}
                               >
-                                <option value="">Ease: –</option>
+                                <option value="">Rate ease (1–7)</option>
                                 {[1, 2, 3, 4, 5, 6, 7].map((v) => (
-                                  <option key={v} value={v}>Ease {v}/7</option>
+                                  <option key={v} value={v}>{EASE_LABELS[v]}</option>
                                 ))}
                               </select>
                               <button

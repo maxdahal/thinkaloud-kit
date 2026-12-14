@@ -89,8 +89,8 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         </p>
 
         <div className="hm-hero__acts">
-          <a className="btn hm-btn hm-btn--ink" href={pathFor("browse")} onClick={(e) => spaGo(e, pathFor("browse"))}>
-            Browse {CATALOG_SIZE} items<span aria-hidden="true">→</span>
+          <a className="btn btn--primary hm-btn" href={pathFor("browse")} onClick={(e) => spaGo(e, pathFor("browse"))}>
+            Browse all components<span aria-hidden="true">→</span>
           </a>
           <button type="button" className="btn btn--outlined hm-btn" onClick={onNewAny}>Start a study</button>
           <button type="button" className="hm-cmdchip" onClick={copyInstall} aria-label="Copy npm install uxlabs">
@@ -202,7 +202,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
             <button type="button" className="bx-act" onClick={copyInstall}>{copied ? "Copied" : "Copy"}</button>
           </div>
           <div className="hm-pkg__acts">
-            <a className="btn hm-btn--ink" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>Read the docs →</a>
+            <a className="btn btn--primary" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>Read the docs →</a>
             <a className="btn btn--outlined" href="https://www.npmjs.com/package/uxlabs" target="_blank" rel="noopener noreferrer">View on npm ↗<span className="uk-vh"> (opens in a new tab)</span></a>
           </div>
         </div>

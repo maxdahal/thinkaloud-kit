@@ -143,34 +143,19 @@ const GETS: Record<Kind, (i: Item) => string> = {
   guide: () => "Read online",
 };
 
-function Card({ item, onOpen, href, rich }: { item: Item; onOpen?: () => void; href?: string; rich?: boolean }) {
-  const inner = (
-    <>
-      {rich ? (
-        <>
-          <span className="bx-card__thumb"><Thumb item={item} /></span>
-          <span className="bx-card__meta">
-            <b className="bx-card__name">{item.name}</b>
-            <span className="bx-card__cat">{KIND_LABEL[item.kind]}</span>
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="bx-card__top">
-            <span className="bx-card__ic"><ItemIcon item={item} size={17} /></span>
-            <span className="bx-card__go" aria-hidden="true">→</span>
-          </span>
-          <b className="bx-card__name">{item.name}</b>
-          <span className="bx-card__line">{item.line}</span>
-          <span className="bx-card__foot">{KIND_LABEL[item.kind]} · {GETS[item.kind](item)}</span>
-        </>
-      )}
-    </>
-  );
+function Card({ item, onOpen }: { item: Item; onOpen: () => void }) {
   const label = `${item.name}, ${KIND_LABEL[item.kind]}. ${item.line}`;
-  return href
-    ? <a className="bx-card" href={href} data-m={colorOf(item)} aria-label={label}>{inner}</a>
-    : <button type="button" className="bx-card" data-m={colorOf(item)} onClick={onOpen} aria-label={label}>{inner}</button>;
+  return (
+    <button type="button" className="bx-card" data-m={colorOf(item)} onClick={onOpen} aria-label={label}>
+      <span className="bx-card__top">
+        <span className="bx-card__ic"><ItemIcon item={item} size={17} /></span>
+        <span className="bx-card__go" aria-hidden="true">→</span>
+      </span>
+      <b className="bx-card__name">{item.name}</b>
+      <span className="bx-card__line">{item.line}</span>
+      <span className="bx-card__foot">{KIND_LABEL[item.kind]} · {GETS[item.kind](item)}</span>
+    </button>
+  );
 }
 
 function Overview({ q, setQ, cat, setCat, kind, setKind, open }: {
@@ -539,14 +524,5 @@ function printHtml(title: string, body: string) {
 
 /* ---------- for other pages ---------- */
 
-/** Catalog cards with thumbnails, for the homepage. */
-export function FeatureCards({ ids, big }: { ids: string[]; big?: string[] }) {
-  const list = ids.map(itemById).filter((i): i is Item => !!i);
-  return (
-    <ul className="bx-grid bx-grid--home">
-      {list.map((i) => <li key={i.id} className={big?.includes(i.id) ? "is-big" : ""}><Card item={i} href={pathFor("browse", { browseId: i.id })} rich /></li>)}
-    </ul>
-  );
-}
 export const CATALOG_SIZE = ITEMS.length;
 export const CATALOG_COUNTS = { tool: ITEMS.filter((i) => i.kind === "tool" || i.kind === "guide").length, template: ITEMS.filter((i) => i.kind === "template").length, method: ITEMS.filter((i) => i.kind === "method").length };
