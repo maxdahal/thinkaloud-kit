@@ -27,6 +27,7 @@ export interface LearnSection {
   paragraphs?: string[];
   points?: { term: string; detail: string }[];
   bullets?: string[];
+  visual?: string;
 }
 
 export interface LearnTopic {
@@ -578,26 +579,30 @@ export const LEARN_TOPICS: LearnTopic[] = [
     cat: "ethics",
     icon: "shield",
     title: "Dark patterns (deceptive design)",
-    line: "Manipulative UI tricks that steer users against their own interest, and the ethical alternatives.",
+    line: "How to spot manipulative UI tricks with side-by-side deceptive vs. honest wireframes.",
     readMin: 6,
     creditSummary: "Deceptive Design (Harry Brignull), NN/g, U.S. FTC",
     summary: "Coined by UX researcher Dr. Harry Brignull in 2010 (now also called deceptive patterns), dark patterns are interface choices crafted to trick, pressure, or obstruct users into spending more money, sharing more data, or staying subscribed.",
     sections: [
       {
-        heading: "Common types of deceptive patterns",
+        heading: "How to spot a dark pattern in 10 seconds",
         paragraphs: [
-          "Dr. Harry Brignull's taxonomy on deceptive.design and the U.S. Federal Trade Commission's 2022 staff report catalog recurring deceptive tactics seen across websites and apps:",
+          "Deceptive patterns rely on haste, habit, and visual imbalance. Whenever a screen makes you feel rushed or confused, run these five checks:",
         ],
-        points: [
-          { term: "Hidden costs (drip pricing)", detail: "Advertising a low price upfront and adding mandatory service or processing fees only on the final payment step." },
-          { term: "Hard to cancel (obstruction)", detail: "Letting users subscribe in two clicks online while forcing them to call a phone line or click through multiple retention screens to cancel." },
-          { term: "Sneaking & hidden subscriptions", detail: "Quietly adding an item to the cart or converting a free trial into recurring billing without clear upfront disclosure and consent." },
-          { term: "Preselection", detail: "Pre-checking boxes for marketing emails, add-on insurance, or data sharing so inattentive users opt in by default." },
-          { term: "Visual interference", detail: "Styling 'Accept all cookies' as a bright primary button while hiding 'Reject all' as faint text or burying it inside settings." },
-          { term: "Confirmshaming", detail: "Using guilt-tripping decline labels such as 'No thanks, I prefer paying full price' to pressure users into opting in." },
-          { term: "Fake urgency & social proof", detail: "Displaying fabricated countdown timers, false low-stock warnings, or invented '12 people bought this' popups." },
-          { term: "Forced action", detail: "Requiring account creation, contact-list access, or unrelated sign-ups just to view basic information or complete a simple task." },
+        bullets: [
+          "Count the clicks both ways: if saying yes takes one click but saying no or canceling takes three screens or a phone call, the flow is obstructed.",
+          "Compare button weight: if 'Accept' is bright and large while 'Reject' looks like disabled gray text, the interface is using visual interference.",
+          "Check the price from start to finish: compare the headline price on screen 1 against the total right before you enter payment details.",
+          "Scan every checkbox and cart item: look for pre-checked protection plans, recurring billing toggles, or marketing consents you did not ask for.",
+          "Test the urgency: refresh countdown timers in a private window and read decline buttons aloud to catch guilt-tripping language.",
         ],
+      },
+      {
+        heading: "Deceptive vs. honest UI wireframes",
+        paragraphs: [
+          "Below are six common deceptive patterns documented by Dr. Harry Brignull on deceptive.design and in the U.S. FTC's 2022 staff report, paired with honest alternatives.",
+        ],
+        visual: "dark-patterns",
       },
       {
         heading: "Why deceptive design fails users and carries legal risk",

@@ -6,6 +6,7 @@ import {
 import type { Method } from "../works";
 import { pathFor, readRoute } from "../route";
 import { Glyph } from "./Thumbs";
+import { LearnVisual } from "./LearnVisuals";
 
 /* Learn UX: free UX design guides grounded in official standards and research,
    using the exact same sidebar + card grid + detail page layout as Browse. */
@@ -130,6 +131,7 @@ export function Learn({ onStart, onOpenBrowse }: {
 
 function TopicCard({ topic, onOpen }: { topic: LearnTopic; onOpen: () => void }) {
   const c = learnCatById(topic.cat);
+  const hasVisuals = topic.sections.some((s) => !!s.visual);
   const label = `${topic.title}, ${c.name}. ${topic.line}`;
   return (
     <button type="button" className="bx-card" data-m={c.m} onClick={onOpen} aria-label={label}>
@@ -139,7 +141,7 @@ function TopicCard({ topic, onOpen }: { topic: LearnTopic; onOpen: () => void })
       </span>
       <b className="bx-card__name">{topic.title}</b>
       <span className="bx-card__line">{topic.line}</span>
-      <span className="bx-card__foot">{topic.readMin} min · {topic.creditSummary}</span>
+      <span className="bx-card__foot">{topic.readMin} min{hasVisuals ? " · Wireframes" : ""} · {topic.creditSummary}</span>
     </button>
   );
 }
@@ -282,6 +284,7 @@ function TopicDetail({ topic, open, onStart, onOpenBrowse }: {
                 {sec.bullets.map((b, i) => <li key={i}>{b}</li>)}
               </ul>
             )}
+            {sec.visual && <LearnVisual id={sec.visual} />}
           </section>
         ))}
 

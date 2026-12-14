@@ -814,3 +814,73 @@ dialog.dialog {
   .ln-practice { padding: 16px; }
   .ln-practice .btn { width: 100%; justify-content: center; }
 }
+
+/* ---------- Learn UX coded UI wireframes (Deceptive vs. Honest) ---------- */
+.ln-body:has(.ln-wlist) { max-width: 880px; }
+.ln-wlist { display: flex; flex-direction: column; gap: 20px; margin-top: 8px; }
+.ln-wp {
+  margin: 0; padding: 18px 20px; border: 1px solid var(--uk-line); border-radius: 14px;
+  background: var(--uk-card); display: flex; flex-direction: column; gap: 14px;
+}
+.ln-wp__title { font-size: 16px; line-height: 22px; font-weight: 700; color: var(--uk-ink); }
+.ln-wp__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ln-wf {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  border-radius: 12px; border: 1px solid var(--uk-line); background: var(--uk-chip);
+}
+.ln-wf--bad { border-color: color-mix(in srgb, var(--fail) 30%, var(--uk-line)); }
+.ln-wf--good { border-color: color-mix(in srgb, var(--pass) 30%, var(--uk-line)); }
+.ln-wf__head { display: flex; align-items: center; justify-content: space-between; }
+.ln-wf__stage { display: flex; flex: 1; }
+.ln-wp__spot {
+  margin: 0; padding-top: 12px; border-top: 1px solid var(--uk-line);
+  font-size: 14px; line-height: 21px; color: var(--uk-ink2);
+}
+.ln-wp__spot b { color: var(--uk-ink); font-weight: 600; }
+
+/* mini UI wireframe atoms */
+.wf-card {
+  flex: 1; min-width: 0; padding: 14px; border-radius: 10px;
+  background: var(--uk-card); border: 1px solid var(--uk-line);
+  display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; color: var(--uk-ink);
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.08);
+}
+.wf-card--center { align-items: center; text-align: center; justify-content: center; }
+.wf-h { font-size: 14px; line-height: 19px; font-weight: 700; color: var(--uk-ink); }
+.wf-p { font-size: 12.5px; line-height: 17px; color: var(--uk-ink2); }
+.wf-col { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.wf-row { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+.wf-row--center { justify-content: center; width: 100%; }
+.wf-btn {
+  display: inline-flex; align-items: center; justify-content: center; padding: 7px 12px;
+  border-radius: 8px; font-size: 12.5px; line-height: 16px; font-weight: 600; text-align: center;
+}
+.wf-btn--loud { background: var(--uk-blue); color: #ffffff; width: 100%; }
+.wf-btn--primary { background: var(--uk-blue); color: #ffffff; flex: 1; }
+.wf-btn--eq { background: var(--uk-card); color: var(--uk-ink); border: 1px solid var(--uk-line); flex: 1; }
+.wf-btn--danger { background: var(--fail-bg); color: var(--fail); border: 1px solid color-mix(in srgb, var(--fail) 30%, transparent); flex: 1; }
+.wf-faint { font-size: 11px; color: var(--uk-ink2); opacity: 0.65; text-align: center; text-decoration: underline; }
+.wf-shame { font-size: 11.5px; line-height: 16px; color: var(--uk-ink2); text-decoration: underline; }
+.wf-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--uk-ink); }
+.wf-line--sneak { color: var(--fail); font-size: 12px; }
+.wf-line--tot { padding-top: 8px; margin-top: 2px; border-top: 1px solid var(--uk-line); font-size: 13.5px; }
+.wf-note { font-size: 11.5px; color: var(--pass); font-weight: 500; }
+.wf-steps { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--uk-ink2); }
+.wf-steps b { color: var(--uk-ink); }
+.wf-steps--bad { color: var(--fail); }
+.wf-steps--bad b { color: var(--fail); }
+.wf-chk { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--uk-ink); }
+.wf-chk i {
+  width: 15px; height: 15px; flex: none; border-radius: 4px; border: 1.5px solid var(--uk-line);
+  display: inline-grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700;
+}
+.wf-chk--on i { background: var(--fail); border-color: var(--fail); color: #ffffff; }
+.wf-urg {
+  display: inline-block; align-self: flex-start; padding: 2px 8px; border-radius: 6px;
+  background: var(--fail-bg); color: var(--fail); font-family: var(--mono); font-size: 11px; font-weight: 600;
+}
+.wf-scarc { font-size: 12px; font-weight: 600; color: var(--struggle); }
+@media (max-width: 720px) {
+  .ln-wp { padding: 14px; }
+  .ln-wp__grid { grid-template-columns: minmax(0, 1fr); }
+}
