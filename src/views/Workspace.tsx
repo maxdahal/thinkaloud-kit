@@ -15,11 +15,12 @@ export type Tab = "create" | "sessions" | "sort" | "review";
      tests add their four steps (Plan, Run, Synthesize, Report) on the right of that bar.
    Test steps never sit in the site bar. */
 export function Workspace({
-  study, savedCount, theme, onTheme, page, onGo, onOpenData, needsBackup, saveFailed, onBackup,
+  study, savedCount, ongoingCount, theme, onTheme, page, onGo, onOpenData, needsBackup, saveFailed, onBackup,
   liveLabel, next, onStart, onResume, onCopyReport, onFinishStudy, onNew, workInfo, testActions, children,
 }: {
   study: Study;
   savedCount: number;
+  ongoingCount: number;
   theme: ThemeMode;
   onTheme: (t: ThemeMode) => void;
   page: ShellPage;
@@ -217,8 +218,18 @@ export function Workspace({
             <Wordmark />
           </button>
           <nav className="uk-site__nav" aria-label="Site">
-            <button type="button" className={"uk-site__navlink" + (page === "tests" ? " is-on" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
+            <button
+              type="button"
+              className={"uk-site__navlink" + (page === "tests" ? " is-on" : "")}
+              aria-current={page === "tests" ? "page" : undefined}
+              title={liveLabel ? `Session running (${liveLabel})` : ongoingCount > 0 ? `${plural(ongoingCount, "ongoing project")} in Workspace` : undefined}
+              onClick={() => onGo("tests")}
+            >
               Workspace
+              {(ongoingCount > 0 || liveLabel) && (
+                <span className={"uk-navdot" + (liveLabel ? " uk-navdot--live" : "")} aria-hidden="true" />
+              )}
+              {ongoingCount > 0 && <span className="uk-vh"> ({plural(ongoingCount, "ongoing project")})</span>}
             </button>
             <button type="button" className={"uk-site__navlink" + (page === "browse" ? " is-on" : "")} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
             <button type="button" className={"uk-site__navlink uk-site__docs" + (page === "docs" ? " is-on" : "")} aria-current={page === "docs" ? "page" : undefined} onClick={() => { onGo("docs"); dispatchEvent(new PopStateEvent("popstate")); }}>Docs</button>
@@ -230,9 +241,20 @@ export function Workspace({
             >
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
               <span>Menu</span>
+              {(ongoingCount > 0 || liveLabel) && (
+                <span className={"uk-navdot" + (liveLabel ? " uk-navdot--live" : "")} aria-hidden="true" />
+              )}
             </button>
             <div id="uk-site-menu" ref={menuRef} className="uk-site__menu" popover="auto">
-              <button type="button" className={page === "tests" ? "is-on" : ""} aria-current={page === "tests" ? "page" : undefined} onClick={() => goFromMenu("tests")}>Workspace</button>
+              <button type="button" className={page === "tests" ? "is-on" : ""} aria-current={page === "tests" ? "page" : undefined} onClick={() => goFromMenu("tests")}>
+                <span>Workspace</span>
+                {(ongoingCount > 0 || liveLabel) && (
+                  <span className="uk-site__mcount">
+                    <span className={"uk-dot " + (liveLabel ? "uk-dot--live" : "uk-dot--active")} aria-hidden="true" />
+                    {ongoingCount > 0 ? ongoingCount : "Live"}
+                  </span>
+                )}
+              </button>
               <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => goFromMenu("browse")}>Browse</button>
               <button type="button" className={page === "docs" ? "is-on" : ""} aria-current={page === "docs" ? "page" : undefined} onClick={() => goFromMenu("docs")}>Docs</button>
               <button type="button" className={page === "guide" ? "is-on" : ""} aria-current={page === "guide" ? "page" : undefined} onClick={() => goFromMenu("guide")}>Guide</button>

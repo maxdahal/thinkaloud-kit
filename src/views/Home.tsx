@@ -1,11 +1,12 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { AbTestCalculator, ContrastChecker, QuestionChecker, RiceScorer } from "uxlabs";
 import type { ShellPage } from "./Workspace";
-import { METHODS, type Method } from "../works";
+import { METHODS, methodName, type Method } from "../works";
 import { MethodIcon, Wordmark } from "../ui";
-import { WorkRow, type Item } from "./Library";
+import { type Item } from "./Library";
 import { CATALOG_COUNTS, CATALOG_SIZE } from "./Browse";
 import { pathFor } from "../route";
+import { plural } from "../shared";
 
 /* Homepage — Crisp Vercel / Apple minimalist layout:
    centered monochrome hero → hairline live tool workbench → Continue (only with work)
@@ -40,7 +41,8 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
   const [copied, setCopied] = useState(false);
   const [demo, setDemo] = useState<DemoId>("contrast");
   const tabBase = useId();
-  const recent = items.filter((i) => !i.done && !i.sample).slice(0, 3);
+  const ongoing = items.filter((i) => !i.done && !i.sample);
+  const recent = ongoing.slice(0, 3);
   const activeDemo = DEMOS.find((d) => d.id === demo) ?? DEMOS[0];
 
   const copyInstall = async () => {
@@ -71,6 +73,56 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
 
   return (
     <div className="uk-home hm">
+      {recent.length > 0 && (
+        <section className="hm-cont" aria-labelledby="cont-h">
+          <div className="hm-cont__head">
+            <div className="hm-cont__title">
+              <span className={"uk-dot " + (recent.some((r) => r.status?.tone === "live") ? "uk-dot--live" : "uk-dot--active")} aria-hidden="true" />
+              <h2 id="cont-h">Pick up where you left off</h2>
+              <span className="hm-cont__badge">{plural(ongoing.length, "in progress", "in progress")}</span>
+            </div>
+            <button type="button" className="uk-link" onClick={() => onGo("tests")}>
+              {ongoing.length > recent.length ? `All ${ongoing.length} in Workspace →` : "Open Workspace →"}
+            </button>
+          </div>
+          {recent.length === 1 ? (
+            <button type="button" className="hm-cont__card hm-cont__card--one" data-m={recent[0].method} onClick={recent[0].open}>
+              <span className="uk-mlabel__ic" data-m={recent[0].method}><MethodIcon m={recent[0].method} size={16} /></span>
+              <span className="hm-cont__info">
+                <b>{recent[0].title}</b>
+                <span>{methodName(recent[0].method)} · {recent[0].meta}</span>
+              </span>
+              {recent[0].progress && (
+                <span className="hm-cont__prog">
+                  <span className="uk-prog__bar"><span style={{ width: `${Math.round(recent[0].progress.value * 100)}%` }} /></span>
+                  <span>{recent[0].progress.label}</span>
+                </span>
+              )}
+              <span className="btn btn--primary btn--small hm-cont__cta" aria-hidden="true">Continue →</span>
+            </button>
+          ) : (
+            <div className={"hm-cont__grid hm-cont__grid--" + recent.length}>
+              {recent.map((i) => (
+                <button key={i.key} type="button" className="hm-cont__card" data-m={i.method} onClick={i.open}>
+                  <span className="hm-cont__top">
+                    <span className="uk-mlabel__ic" data-m={i.method}><MethodIcon m={i.method} size={15} /></span>
+                    <span className="hm-cont__go" aria-hidden="true">Continue →</span>
+                  </span>
+                  <b className="hm-cont__name">{i.title}</b>
+                  <span className="hm-cont__meta">{i.meta}</span>
+                  {i.progress && (
+                    <span className="hm-cont__foot">
+                      <span className="uk-prog__bar"><span style={{ width: `${Math.round(i.progress.value * 100)}%` }} /></span>
+                      <span>{i.progress.label}</span>
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="hm-hero" aria-labelledby="hm-h1">
         <a className="hm-badge" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>
           <span className="hm-badge__ver">uxlabs 0.1</span>
@@ -136,16 +188,6 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
           </div>
         </div>
       </section>
-
-      {recent.length > 0 && (
-        <section className="uk-sec uk-sec--tight" aria-labelledby="cont-h">
-          <div className="uk-sec__row">
-            <h2 id="cont-h" className="uk-h2">Continue</h2>
-            {items.length > recent.length && <button type="button" className="uk-link" onClick={() => onGo("tests")}>See all {items.length} →</button>}
-          </div>
-          <ul className="uk-card uk-list">{recent.map((i) => <WorkRow key={i.key} item={i} />)}</ul>
-        </section>
-      )}
 
       <section className="hm-specs" aria-label="Overview">
         <div className="hm-spec">

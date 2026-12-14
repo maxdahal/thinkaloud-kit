@@ -871,6 +871,7 @@ function Shell() {
           <Workspace
             study={study}
             savedCount={studies.length}
+            ongoingCount={items.filter((i) => !i.done && !i.sample).length}
             theme={theme}
             onTheme={setTheme}
             page={page as ShellPage}
