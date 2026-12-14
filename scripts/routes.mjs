@@ -10,7 +10,7 @@ const paths = [block("VIEW_PATH"), block("METHOD_PATH")].flatMap((b) => [...b.ma
 const items = catalog.slice(catalog.indexOf("export const ITEMS"));
 const ids = [...items.matchAll(/\{ id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
 const docs = readFileSync("src/docs.ts", "utf8");
-const docIds = [...docs.matchAll(/\{ id: "([a-z0-9-]+)", group:/g)].map((m) => m[1]).filter((id) => id !== "get-started");
+const docIds = [...docs.matchAll(/\{\s*id:\s*"([a-z0-9-]+)",\s*group:/g)].map((m) => m[1]).filter((id) => id !== "get-started");
 const all = [...new Set([...paths, ...ids.map((id) => `browse/${id}/`), ...docIds.map((id) => `docs/${id}/`)])];
 if (paths.length < 10 || ids.length < 30 || docIds.length < 10) throw new Error(`route list looks wrong: ${paths.length} pages, ${ids.length} items, ${docIds.length} docs`);
 

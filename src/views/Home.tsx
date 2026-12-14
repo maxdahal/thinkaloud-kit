@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ShellPage } from "./Workspace";
 import { METHODS, type Method } from "../works";
 import { CATS, ITEMS } from "../catalog";
@@ -31,13 +32,17 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
   onGo: (p: ShellPage) => void;
   onPick: (m: Method) => void;
 }) {
+  const [copied, setCopied] = useState(false);
   const recent = items.filter((i) => !i.done && !i.sample).slice(0, 3);
   const names = ITEMS.filter((i) => i.kind !== "method").map((i) => i.name);
+  const copyInstall = async () => {
+    try { await navigator.clipboard.writeText("npm install uxlabs"); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ }
+  };
 
   return (
     <div className="uk-home hm">
       <section className="hm-hero" aria-labelledby="hm-h1">
-        <a className="hm-pill" href={pathFor("browse", { browseId: "question-check" })}><span className="hm-pill__new">New</span>Interview question checker<span aria-hidden="true">→</span></a>
+        <a className="hm-pill" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}><span className="hm-pill__new">New</span>uxlabs React package on npm<span aria-hidden="true">→</span></a>
         <h1 id="hm-h1">UX research methods,<br /><span>without the paywall.</span></h1>
         <div className="hm-hero__row">
           <div className="hm-hero__acts">
@@ -186,6 +191,30 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         </ul>
       </section>
 
+      <section className="hm-sec hm-pkg" aria-labelledby="hm-pkg">
+        <div className="hm-pkg__text">
+          <p className="hm-pkg__eyebrow">npm package</p>
+          <h2 id="hm-pkg" className="hm-h2">Use these tools in your own React app</h2>
+          <p className="hm-sub">All nine checkers and calculators are published as <code>uxlabs</code> on npm. Zero third-party dependencies, TypeScript types included, and every math function runs on the server too.</p>
+          <div className="hm-pkg__cmd">
+            <code>npm install uxlabs</code>
+            <button type="button" className="bx-act" onClick={copyInstall}>{copied ? "Copied" : "Copy"}</button>
+          </div>
+          <div className="hm-pkg__acts">
+            <a className="btn btn--primary" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>Read the docs →</a>
+            <a className="btn btn--outlined" href="https://www.npmjs.com/package/uxlabs" target="_blank" rel="noopener noreferrer">View on npm ↗<span className="uk-vh"> (opens in a new tab)</span></a>
+          </div>
+        </div>
+        <div className="hm-pkg__code" aria-label="Example code">
+          <pre><code>{`import { ContrastChecker, susScore } from "uxlabs";
+import "uxlabs/styles.css";
+
+export default function Tool() {
+  return <ContrastChecker />;
+}`}</code></pre>
+        </div>
+      </section>
+
       <section className="hm-sec hm-faq" aria-labelledby="hm-faq">
         <div className="hm-faq__side">
           <h2 id="hm-faq" className="hm-h2">Questions, answered</h2>
@@ -198,6 +227,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
             ["Can I use the templates at work?", "Yes. Download them, change them and share them however you like."],
             ["Does it work offline?", "Yes. Once it has loaded, you can keep working and export without internet."],
             ["What can I record in a session?", "Audio, your screen or the camera. Recordings stay in this browser."],
+            ["Can I use these tools in my own React app?", "Yes. Install the uxlabs package from npm to drop any of the nine checkers and calculators into a React project, or import the plain calculation functions on their own."],
           ].map(([q, a]) => (
             <details key={q}>
               <summary>{q}<span aria-hidden="true">+</span></summary>

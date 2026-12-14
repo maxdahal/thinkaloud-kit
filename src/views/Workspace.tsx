@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Study } from "../types";
 import type { ThemeMode } from "../theme";
 import { everyonePassed, isSorted, plural } from "../shared";
@@ -202,6 +202,13 @@ export function Workspace({
     </>
   );
 
+  const menuRef = useRef<HTMLDivElement>(null);
+  const goFromMenu = (p: ShellPage) => {
+    try { menuRef.current?.hidePopover?.(); } catch { /* popover already closed */ }
+    onGo(p);
+    if (p === "browse" || p === "docs") dispatchEvent(new PopStateEvent("popstate"));
+  };
+
   return (
     <div className="uk-app">
       <header className="uk-site">
@@ -210,11 +217,27 @@ export function Workspace({
             <Wordmark />
           </button>
           <nav className="uk-site__nav" aria-label="Site">
-            <button type="button" className={page === "tests" ? "is-on" : ""} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
+            <button type="button" className={"uk-site__navlink" + (page === "tests" ? " is-on" : "")} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
               Workspace
             </button>
-            <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
-            <button type="button" className={"uk-site__docs" + (page === "docs" ? " is-on" : "")} aria-current={page === "docs" ? "page" : undefined} onClick={() => { onGo("docs"); dispatchEvent(new PopStateEvent("popstate")); }}>Docs</button>
+            <button type="button" className={"uk-site__navlink" + (page === "browse" ? " is-on" : "")} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
+            <button type="button" className={"uk-site__navlink uk-site__docs" + (page === "docs" ? " is-on" : "")} aria-current={page === "docs" ? "page" : undefined} onClick={() => { onGo("docs"); dispatchEvent(new PopStateEvent("popstate")); }}>Docs</button>
+            <button
+              type="button"
+              className="uk-site__menubtn"
+              popoverTarget="uk-site-menu"
+              aria-controls="uk-site-menu"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+              <span>Menu</span>
+            </button>
+            <div id="uk-site-menu" ref={menuRef} className="uk-site__menu" popover="auto">
+              <button type="button" className={page === "tests" ? "is-on" : ""} aria-current={page === "tests" ? "page" : undefined} onClick={() => goFromMenu("tests")}>Workspace</button>
+              <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => goFromMenu("browse")}>Browse</button>
+              <button type="button" className={page === "docs" ? "is-on" : ""} aria-current={page === "docs" ? "page" : undefined} onClick={() => goFromMenu("docs")}>Docs</button>
+              <button type="button" className={page === "guide" ? "is-on" : ""} aria-current={page === "guide" ? "page" : undefined} onClick={() => goFromMenu("guide")}>Guide</button>
+              <a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer" onClick={() => { try { menuRef.current?.hidePopover?.(); } catch { /* noop */ } }}>GitHub ↗<span className="uk-vh"> (opens in a new tab)</span></a>
+            </div>
           </nav>
           <span className="uk-sp" />
           <button type="button" className="uk-site__search" onClick={openSearch} aria-label="Search tools and templates" aria-keyshortcuts="/">
