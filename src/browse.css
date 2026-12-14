@@ -3,10 +3,10 @@
 .uk-site__search:hover { border-color: color-mix(in srgb, var(--uk-blue) 35%, var(--uk-line)); color: var(--uk-ink); }
 .uk-site__search span { flex: 1; text-align: left; }
 kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var(--uk-line); border-bottom-width: 2px; border-radius: 6px; padding: 3px 6px; background: var(--uk-card); }
-@media (max-width: 900px) { .uk-site__search { display: none; } }
+@media (max-width: 1120px) { .uk-site__search { display: none; } }
 
 /* ---------- Browse: three columns ---------- */
-.bx { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 48px; align-items: start; }
+.bx { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 48px; align-items: start; }
 
 /* sidebar panel */
 .bx-side { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; padding-top: 12px; max-height: calc(100vh - 104px); }
@@ -371,7 +371,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 .hm-foot__brand { display: flex; flex-direction: column; gap: 10px; }
 .hm-foot__brand .uk-wordmark { font-size: 26px; }
 .hm-foot__brand p { margin: 0; font-size: 14px; line-height: 21px; color: var(--uk-ink2); }
-.hm-foot__small { font-size: 13px !important; margin-top: 8px !important; }
+.hm-foot__small { font-size: 16px; margin-top: 8px !important; }
 .hm-foot__cols { display: flex; flex-wrap: wrap; gap: 48px; }
 .hm-foot__cols div { display: flex; flex-direction: column; gap: 10px; }
 .hm-foot__cols h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--uk-ink); }
@@ -595,7 +595,7 @@ dialog.dialog {
 .dx-sec { margin-top: var(--g5, 40px); display: flex; flex-direction: column; gap: 12px; }
 .dx-sec h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--uk-ink); }
 .dx-sec > p { margin: 0; max-width: 68ch; font-size: 15px; line-height: 24px; color: var(--uk-ink2); }
-.dx-sec code, .bx-dhead code, .dx-props code { font-family: var(--mono); font-size: 0.9em; }
+.dx-sec code, .bx-dhead code, .dx-props code { font-family: var(--mono); font-size: 1em; }
 .dx-sec > p code, .bx-dhead code { padding: 1px 6px; border-radius: 6px; background: var(--uk-chip); color: var(--uk-ink); }
 .dx-code { position: relative; border: 1px solid var(--uk-line); border-radius: 12px; background: var(--uk-card); }
 .dx-code pre { margin: 0; padding: 16px 96px 16px 18px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 22px; color: var(--uk-ink); white-space: pre; }
@@ -636,7 +636,7 @@ dialog.dialog {
 }
 .uk-site__menu button:hover, .uk-site__menu a:hover { background: var(--uk-chip); }
 .uk-site__menu [aria-current="page"] { background: var(--uk-tint); color: var(--uk-tint-ink); font-weight: 600; }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .uk-site__nav button.uk-site__navlink { display: none; }
   .uk-site__nav button.uk-site__menubtn { display: inline-flex; }
 }
@@ -645,7 +645,7 @@ dialog.dialog {
 .dx-mnav { display: none; margin-bottom: 20px; }
 .dx-mnav__label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--uk-ink2); }
 .dx-mnav__row { display: flex; align-items: center; gap: 10px; }
-.dx-mnav__select { flex: 1 1 auto; max-width: 360px; }
+.dx-mnav__select { flex: 1 1 auto; width: 100%; min-width: 0; max-width: 360px; }
 .dx-mnav__ext {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   min-height: 44px; padding: 0 14px; border: 1px solid var(--uk-line); border-radius: 12px;
@@ -720,7 +720,7 @@ dialog.dialog {
 }
 .hm-pkg__text { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .hm-pkg__text .hm-sub { margin: 0; }
-.hm-pkg__text code { font-family: var(--mono); font-size: 0.92em; padding: 1px 6px; border-radius: 6px; background: var(--uk-chip); color: var(--uk-ink); }
+.hm-pkg__text code { font-family: var(--mono); font-size: 1em; padding: 1px 6px; border-radius: 6px; background: var(--uk-chip); color: var(--uk-ink); }
 .hm-pkg__cmd {
   display: inline-flex; align-items: center; gap: 12px; padding: 6px 8px 6px 14px;
   border: 1px solid var(--uk-line); border-radius: 12px; background: var(--uk-page); max-width: 100%;
@@ -805,7 +805,7 @@ dialog.dialog {
   transition: background-color 0.12s;
 }
 .ln-srclist a:hover { background: var(--uk-chip); }
-.ln-srclist__org { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--uk-ink2); flex: none; }
+.ln-srclist__org { font-family: var(--mono); font-size: 16px; font-weight: 500; color: var(--uk-ink2); flex: 0 1 auto; max-width: 100%; overflow-wrap: break-word; }
 .ln-srclist__title { font-size: 14.5px; line-height: 21px; font-weight: 500; color: var(--uk-link); flex: 1 1 280px; }
 .ln-srclist a:hover .ln-srclist__title { text-decoration: underline; }
 @media (max-width: 640px) {
@@ -919,4 +919,187 @@ dialog.dialog {
 @media (max-width: 720px) {
   .ln-wp { padding: 14px; }
   .ln-wp__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ==========================================================================
+   16px Minimum Readable Typography Scale
+   Every readable UI control, label, card, list, table cell, and paragraph
+   stays at >= 16px for crisp readability and zero iOS input auto-zoom.
+   ========================================================================== */
+body,
+.skip-link,
+.btn,
+.btn--small,
+.link,
+.uk-link,
+.uk-small,
+.uk-sub,
+.uk-tag,
+.uk-site__nav button,
+.uk-site__backup,
+.uk-site__search,
+.uk-site__menu button,
+.uk-site__menu a,
+.uk-crumbs,
+.uk-stepper button,
+.uk-pick__row > span:last-child span,
+.uk-pick__sample,
+.uk-field,
+.uk-method-page input:not([type="range"]):not(.uk-title-input):not(.uk-group__title):not(.uk-stage-name),
+.uk-method-page textarea,
+.uk-method-page select,
+.uk-method-page .uk-note select,
+.uk-seg button,
+.uk-seg--sm button,
+.uk-note,
+.uk-hlist__item,
+.uk-hlist__item .uk-mono:first-child,
+.uk-issue__text,
+.uk-journey__label,
+.uk-result,
+.uk-callout,
+.uk-comp th,
+.uk-menu__item,
+.uk-wrow__main b,
+.uk-wrow__main span,
+.uk-wrow__when,
+.uk-prog__lbl,
+.uk-prog__lbl .uk-mono,
+.uk-trow--head,
+.uk-lib2 .uk-trow--head span,
+.uk-trow__name b,
+.uk-trow__name span,
+.uk-trow__m,
+.uk-trow .uk-tag,
+.uk-trow__when,
+.uk-tsec__h .uk-mono,
+.uk-lib2 .uk-tsec__h .uk-mono,
+.uk-side__h,
+.uk-side__item,
+.uk-side__n,
+.uk-delall,
+.uk-recpick legend,
+.uk-recpick__seg label,
+.uk-body :is(.wb-list__h, .slist__head, .rgrid th, .sev-row__l, .wb-pane__k, .kpi__s, .wb-pane__stats, .pchip, .who-tag, .sev-pill, .per-qsrc, .per-h, .per-item__sub, .fcard__count, .wb-task__status, .rfnd__n),
+.uk-body select:not([multiple]),
+.uk-body .input,
+.input.srow__sel,
+.srow__sel,
+.field__label,
+.field__hint,
+.m3-step-head .studio__sub,
+.hm-badge,
+.hm-badge__ver,
+.hm-btn,
+.hm-cmdchip,
+.hm-cmdchip code,
+.hm-cmdchip span,
+.hm-trust li,
+.hm-bench__tabs button,
+.hm-bench__links,
+.hm-spec h2,
+.hm-spec p,
+.hm-index,
+.hm-sub,
+.hm-cont__title h2,
+.hm-cont__badge,
+.hm-cont__info b,
+.hm-cont__info span,
+.hm-cont__name,
+.hm-cont__meta,
+.hm-cont__prog,
+.hm-cont__go,
+.hm-cont__foot,
+.hm-pkg__cmd code,
+.hm-pkg__code pre,
+.hm-term__top,
+.hm-term__lang,
+.hm-foot__brand p,
+.hm-foot__small,
+.hm-foot__cols h3,
+.hm-foot__cols a,
+.bx-side__all,
+.bx-side__filter input,
+.bx-side__h,
+.bx-side ul button,
+.bx-side ul button.dx-mono,
+.bx-side ul a.dx-ext,
+.bx-side__none,
+.bx-head p,
+.bx-sec__head p,
+.bx-search input,
+.bx-select select,
+.bx-count,
+.bx-card__name,
+.bx-grid--list .bx-card__name,
+.bx-card__line,
+.bx-card__foot,
+.bx-dhead p,
+.bx-dhead .bx-dhead__crumb,
+.bx-dhead .bx-dhead__meta,
+.bx-tabs__seg button,
+.bx-act,
+.bx-custom__head span,
+.bx-table__head span,
+.bx-row,
+.bx-row input,
+.bx-props,
+.bx-props thead th,
+.bx-related p,
+.bx-pager span,
+.bx-pager b,
+.bx-hint,
+.bx-edit,
+.bx-md,
+.bx-md table,
+.bx-csv table,
+.bx-set legend,
+.bx-choice,
+.bx-pick span,
+.dx-sec > p,
+.dx-code pre,
+.dx-sent p,
+.dx-card .bx-card__name,
+.dx-mnav__label,
+.dx-mnav__ext,
+.dx-ex p,
+.dx-types,
+.dx-lab__label,
+.ln-point dt,
+.ln-point dd,
+.ln-bullets li,
+.ln-practice__k,
+.ln-practice__txt p:last-child,
+.ln-sources__note,
+.ln-credits__head p,
+.ln-srclist__org,
+.ln-srclist__title,
+.ln-wp__title,
+.ln-wp__spot {
+  font-size: 16px;
+}
+
+/* proportional line-heights and breathing room for 16px copy */
+.bx-side ul button,
+.bx-side ul a.dx-ext { line-height: 24px; }
+.bx-card__line,
+.bx-card__foot,
+.hm-spec p,
+.ln-point dd,
+.ln-wp__spot,
+.ln-srclist__title { line-height: 24px; }
+.hm-badge { height: auto; min-height: 38px; padding: 4px 14px 4px 6px; }
+.hm-cont__prog { width: 152px; }
+.uk-site__in { gap: 4px; }
+.uk-site__nav button { padding: 8px 10px; }
+
+/* preserve intentional icon-only collapses on narrow screens */
+@media (max-width: 760px) {
+  .uk-site__backup { font-size: 0; gap: 0; }
+  .uk-stepper button { font-size: 0; gap: 0; padding: 6px; }
+  .uk-trow > .uk-trow__m { font-size: 0; gap: 0; }
+}
+@media (max-width: 640px) {
+  .hm-bench__tabs button { font-size: 16px; padding: 12px 10px; }
+  .dx-props td[data-label]::before { font-size: 16px; }
 }
