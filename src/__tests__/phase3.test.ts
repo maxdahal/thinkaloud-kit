@@ -119,26 +119,22 @@ describe("Phase 3: Google Sans Flex typography, uxlabs light and dark tokens, an
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: orig });
   });
 
-  it("enforces M3 component shapes, vertical study stepper, and interactive target minimums", async () => {
+  it("keeps interactive target minimums and no leftover legacy shell styles", async () => {
     const css = await readAppCss();
     expect(css).toMatch(/\.iconbtn\s*\{[^}]*width:\s*40px[^}]*height:\s*40px/);
-    expect(css).toMatch(/\.m3-appbar\s*\{[^}]*height:\s*64px/);
-    expect(css).toMatch(/\.studio-split\s*\{[^}]*grid-template-columns:\s*220px\s+minmax\(0,\s*1fr\)/);
-    expect(css).toMatch(/\.vstep__btn\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.toast\s*\{[^}]*min-height:\s*48px/);
     expect(css).toMatch(/\.toast__close\s*\{[^}]*min-width:\s*34px[^}]*min-height:\s*34px/);
-    expect(css).toMatch(/\.repo-chip[^{]*\{[^}]*min-height:\s*34px/);
     expect(css).toMatch(/\.likert__opt\s*\{[^}]*height:\s*44px/);
 
     // Zero leftover legacy nav rail / bottom bar / old topbar classes
-    for (const legacy of [".m3-rail", ".m3-bottomnav", ".m3-fab", ".topbar", ".seq-bar"]) {
+    for (const legacy of [".m3-rail", ".m3-bottomnav", ".m3-fab", ".topbar", ".seq-bar", ".m3-appbar", ".studio-split", ".vstep__btn"]) {
       expect(css).not.toContain(legacy);
     }
   });
 
-  it("uses uxlabs-app-v1 cache name and relative ./sw.js registration", () => {
+  it("uses uxlabs-app-v1 cache name and registers sw.js at the app base", () => {
     expect(sw).toContain('"uxlabs-app-v1"');
     expect(sw).not.toContain("fieldnote");
-    expect(mainTsx).toContain('register("./sw.js")');
+    expect(mainTsx).toContain(`register(import.meta.env.BASE_URL + "sw.js", { scope: import.meta.env.BASE_URL })`);
   });
 });

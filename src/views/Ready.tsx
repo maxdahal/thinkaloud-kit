@@ -24,7 +24,7 @@ export function NewSession({ study, update, next, onStart, onClose }: {
   return (
     <dialog ref={dlg} className="dialog dialog--sm" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="ns-h">
       <form onSubmit={start}>
-        <h2 id="ns-h">New session</h2>
+        <h2 id="ns-h">Add participant</h2>
         <div className="ns-row">
           <label htmlFor="pcode">Participant</label>
           <input className="input input--code" id="pcode" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus />

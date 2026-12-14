@@ -9,6 +9,7 @@ import { briefMarkdown, download, issuesCsv, mergeStudy, rainbowCsv, reportHtml,
 import { STUDY_TEMPLATES, activeGroups, countedSessions, needsBackup, prepareSessionStart, taskStats } from "./logic";
 import { onRec, pauseRecording, recMode, recSession, recState, resumeRecording, startRecording, stopRecording, type RecMode } from "./recorder";
 import { IDLE, closeOnBackdrop, everyonePassed, isSorted, nextLabel, plural, type LiveState, type Say, type Update, type View } from "./shared";
+import { BASE, pathFor, readRoute, upgradeHashAddress } from "./route";
 import { Home } from "./views/Home";
 import { Personas } from "./views/Personas";
 import { Create } from "./views/Create";
@@ -50,9 +51,25 @@ class Boundary extends Component<{ children: React.ReactNode }, { err: Error | n
 }
 
 const VIEWS: View[] = ["home", "tests", "personas", "create", "ready", "session", "done", "sort", "review", "sessions", "guide", "work", "browse"];
-const hashView = (): View => { const h = location.hash.slice(1).split("/")[0] as View; return VIEWS.includes(h) ? h : "home"; };
+/* The page comes from the address (see route.ts). An old "#view" link is upgraded first;
+   "#work" has no method in it, so it keeps the work page and the address is fixed once known. */
+const startView = (): View => {
+  const wasWork = location.hash === "#work";
+  upgradeHashAddress();
+  const v = wasWork ? "work" : readRoute().view;
+  return VIEWS.includes(v) ? v : "home";
+};
 const SHELL_PAGES: View[] = ["home", "tests", "personas", "guide", "browse", "create", "sessions", "sort", "review", "work"];
 const OPEN_WORK_KEY = "usekit.openWork";
+const works0 = () => loadWorks();
+/** For a method page address: the open piece of work if it is that method, else the newest one. */
+function pickWorkFor(method: Method | undefined, list: Work[], openId: string | null): string | null {
+  if (!method) return openId;
+  const open = list.find((w) => w.id === openId);
+  if (open && open.method === method) return open.id;
+  const newest = list.filter((w) => w.method === method).sort((a, b) => b.savedAt - a.savedAt)[0];
+  return newest?.id ?? null;
+}
 const hasContent = (s: Study) => s.sessions.length > 0 || s.tasks.some((t) => t.title.trim() !== "" || t.prompt.trim() !== "");
 
 function firstStudy(): { study: Study; active: boolean } {
@@ -72,7 +89,7 @@ function Shell() {
   const [studies, setStudies] = useState<StudyMeta[]>([]);
   const [personas, setPersonas] = useState<Persona[]>(loadPersonas);
   const [theme, setThemeState] = useState<ThemeMode>(loadTheme);
-  const [view, setView] = useState<View>(hashView);
+  const [view, setView] = useState<View>(startView);
   const [live, setLive] = useState<LiveState>(() => (init.active ? loadLive(init.study.id) ?? IDLE : IDLE));
   const [doneId, setDoneId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
@@ -91,7 +108,7 @@ function Shell() {
   const [play, setPlay] = useState<{ sid: string; t: number } | null>(null);
   const [reelGroupId, setReelGroupId] = useState<string | null>(null);
   const [works, setWorks] = useState<Work[]>(loadWorks);
-  const [workId, setWorkId] = useState<string | null>(() => localStorage.getItem(OPEN_WORK_KEY));
+  const [workId, setWorkId] = useState<string | null>(() => pickWorkFor(readRoute().method, works0(), localStorage.getItem(OPEN_WORK_KEY)));
   const [libFilter, setLibFilter] = useState<Filter>("all");
   const [pickOpen, setPickOpen] = useState(false);
   const [renaming, setRenaming] = useState<{ kind: "study" | "work"; id: string; title: string } | null>(null);
@@ -155,8 +172,9 @@ function Shell() {
   }, [dismissToast]);
   const update: Update = useCallback((fn) => setStudy((s) => ({ ...fn(s), savedAt: Date.now() })), []);
   const go = (v: View) => {
+    // Browse keeps its own address for open items; the site's Browse button always goes to the overview
+    if (v === "browse" && location.pathname !== pathFor("browse")) history.pushState(null, "", pathFor("browse"));
     setView(v);
-    if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
     window.scrollTo(0, 0);
   };
 
@@ -311,7 +329,44 @@ function Shell() {
     return () => clearTimeout(id);
   }, [study, active, refreshLibrary]);
   useEffect(() => { if (active) saveLive(study.id, live); }, [study.id, live, active]);
-  useEffect(() => { const on = () => setView(hashView()); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  // Back and Forward, typed old #links, and in-app links all go through the address
+  useEffect(() => {
+    const on = () => {
+      upgradeHashAddress();
+      const r = readRoute();
+      if (r.view === "work") {
+        const id = pickWorkFor(r.method, loadWorks(), localStorage.getItem(OPEN_WORK_KEY));
+        if (!id) { setView("tests"); return; }
+        setWorkId(id);
+      }
+      setView(r.view);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || !url.pathname.startsWith(BASE) || (url.pathname === location.pathname && url.hash)) return;
+      e.preventDefault();
+      if (url.pathname + url.search !== location.pathname + location.search) history.pushState(null, "", url.pathname + url.search);
+      on();
+      dispatchEvent(new PopStateEvent("popstate"));
+      window.scrollTo(0, 0);
+    };
+    addEventListener("popstate", on); addEventListener("hashchange", on); document.addEventListener("click", onClick);
+    return () => { removeEventListener("popstate", on); removeEventListener("hashchange", on); document.removeEventListener("click", onClick); };
+  }, []);
+  // keep the address in step with the page (Browse writes its own item addresses)
+  const workMethod = works.find((w) => w.id === workId)?.method;
+  useEffect(() => {
+    if (view === "browse") {
+      if (!location.pathname.startsWith(pathFor("browse"))) history.replaceState(null, "", pathFor("browse"));
+      return;
+    }
+    if (view === "work" && !workMethod) { setView("tests"); return; }
+    const to = pathFor(view, { method: workMethod });
+    if (location.pathname !== to) history.replaceState(null, "", to);
+  }, [view, workMethod]);
   useEffect(() => {
     document.title = view === "session" ? `Session · ${study.title} · uxlabs` : active && hasContent(study) ? `${study.title} · uxlabs` : "uxlabs";
   }, [view, study.title, study, active]);
@@ -838,7 +893,7 @@ function Shell() {
                 { label: "Duplicate", icon: "copy", run: () => duplicateWork(work.id) },
                 work.doneAt
                   ? { label: "Move back to in progress", icon: "switch", run: () => updateWork({ ...work, doneAt: undefined, savedAt: Date.now() }) }
-                  : { label: "Mark as done", icon: "check", run: () => { updateWork({ ...work, doneAt: Date.now(), savedAt: Date.now() }); say("Marked as done. It’s under Completed in All work."); } },
+                  : { label: "Mark as done", icon: "check", run: () => { updateWork({ ...work, doneAt: Date.now(), savedAt: Date.now() }); say("Marked as done. It’s under Completed in your workspace."); } },
                 { label: `Delete ${METHODS.find((m) => m.id === work.method)!.name.toLowerCase()}`, icon: "trash", danger: true, run: () => deleteWork(work.id) },
               ]} />,
             } : null}
@@ -1147,7 +1202,7 @@ function TestSwitcherDialog({ study, isActive, studies, onClose, onCloseActive, 
   return (
     <dialog ref={dlg} className="dialog dialog--wrap" onClick={closeOnBackdrop} onClose={onClose} aria-labelledby="sw-h">
       <h2 id="sw-h">{isActive ? "Open test" : "Your tests"}</h2>
-      <p className="muted">One test is open at a time. The rest stay in All work.</p>
+      <p className="muted">One test is open at a time. The rest stay in your workspace.</p>
 
       {isActive && (
         <div className="sw-current">

@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// relative base so the build works on GitHub Pages, a subfolder, or opened from disk
-export default defineConfig({ plugins: [react()], base: "./" });
+// served from /uxlabs/ on GitHub Pages; every page has a real address under it (see src/route.ts)
+export default defineConfig({ plugins: [react()], base: "/uxlabs/" });

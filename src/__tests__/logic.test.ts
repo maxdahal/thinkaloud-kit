@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Observation, Study } from "../types";
 import { STUDY_VERSION } from "../types";
-import { canRun, needsBackup, nextStep, readiness, steps, suggestOutcome } from "../logic";
+import { canRun, needsBackup, readiness, steps } from "../logic";
 import { isStudy, migrate } from "../store";
 import { blankStudy, demoStudy } from "../demo";
 import { briefMarkdown, frequency, mergeStudy, rainbowCsv } from "../exporters";
@@ -9,36 +9,16 @@ import { briefMarkdown, frequency, mergeStudy, rainbowCsv } from "../exporters";
 const note = (tag: Observation["tag"], extra: Partial<Observation> = {}): Observation =>
   ({ id: Math.random().toString(36), participantId: "P1", taskId: "t1", t: 10, tag, note: "x", ...extra });
 
-describe("suggestOutcome", () => {
-  it("says nothing without notes, or with quotes only", () => {
-    expect(suggestOutcome([])).toBeNull();
-    expect(suggestOutcome([note("quote")])).toBeNull();
-  });
-  it("lets any fail win", () => {
-    expect(suggestOutcome([note("pass"), note("struggle"), note("fail")])?.id).toBe("fail");
-  });
-  it("treats struggle and friction as struggle, and explains why", () => {
-    const s = suggestOutcome([note("pass"), note("struggle"), note("friction"), note("friction")]);
-    expect(s?.id).toBe("struggle");
-    expect(s?.why).toBe("1 struggle note and 2 friction notes");
-  });
-  it("suggests pass when only pass notes exist", () => {
-    expect(suggestOutcome([note("pass"), note("quote")])).toEqual({ id: "pass", why: "1 pass note" });
-  });
-});
-
 describe("readiness and steps", () => {
   it("blocks running a study with no tasks", () => {
     const s = blankStudy();
     expect(canRun(s)).toBe(false);
     expect(readiness(s).find((c) => c.id === "task")?.done).toBe(false);
-    expect(nextStep(s)).toBe("plan");
   });
   it("moves on to running once the plan is in shape", () => {
     const s: Study = { ...blankStudy(), title: "Checkout test", goal: "Learn", tasks: [{ id: "a", title: "Buy", prompt: "Buy a thing", success: "" }] };
     expect(canRun(s)).toBe(true);
     expect(steps(s)[0].done).toBe(true);
-    expect(nextStep(s)).toBe("run");
   });
   it("counts the sample study's sorting work", () => {
     const s = demoStudy();

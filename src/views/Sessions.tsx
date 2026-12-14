@@ -207,10 +207,10 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
       <input ref={trFileRef} type="file" accept=".vtt,.srt,.txt,text/vtt,text/plain" hidden onChange={(e) => void onTrFile(e)} />
       {!list.length ? (
         <div className="emptycard">
-          <span className="avatar avatar--lg" aria-hidden="true">{next}</span>
+          <span className="avatar avatar--lg" aria-hidden="true">{avatarText(next)}</span>
           <b>No sessions yet</b>
           <span>Each participant appears here with task outcomes and notes.</span>
-          <button type="button" className="btn btn--tonal" onClick={onStart}>+ New session</button>
+          <button type="button" className="btn btn--tonal" onClick={onStart}>+ Add participant</button>
         </div>
       ) : (
         <div className="slist slist--page">
@@ -234,7 +234,7 @@ export function Sessions({ study, liveId, initialOpenId, next, update, say, onSt
               <div key={x.id} className={"srow" + (isOpen ? " srow--open" : "")}>
                 <button type="button" className="srow__btn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.id)}>
                   <span className="srow__who">
-                    <span className="avatar" aria-hidden="true">{x.label.replace(/^P/, "")}</span>
+                    <span className="avatar" aria-hidden="true">{avatarText(x.label)}</span>
                     <span>
                       <b>{x.label} {cues.length > 0 && <span className="tr-pill" title="Transcript attached">Transcript</span>}</b>
                       <span>{new Date(x.dateISO).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {x.done ? mins(x.durationSec) : "in progress"}</span>
@@ -493,4 +493,11 @@ function TrashIcon() {
       <path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 5.5l.8 10.6A1.5 1.5 0 0 0 7.3 17.5h5.4a1.5 1.5 0 0 0 1.5-1.4L15 5.5M8.5 9v5M11.5 9v5" />
     </svg>
   );
+}
+
+/* A circle fits one or two characters: the participant number, or initials. */
+function avatarText(label: string) {
+  const n = label.match(/\d+/);
+  if (n) return n[0];
+  return label.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 }

@@ -25,7 +25,6 @@ const emit = () => subs.forEach((f) => f());
 
 export const recState = () => state;
 export const recSession = () => active?.sessionId ?? null;
-export const recBytes = () => active?.bytes ?? 0;
 export function onRec(f: () => void) {
   subs.add(f);
   return () => { subs.delete(f); };
@@ -43,9 +42,6 @@ let live: MediaStream | null = null;
 /** The camera stream while recording with the camera, for the live preview. */
 export const liveStream = () => live;
 export const recMode = () => active?.mode ?? null;
-
-export const canRecord = () =>
-  typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia && typeof MediaRecorder !== "undefined";
 
 function pickMime(audioOnly = false): string {
   const options = audioOnly
@@ -151,5 +147,3 @@ export function pauseRecording() {
 export function resumeRecording() {
   if (active?.rec.state === "paused") { active.rec.resume(); state = "on"; emit(); }
 }
-
-export const mb = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(bytes < 1e8 ? 1 : 0)} MB`);

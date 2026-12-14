@@ -1,23 +1,4 @@
-import type { Observation, Outcome, Study, Tag, Task } from "./types";
-import { OUTCOMES } from "./types";
-
-export const outcomeLabel = (id: string) => OUTCOMES.find((o) => o.id === id)?.label ?? id;
-const plural = (n: number, w: string) => `${n} ${w} note${n === 1 ? "" : "s"}`;
-
-/* ---------- outcome suggestion ----------
-   A suggestion, never a verdict: any fail note means Fail; otherwise struggle or
-   friction notes mean Struggle; otherwise a pass note means Pass. Quotes alone say nothing. */
-export function suggestOutcome(notes: Observation[]): { id: Outcome; why: string } | null {
-  const n = (t: Tag) => notes.filter((o) => o.tag === t).length;
-  const fail = n("fail"), struggle = n("struggle"), friction = n("friction"), pass = n("pass");
-  if (fail) return { id: "fail", why: plural(fail, "fail") };
-  if (struggle || friction) {
-    const parts = [struggle ? plural(struggle, "struggle") : "", friction ? plural(friction, "friction") : ""].filter(Boolean);
-    return { id: "struggle", why: parts.join(" and ") };
-  }
-  if (pass) return { id: "pass", why: plural(pass, "pass") };
-  return null;
-}
+import type { Observation, Study, Task } from "./types";
 
 /* ---------- is the test plan ready to run? ---------- */
 export interface Check { id: string; label: string; done: boolean; required: boolean }
@@ -50,7 +31,6 @@ export function steps(s: Study): Step[] {
     { id: "find", done: s.observations.length > 0 && ungrouped === 0 && s.groups.length > 0, summary: `${s.groups.length} finding${s.groups.length === 1 ? "" : "s"} · ${ungrouped} to sort` },
   ];
 }
-export const nextStep = (s: Study) => steps(s).find((x) => !x.done)?.id ?? "find";
 
 /* ---------- backups ---------- */
 const DAY = 24 * 3600 * 1000;

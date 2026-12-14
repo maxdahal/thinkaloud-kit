@@ -1,0 +1,20 @@
+// After `vite build`: write a copy of the app at every page address (see src/route.ts),
+// so GitHub Pages serves /uxlabs/thinkaloud/run/ and friends directly instead of a 404.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const route = readFileSync("src/route.ts", "utf8");
+const catalog = readFileSync("src/catalog.ts", "utf8");
+const block = (name) => route.slice(route.indexOf(name), route.indexOf("};", route.indexOf(name)));
+const paths = [block("VIEW_PATH"), block("METHOD_PATH")].flatMap((b) => [...b.matchAll(/:\s*"([a-z0-9\/-]+\/)"/g)].map((m) => m[1]));
+const items = catalog.slice(catalog.indexOf("export const ITEMS"));
+const ids = [...items.matchAll(/\{ id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
+const all = [...new Set([...paths, ...ids.map((id) => `browse/${id}/`)])];
+if (paths.length < 10 || ids.length < 30) throw new Error(`route list looks wrong: ${paths.length} pages, ${ids.length} items`);
+
+const html = readFileSync("dist/index.html", "utf8");
+for (const p of all) {
+  mkdirSync(join("dist", p), { recursive: true });
+  writeFileSync(join("dist", p, "index.html"), html);
+}
+console.log(`wrote ${all.length} page addresses`);

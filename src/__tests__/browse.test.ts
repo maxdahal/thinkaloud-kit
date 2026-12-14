@@ -45,3 +45,21 @@ describe("template preview", () => {
     expect(h).toContain("<table>");
   });
 });
+
+import { BASE, allPaths, pathFor, readRoute } from "../route";
+describe("readable addresses", () => {
+  it("maps think-aloud steps to /thinkaloud/ paths", () => {
+    expect(pathFor("sessions")).toBe(BASE + "thinkaloud/run/");
+    expect(pathFor("sort")).toBe(BASE + "thinkaloud/synthesize/");
+    expect(pathFor("review")).toBe(BASE + "thinkaloud/report/");
+    expect(pathFor("create")).toBe(BASE + "thinkaloud/plan/");
+  });
+  it("round-trips every page", () => {
+    for (const p of allPaths(ITEMS.map((i) => i.id))) {
+      const r = readRoute({ pathname: BASE + "" + p });
+      const back = r.view === "browse" ? pathFor("browse", { browseId: r.browseId }) : pathFor(r.view, { method: r.method });
+      expect(back).toBe(BASE + "" + p);
+    }
+  });
+  it("sends unknown addresses home", () => expect(readRoute({ pathname: BASE + "nope/" }).view).toBe("home"));
+});

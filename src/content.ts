@@ -6,12 +6,6 @@ export const PROMPTS: { when: string; lines: string[] }[] = [
   { when: "When something surprises them", lines: ["What did you expect to happen?", "Tell me more about that.", "How does that compare to what you thought?"] },
 ];
 
-export const STEPS: { title: string; line: string; art: "write" | "run" | "review" }[] = [
-  { title: "Write your tasks", line: "A short name and what you'll read aloud.", art: "write" },
-  { title: "Run a session", line: "One task at a time. Type notes, then say how it went.", art: "run" },
-  { title: "Review together", line: "Tick notes about the same problem and name it.", art: "review" },
-];
-
 export const TIPS: { title: string; body: string }[] = [
   { title: "Before the session", body: "Tell them you're testing the design, not them. Ask them to think aloud, and that there are no wrong answers. Try a warm-up task so talking aloud feels normal." },
   { title: "Reading a task", body: "Read it exactly as written, so every participant hears the same thing. Describe a goal, not the steps or the words on the buttons." },

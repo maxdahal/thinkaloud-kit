@@ -10,8 +10,8 @@ export type ShellPage = "home" | "tests" | "personas" | "guide" | "create" | "se
 export type Tab = "create" | "sessions" | "sort" | "review";
 
 /* uxlabs shell, navigation model C:
-   - Site bar on every page: text logo, All work, Guide, theme, Back up, + New.
-   - Inside a piece of work, a thin work bar: ← All work / method / name. Only think-aloud
+   - Site bar on every page: text logo, Workspace, Browse, theme, Back up, + New.
+   - Inside a piece of work, a thin work bar: ← Workspace / method / name. Only think-aloud
      tests add their four steps (Plan, Run, Synthesize, Report) on the right of that bar.
    Test steps never sit in the site bar. */
 export function Workspace({
@@ -66,7 +66,7 @@ export function Workspace({
     work: { title: "" },
     browse: { title: "Browse" },
     tests: {
-      title: "All work",
+      title: "Your workspace",
       sub: savedCount ? `${plural(savedCount, "study", "studies")} stored in this browser` : "Completed and saved studies stay stored here",
     },
     personas: {
@@ -97,7 +97,7 @@ export function Workspace({
           <span className="rec-dot rec-dot--pulse" aria-hidden="true" />Resume {liveLabel}
         </button>
       ) : (
-        <button type="button" className="btn btn--tonal" onClick={onStart} title={`Starts with ${next}`}>+ New session</button>
+        <button type="button" className="btn btn--tonal" onClick={onStart} title={`Starts with ${next}`}>+ Add participant</button>
       ),
     },
     sort: {
@@ -179,7 +179,7 @@ export function Workspace({
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
-  const isWide = page === "home" || page === "personas" || page === "tests" || page === "work" || page === "browse" || inStudyPage;
+  const isWide = page === "home" || page === "guide" || page === "personas" || page === "tests" || page === "work" || page === "browse" || inStudyPage;
   const crumb: { method: Method; title: string } | null = inStudyPage ? { method: "think", title } : page === "personas" ? { method: "personas", title: "All personas" } : workInfo;
 
   const banners = (
@@ -210,7 +210,7 @@ export function Workspace({
           </button>
           <nav className="uk-site__nav" aria-label="Site">
             <button type="button" className={page === "tests" ? "is-on" : ""} aria-current={page === "tests" ? "page" : undefined} onClick={() => onGo("tests")}>
-              All work
+              Workspace
             </button>
             <button type="button" className={page === "browse" ? "is-on" : ""} aria-current={page === "browse" ? "page" : undefined} onClick={() => { onGo("browse"); dispatchEvent(new PopStateEvent("popstate")); }}>Browse</button>
           </nav>
@@ -235,7 +235,7 @@ export function Workspace({
             <ShareIcon />Back up
             {needsBackup && <span className="uk-dot uk-dot--due" aria-label="Backup due" />}
           </button>
-          <button type="button" className="btn btn--tonal btn--small" onClick={onNew}>+ New</button>
+          <button type="button" className="btn btn--tonal btn--small" onClick={onNew} aria-label="New"><span aria-hidden="true">+</span><span className="uk-site__newtxt" aria-hidden="true"> New</span></button>
         </div>
       </header>
 
@@ -243,7 +243,7 @@ export function Workspace({
         <div className="uk-workbar">
           <div className={"uk-workbar__in" + (isWide ? " is-wide" : "")}>
             <nav className="uk-crumbs" aria-label="Breadcrumb">
-              <button type="button" onClick={() => onGo("tests")}><BackIcon />All work</button>
+              <button type="button" onClick={() => onGo("tests")}><BackIcon />Workspace</button>
               <span aria-hidden="true">/</span>
               <span className="uk-crumbs__m"><span className="uk-filter__ic" data-m={crumb.method}><MethodIcon m={crumb.method} size={12} /></span>{methodName(crumb.method)}</span>
               <span aria-hidden="true">/</span>

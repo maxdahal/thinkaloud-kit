@@ -5,6 +5,7 @@ import { MethodIcon, Wordmark } from "../ui";
 import { WorkRow, type Item } from "./Library";
 import { CATALOG_COUNTS, CATALOG_SIZE, FeatureCards } from "./Browse";
 import { Glyph } from "./Thumbs";
+import { pathFor } from "../route";
 
 /* Homepage, laid out like a component library's front page:
    hero (pill, headline, two buttons, a fact line) → a product showcase → Continue (only with work)
@@ -36,11 +37,11 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
   return (
     <div className="uk-home hm">
       <section className="hm-hero" aria-labelledby="hm-h1">
-        <a className="hm-pill" href="#browse/question-check"><span className="hm-pill__new">New</span>Interview question checker<span aria-hidden="true">→</span></a>
+        <a className="hm-pill" href={pathFor("browse", { browseId: "question-check" })}><span className="hm-pill__new">New</span>Interview question checker<span aria-hidden="true">→</span></a>
         <h1 id="hm-h1">UX research methods,<br /><span>without the paywall.</span></h1>
         <div className="hm-hero__row">
           <div className="hm-hero__acts">
-            <a className="btn btn--primary hm-btn" href="#browse">Browse all components<span aria-hidden="true">→</span></a>
+            <a className="btn btn--primary hm-btn" href={pathFor("browse")}>Browse all components<span aria-hidden="true">→</span></a>
             <button type="button" className="btn btn--outlined hm-btn" onClick={onNewAny}>Start something new</button>
           </div>
           <p className="hm-hero__aside">{CATALOG_COUNTS.tool} tools, {CATALOG_COUNTS.template} templates and {CATALOG_COUNTS.method} research methods. Free, private, and it all stays in your browser.</p>
@@ -116,7 +117,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
               {METHODS.map((m) => <span key={m.id} className="uk-mlabel__ic" data-m={m.id}><MethodIcon m={m.id} size={16} /></span>)}
             </div>
             <h3>Seven research methods</h3>
-            <p>Think-aloud tests to personas. Everything you make saves to All work.</p>
+            <p>Think-aloud tests to personas. Everything you make saves to your workspace.</p>
           </li>
           <li className="hm-b hm-b--4">
             <div className="hm-b__art hm-cats" aria-hidden="true">
@@ -154,7 +155,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
       <section className="hm-sec" aria-labelledby="hm-action">
         <div className="hm-sec__head">
           <h2 id="hm-action" className="hm-h2">See them in action</h2>
-          <a className="uk-link" href="#browse">Browse all components →</a>
+          <a className="uk-link" href={pathFor("browse")}>Browse all components →</a>
         </div>
         <FeatureCards ids={["contrast", "m-think", "question-check", "research-plan", "ab-test"]} big={["contrast", "m-think"]} />
       </section>
@@ -163,7 +164,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         <div className="hm-sec__head">
           <div>
             <h2 id="hm-methods" className="hm-h2">Seven methods, one library</h2>
-            <p className="hm-sub">Pick one to start. Everything you make lands in All work, newest first.</p>
+            <p className="hm-sub">Pick one to start. Everything you make lands in your workspace, newest first.</p>
           </div>
           <button type="button" className="uk-link" onClick={onSample}>Try samples of every method →</button>
         </div>
@@ -211,7 +212,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         <p>Start with a template, or run a whole think-aloud test from plan to report.</p>
         <div className="hm-hero__acts">
           <button type="button" className="btn btn--primary hm-btn" onClick={onNewAny}>Start something new</button>
-          <a className="btn btn--outlined hm-btn" href="#browse">Browse all components</a>
+          <a className="btn btn--outlined hm-btn" href={pathFor("browse")}>Browse all components</a>
         </div>
       </section>
 
@@ -222,9 +223,9 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
           <p className="hm-foot__small">© 2026 uxlabs · 100% local</p>
         </div>
         <nav className="hm-foot__cols" aria-label="Footer">
-          <div><h3>Product</h3><a href="#browse">Browse</a><a href="#tests">All work</a><a href="#guide">Guide</a><a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer">GitHub<span className="uk-vh"> (opens in a new tab)</span></a></div>
-          <div><h3>Methods</h3><a href="#browse/m-think">Think-aloud test</a><a href="#browse/m-affinity">Affinity map</a><a href="#browse/m-heuristic">Heuristic review</a><a href="#browse/m-journey">Journey map</a></div>
-          <div><h3>Templates</h3><a href="#browse/research-plan">Research plan</a><a href="#browse/consent">Consent form</a><a href="#browse/test-script">Test script</a><a href="#browse/findings">Findings report</a></div>
+          <div><h3>Product</h3><a href={pathFor("browse")}>Browse</a><a href={pathFor("tests")}>Workspace</a><a href={pathFor("guide")}>Guide</a><a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer">GitHub<span className="uk-vh"> (opens in a new tab)</span></a></div>
+          <div><h3>Methods</h3><a href={pathFor("browse", { browseId: "m-think" })}>Think-aloud test</a><a href={pathFor("browse", { browseId: "m-affinity" })}>Affinity map</a><a href={pathFor("browse", { browseId: "m-heuristic" })}>Heuristic review</a><a href={pathFor("browse", { browseId: "m-journey" })}>Journey map</a></div>
+          <div><h3>Templates</h3><a href={pathFor("browse", { browseId: "research-plan" })}>Research plan</a><a href={pathFor("browse", { browseId: "consent" })}>Consent form</a><a href={pathFor("browse", { browseId: "test-script" })}>Test script</a><a href={pathFor("browse", { browseId: "findings" })}>Findings report</a></div>
         </nav>
       </footer>
     </div>

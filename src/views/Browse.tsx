@@ -3,6 +3,7 @@ import { CATS, ITEMS, KIND_LABEL, catName, fill, itemById, placeholders, type Ca
 import { METHODS, type Method } from "../works";
 import { download } from "../exporters";
 import { ToolView } from "./Tools";
+import { pathFor, readRoute } from "../route";
 import { Glyph, ItemIcon, Thumb, colorOf } from "./Thumbs";
 
 /* Browse, laid out like a component library:
@@ -13,8 +14,8 @@ import { Glyph, ItemIcon, Thumb, colorOf } from "./Thumbs";
    The address is #browse or #browse/<id>, so Back works and items can be linked. */
 
 const subFromHash = () => {
-  const [v, id] = location.hash.slice(1).split("/");
-  return v === "browse" && id && itemById(decodeURIComponent(id)) ? decodeURIComponent(id) : null;
+  const r = readRoute();
+  return r.view === "browse" && r.browseId && itemById(r.browseId) ? r.browseId : null;
 };
 
 const METHOD_ABOUT: Record<Method, { what: string; when: string; get: string[] }> = {
@@ -58,8 +59,8 @@ export function Browse({ onStart, onGuide, onSample }: { onStart: (m: Method) =>
 
   const open = (id: string | null) => {
     if (id === "guide") { onGuide(); return; }
-    const hash = id ? "#browse/" + encodeURIComponent(id) : "#browse";
-    if (location.hash !== hash) history.pushState(null, "", hash);
+    const to = pathFor("browse", { browseId: id ?? undefined });
+    if (location.pathname !== to) history.pushState(null, "", to);
     setSub(id);
     window.scrollTo(0, 0);
   };
@@ -134,16 +135,35 @@ export function Browse({ onStart, onGuide, onSample }: { onStart: (m: Method) =>
 
 /* ---------- overview ---------- */
 
+const GETS: Record<Kind, (i: Item) => string> = {
+  tool: () => "Works in your browser",
+  template: (i) => (i.file === "csv" ? "Spreadsheet, .csv" : "Document, .md"),
+  method: () => "Saves to your workspace",
+  guide: () => "Read online",
+};
+
 function Card({ item, onOpen, href, rich }: { item: Item; onOpen?: () => void; href?: string; rich?: boolean }) {
   const inner = (
     <>
-      <span className="bx-card__thumb">
-        {rich ? <Thumb item={item} /> : <span className="bx-card__art"><span className="bx-card__ic"><ItemIcon item={item} size={22} /></span></span>}
-      </span>
-      <span className="bx-card__meta">
-        <b className="bx-card__name">{item.name}</b>
-        <span className="bx-card__cat">{KIND_LABEL[item.kind]}{rich ? "" : ` · ${item.file ? "." + item.file : catName(item.cat)}`}</span>
-      </span>
+      {rich ? (
+        <>
+          <span className="bx-card__thumb"><Thumb item={item} /></span>
+          <span className="bx-card__meta">
+            <b className="bx-card__name">{item.name}</b>
+            <span className="bx-card__cat">{KIND_LABEL[item.kind]}</span>
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="bx-card__top">
+            <span className="bx-card__ic"><ItemIcon item={item} size={17} /></span>
+            <span className="bx-card__go" aria-hidden="true">→</span>
+          </span>
+          <b className="bx-card__name">{item.name}</b>
+          <span className="bx-card__line">{item.line}</span>
+          <span className="bx-card__foot">{KIND_LABEL[item.kind]} · {GETS[item.kind](item)}</span>
+        </>
+      )}
     </>
   );
   const label = `${item.name}, ${KIND_LABEL[item.kind]}. ${item.line}`;
@@ -203,9 +223,23 @@ function Overview({ q, setQ, cat, setCat, kind, setKind, open }: {
           <button type="button" className="btn btn--tonal" onClick={() => { setQ(""); setCat("all"); setKind("all"); }}>Clear filters</button>
         </div>
       ) : (
-        <ul className="bx-grid">
-          {shown.map((i) => <li key={i.id}><Card item={i} onOpen={() => open(i.id)} /></li>)}
-        </ul>
+        filtered ? (
+          <ul className="bx-grid bx-grid--list">
+            {shown.map((i) => <li key={i.id}><Card item={i} onOpen={() => open(i.id)} /></li>)}
+          </ul>
+        ) : (
+          CATS.map((c) => (
+            <section key={c.id} className="bx-sec" aria-labelledby={"bx-sec-" + c.id}>
+              <div className="bx-sec__head">
+                <h2 id={"bx-sec-" + c.id}>{c.name}</h2>
+                <p>{c.line}</p>
+              </div>
+              <ul className="bx-grid bx-grid--list">
+                {shown.filter((i) => i.cat === c.id).map((i) => <li key={i.id}><Card item={i} onOpen={() => open(i.id)} /></li>)}
+              </ul>
+            </section>
+          ))
+        )
       )}
     </>
   );
@@ -236,7 +270,7 @@ function Detail({ item, open, onStart, onGuide, onSample }: { item: Item; open: 
         <p className="bx-dhead__crumb">{catName(item.cat)}</p>
         <h1 ref={h1} tabIndex={-1}>{item.name}</h1>
         <p>{item.line}</p>
-        <p className="bx-dhead__meta">{KIND_LABEL[item.kind]}{item.file ? ` · .${item.file} file` : ""} · Free · {item.kind === "method" ? "Saves to All work" : "Nothing leaves your browser"}</p>
+        <p className="bx-dhead__meta">{KIND_LABEL[item.kind]}{item.file ? ` · .${item.file} file` : ""} · Free · {item.kind === "method" ? "Saves to your workspace" : "Nothing leaves your browser"}</p>
       </header>
 
       <div className="bx-tabs">
@@ -302,7 +336,7 @@ function Detail({ item, open, onStart, onGuide, onSample }: { item: Item; open: 
           <section className="uk-card bx-source" aria-label={secondTab}>
             {tpl && tpl.source}
             {item.kind === "tool" && <Table rows={HOW[item.id] ?? []} head={["Part", "How it works"]} />}
-            {m && <Table head={["", ""]} rows={[["What it does", METHOD_ABOUT[m.id].what], ["Use it", METHOD_ABOUT[m.id].when], ["You get", METHOD_ABOUT[m.id].get.join(", ")], ["Saved", "In this browser, under All work. Back it up from Back up."]]} />}
+            {m && <Table head={["", ""]} rows={[["What it does", METHOD_ABOUT[m.id].what], ["Use it", METHOD_ABOUT[m.id].when], ["You get", METHOD_ABOUT[m.id].get.join(", ")], ["Saved", "In this browser, in your workspace. Use Back up to save a copy."]]} />}
             {item.kind === "guide" && <p>The guide covers briefing, prompts and note taking for think-aloud sessions.</p>}
           </section>
         )}
@@ -324,7 +358,7 @@ function Detail({ item, open, onStart, onGuide, onSample }: { item: Item; open: 
             </div>
             <button type="button" className="uk-link" onClick={() => open(null)}>Browse all components →</button>
           </div>
-          <ul className="bx-grid bx-grid--sm">
+          <ul className="bx-grid bx-grid--list">
             {related.map((i) => <li key={i.id}><Card item={i} onOpen={() => open(i.id)} /></li>)}
           </ul>
         </section>
@@ -505,7 +539,7 @@ export function FeatureCards({ ids, big }: { ids: string[]; big?: string[] }) {
   const list = ids.map(itemById).filter((i): i is Item => !!i);
   return (
     <ul className="bx-grid bx-grid--home">
-      {list.map((i) => <li key={i.id} className={big?.includes(i.id) ? "is-big" : ""}><Card item={i} href={"#browse/" + i.id} rich /></li>)}
+      {list.map((i) => <li key={i.id} className={big?.includes(i.id) ? "is-big" : ""}><Card item={i} href={pathFor("browse", { browseId: i.id })} rich /></li>)}
     </ul>
   );
 }

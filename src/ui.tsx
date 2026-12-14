@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { Method } from "./works";
-import { methodName } from "./works";
 
 /* Shared uxlabs pieces: the text logo and the one-icon-per-method labels. */
 
@@ -19,16 +18,6 @@ export function MethodIcon({ m, size = 16 }: { m: Method; size?: number }) {
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       {ICON[m]}
     </svg>
-  );
-}
-
-/** Icon + method name. The icon sits in a small square so every method reads the same way. */
-export function MethodLabel({ m, quiet }: { m: Method; quiet?: boolean }) {
-  return (
-    <span className={"uk-mlabel" + (quiet ? " uk-mlabel--quiet" : "")}>
-      <span className="uk-mlabel__ic" data-m={m}><MethodIcon m={m} size={14} /></span>
-      {methodName(m)}
-    </span>
   );
 }
 

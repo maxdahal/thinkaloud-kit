@@ -140,7 +140,7 @@ export function WorkRow({ item, showMethod = true, showProgress = false }: { ite
   );
 }
 
-/* "All work": a table. Method filters as pills, then work in progress,
+/* "Your workspace": a table. Method filters as pills, then work in progress,
    then a folded "Completed" section so finished work stays out of the way. */
 export function Library({ filter, onFilter, items, onPick, onSample, onDeleteSamples, onNewStudy }: {
   filter: Filter;
@@ -183,7 +183,7 @@ export function Library({ filter, onFilter, items, onPick, onSample, onDeleteSam
               <span className="uk-side__ic uk-side__ic--all" aria-hidden="true">
                 <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 4h10M3 8h10M3 12h10" /></svg>
               </span>
-              <span className="uk-side__name">All work</span>
+              <span className="uk-side__name">Everything</span>
               <span className="uk-mono uk-side__n">{items.length}</span>
             </button>
           </li>
@@ -216,7 +216,7 @@ export function Library({ filter, onFilter, items, onPick, onSample, onDeleteSam
       <div className="uk-lib2__main uk-lib1">
       <div className="uk-pagehead">
         <div>
-          <h1>{m ? m.plural : "All work"}</h1>
+          <h1>{m ? m.plural : "Your workspace"}</h1>
           <p className="uk-sub">{m ? m.line : `${items.length - allDone - allSamples} in progress · ${allDone} completed${allSamples ? ` · ${allSamples} samples` : ""}. Everything stays in this browser.`}</p>
         </div>
         {m && <button type="button" className="btn btn--tonal" onClick={() => onPick(m.id)}>+ New {m.name.toLowerCase()}</button>}
@@ -227,7 +227,7 @@ export function Library({ filter, onFilter, items, onPick, onSample, onDeleteSam
           <label className="bx-search">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <span className="uk-vh">Search</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m ? `Search ${m.plural.toLowerCase()}` : "Search all work"} />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m ? `Search ${m.plural.toLowerCase()}` : "Search your workspace"} />
           </label>
           <label className="bx-select">
             <span className="uk-vh">Sort</span>

@@ -1,13 +1,14 @@
 {
-  "name": "usekit",
+  "name": "uxlabs",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/routes.mjs",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "sh scripts/deploy.sh"
   },
   "dependencies": {
     "react": "^19.0.0",

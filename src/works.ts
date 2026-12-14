@@ -98,15 +98,6 @@ export function newWork(method: WorkMethod, title?: string): Work {
   }
 }
 
-/* ---------- numbers for the calculators (kept pure so they can be tested) ---------- */
-
-/** Score one SUS questionnaire: 10 answers, each 1 to 5. Odd items count up, even items count down. */
-export function susFromAnswers(a: number[]): number | null {
-  if (a.length !== 10 || a.some((x) => !(x >= 1 && x <= 5))) return null;
-  const sum = a.reduce((t, x, i) => t + (i % 2 === 0 ? x - 1 : 5 - x), 0);
-  return sum * 2.5;
-}
-
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** Sauro-Lewis curved grading scale for SUS. */

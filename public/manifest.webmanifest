@@ -2,7 +2,7 @@
   "name": "uxlabs",
   "short_name": "uxlabs",
   "description": "Free, local-first UX research methods. Everything stays on your device.",
-  "start_url": "./#home",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef3fa",

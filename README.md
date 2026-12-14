@@ -1,48 +1,47 @@
-# Thinkaloud Kit
+# uxlabs
 
-Free, private note-taking for moderated usability tests. Write your tasks once. During each session the app shows one task at a time: read it aloud, type notes, say how it went, and the next task opens. Afterwards, Review lets you tick notes that describe the same problem and name them as findings, then copy a report.
+Free UX research tools that run in your browser. Live at **https://maxdahal.github.io/uxlabs/**.
 
-There's no server and no account. Your test is stored in the browser (IndexedDB, mirrored to localStorage) and nothing is uploaded. Backups are plain `.json` files you download.
+- **Seven methods:** think-aloud tests (plan, run, synthesize, report), affinity maps, heuristic reviews, journey maps, personas, calculators (SUS, success rates, sample size) and competitive analysis.
+- **Browse:** 36 tools, templates and methods. Checkers and calculators work on the page; templates fill in, then download as Markdown or CSV, copy or print.
+- **Private:** no account and no server. Work is kept in this browser (IndexedDB and localStorage) and backups are `.json` files you download. Recordings (audio, screen or camera) stay in the browser that made them.
+- **Works offline** after the first visit, and installs as an app.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev      # http://localhost:5173
-npm test         # logic, migration, export and merge tests
-npm run build    # static site in dist/
+npm run dev      # http://localhost:5173/uxlabs/
+npm test         # unit tests (Vitest)
+npm run build    # type-check, build to dist/, and write a page at every address
 ```
 
-`dist/` is a static site. Host it anywhere that serves files (GitHub Pages, Netlify, Vercel, any web server). The built app registers a service worker, so it opens offline after the first visit and can be installed as an app.
+## Addresses
 
-## How data is kept
+Every page has a real path under `/uxlabs/`, for example `/uxlabs/thinkaloud/run/`, `/uxlabs/browse/contrast/` or `/uxlabs/affinity-map/`. The list lives in `src/route.ts`. After `vite build`, `scripts/routes.mjs` copies `index.html` to each path so GitHub Pages serves them directly. Old `#view` links are upgraded on load.
 
-- **One test at a time.** "Start a new test" (in Backup & export) keeps the old one on this device and offers a way back to it. Older single-study saves are carried over on first load.
-- **Running sessions** are saved too, so refreshing or closing the tab mid-session keeps the clock going.
-- **Schema versions:** `migrate()` in `src/store.ts` upgrades any saved or imported study to the current version without dropping data.
-- **Persistence:** the app asks the browser for persistent storage so it is less likely to clear the data. The top bar button turns into "Back up your notes" to download a backup when there are notes that aren't backed up.
-- **Teams:** each observer takes notes in their own browser. "Merge a teammate's notes" imports their backup; their notes arrive unsorted in Review.
+## Deploy
 
-## Features
+The site is served from the `uxlabs/` folder of the `maxdahal.github.io` repository. With both repositories side by side:
 
-- **Create:** test name, what you want to learn, and tasks (name, what you read aloud, what success looks like).
-- **Session:** one task open at a time, timestamped notes (start with `"` for a quote), Passed / Struggled / Failed, and an optional ease rating (SEQ, 1 to 7) after each task. Pause, resume, or end early.
-- **Screen + mic recording** in the browser. Video is saved to IndexedDB in chunks, so a refresh keeps it, and a play button on any note jumps to that moment. Recordings stay in the browser that made them and are not part of backups.
-- **Wrap-up questionnaire:** the System Usability Scale, offered when a session ends, scored 0 to 100 with a letter grade.
-- **Review:** findings per task with who they happened to, pass rate, ease and SUS averages, Copy report (Markdown), plus an HTML report and CSV in Backup & export.
+```sh
+npm run build
+npm run deploy   # copies dist/ into ../maxdahal.github.io/uxlabs/
+```
+
+Then commit and push `maxdahal.github.io`. CI (`.github/workflows/ci.yml`) type-checks, tests and builds every push and pull request.
 
 ## Code map
 
-- `src/store.ts` storage, library, migration, session persistence
-- `src/logic.ts` SUS and ease scoring, task stats, backup nudge
-- `src/exporters.ts` CSV, Markdown brief, HTML report, merge
-- `src/recorder.ts` screen + mic recording
-- `src/App.tsx` saving, the running session, recording, Backup & export dialog
-- `src/shared.tsx` small shared helpers and icons
-- `src/views/` Home, Create, Ready, Session, Done, Review, and Extras (video player, SUS form)
-- `src/app.css` all styles
-- `DESIGN.md` the design system (Apple HIG, one thing open at a time)
+- `src/App.tsx` app state, saving, the running session, recording, dialogs
+- `src/route.ts` page addresses
+- `src/views/` pages: Home, Library (your workspace), Browse, Tools, the think-aloud steps (Create, Sessions, Sort, Review, Session, Done), Methods, Personas, Guide
+- `src/catalog.ts` the Browse catalog and template text
+- `src/store.ts` storage, migration, backups · `src/works.ts` the other methods' data
+- `src/logic.ts` scoring and stats · `src/exporters.ts` CSV, Markdown, HTML report, slides, merge
+- `src/recorder.ts` audio, screen and camera recording
+- `src/usekit.css`, `src/browse.css`, `src/app.css` styles
 
-## Name
+## Saved data
 
-The app was called fieldnote during development. Storage keys still use the `fieldnote` prefix so existing studies and backups keep working.
+Storage keys keep earlier names (`usekit.*`, `thinkaloud*`, `fieldnote_current`, `study:*`) so saved work carries over between versions. Don't rename them.
