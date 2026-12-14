@@ -277,7 +277,7 @@ function Start({ page, open }: { page: DocPage; open: (id: string) => void }) {
       <section className="dx-sec" aria-labelledby="dx-install-h">
         <h2 id="dx-install-h">Install</h2>
         <InstallBox />
-        <p>Requires React 18 or newer. Zero third-party dependencies, ES modules with TypeScript types included, MIT license.</p>
+        <p>Works with React 18 and newer, ships ES modules with TypeScript types under an MIT license, and has no third-party dependencies.</p>
       </section>
       <section className="dx-sec" aria-labelledby="dx-use-h">
         <h2 id="dx-use-h">Use a component</h2>

@@ -90,7 +90,7 @@ export const DOC_PAGES: DocPage[] = [
     id: "functions",
     group: "start",
     name: "Functions",
-    line: "Every calculation is also a plain function. No React, no DOM, so it runs on a server too.",
+    line: "Every calculation is also exported as a plain TypeScript function with no React or browser dependencies, so it runs on a server too.",
     code: `import { contrastRatio, susScore, abTest } from "uxlabs";\n\ncontrastRatio("#777777", "#ffffff"); // 4.48\nsusScore([5, 1, 5, 1, 5, 1, 5, 1, 5, 1]); // 100\nabTest(1000, 100, 1000, 160)?.significant; // true`,
   },
 

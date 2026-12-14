@@ -153,7 +153,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         <div className="hm-pillar">
           <span className="hm-pillar__num">02</span>
           <h2>0 bytes uploaded</h2>
-          <p>No accounts and no servers. Notes, scores, and recordings stay on your device, with JSON backup and offline support.</p>
+          <p>Everything stays on your device with no accounts or servers. Back up studies as JSON files or keep working offline.</p>
         </div>
         <div className="hm-pillar">
           <span className="hm-pillar__num">03</span>
@@ -193,7 +193,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         <div className="hm-pkg__text">
           <p className="hm-index">React package</p>
           <h2 id="hm-pkg" className="hm-h2">Use the tools in your own React app</h2>
-          <p className="hm-sub">All nine checkers and calculators are published as <code>uxlabs</code> on npm. Zero third-party dependencies, scoped CSS custom properties, and plain calculation functions that run on the server too.</p>
+          <p className="hm-sub">All nine checkers and calculators are on npm as <code>uxlabs</code>. The package has no third-party dependencies, scopes its styles to <code>.uxl</code>, and exports plain calculation functions that work on the server.</p>
           <div className="hm-pkg__cmd">
             <code>npm install uxlabs</code>
             <button type="button" className="bx-act" onClick={copyInstall}>{copied ? "Copied" : "Copy"}</button>
@@ -223,7 +223,7 @@ export default function Tool() {
         <div className="uk-card uk-faq__list">
           {[
             ["Is it really free?", "Yes. Your data lives in your browser, so there are no servers to pay for, and no paid tier."],
-            ["Where is my data stored?", "In your browser, on this device. Nothing is uploaded. Use Back up to save a copy as a file."],
+            ["Where is my data stored?", "Your browser stores everything on this device without uploading it. Use Back up to save a copy as a file."],
             ["Can I use the templates at work?", "Yes. Download them, change them, and share them however you like."],
             ["Does it work offline?", "Yes. Once it has loaded, you can keep working and export without internet."],
             ["What can I record in a session?", "Audio, your screen, or the camera. Recordings stay in this browser."],
