@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   COLOR_VISION, SUS_ITEMS, abTest, checkQuestion, contrastChecks, contrastRatio, minutesSeconds, nps, npsCounts,
   parseHex, parseNumber, parseTimes, readability, riceScore, simulateColorVision, susGrade, susScore, timeOnTask, toHex,
@@ -308,6 +308,11 @@ const SAMPLE_IDEAS: RiceIdea[] = [
 ];
 const ideaScore = (r: RiceIdea) => riceScore(parseNumber(r.reach), parseNumber(r.impact), parseNumber(r.conf), parseNumber(r.effort));
 
+function csvCell(v: string) {
+  const safe = /^(?:\s*[=+\-@]|[\t\r])/.test(v) && !Number.isFinite(Number(v)) ? `'${v}` : v;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a");
@@ -330,7 +335,10 @@ export function RiceScorer({ className, defaultIdeas = SAMPLE_IDEAS, storageKey 
   };
   const edit = (id: string, patch: Partial<RiceIdea>) => save(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const ranked = [...rows].sort((a, b) => (ideaScore(b) || 0) - (ideaScore(a) || 0));
-  const csv = () => download("rice-scores.csv", ["Idea,Reach,Impact,Confidence %,Effort,Score", ...ranked.map((r) => [`"${r.name.replace(/"/g, '""')}"`, r.reach, r.impact, r.conf, r.effort, fmt(ideaScore(r), 1)].join(","))].join("\n"), "text/csv");
+  const csv = () => download("rice-scores.csv", ["Idea,Reach,Impact,Confidence %,Effort,Score", ...ranked.map((r) => {
+    const s = ideaScore(r);
+    return [r.name, r.reach, r.impact, r.conf, r.effort, Number.isFinite(s) ? String(Math.round(s * 10) / 10) : ""].map(csvCell).join(",");
+  })].join("\n"), "text/csv;charset=utf-8");
   return (
     <Tool className={className}>
       <p className="uxl-hint">Reach: people per quarter. Impact: 3 massive, 2 high, 1 medium, 0.5 low, 0.25 minimal. Confidence: how sure you are, in percent. Effort: person-months.{storageKey ? " Saved in this browser." : ""}</p>
@@ -381,7 +389,7 @@ export function SusQuestionnaire({ className, initial, onSubmit, onSkip, submitL
   const [a, setA] = useState<number[]>(() => (initial?.length === 10 ? initial.slice() : Array(10).fill(0)));
   const answered = a.filter(Boolean).length;
   const score = susScore(a);
-  const name = useMemo(() => "uxl-sus-" + Math.random().toString(36).slice(2, 8), []);
+  const name = useId();
   return (
     <form className={cx("uxl", "uxl-sus", className)} onSubmit={(e) => { e.preventDefault(); if (score !== null) onSubmit(a, score); }}>
       <ol className="uxl-sus__list">
