@@ -166,6 +166,13 @@ export const LEARN_TOPICS: LearnTopic[] = [
         ],
       },
       {
+        heading: "Visual examples: heuristics in action",
+        paragraphs: [
+          "Compare weak error handling and risky button placement against clear status feedback, plain-language diagnosis, and safe recovery.",
+        ],
+        visual: "usability-heuristics",
+      },
+      {
         heading: "How to run a heuristic review",
         paragraphs: [
           "Walk through a real user flow screen by screen, check each step against the 10 rules, and log every issue with its location and severity (from cosmetic to critical). Nielsen's research notes that having 3 to 5 independent evaluators review the same interface catches far more problems than a single reviewer working alone.",
@@ -238,6 +245,7 @@ export const LEARN_TOPICS: LearnTopic[] = [
         paragraphs: [
           "When buttons look identical to plain headings or cards have no visible cue that they are tappable, users miss features or tap static labels by mistake. Strong signifiers pair clear visual contrast with concise labels and reliable hover or focus states.",
         ],
+        visual: "affordances-signifiers",
       },
     ],
     practice: { label: "Contrast checker", note: "Check that interactive signifiers, icons, and labels meet WCAG contrast ratios.", browseId: "contrast" },
@@ -276,6 +284,7 @@ export const LEARN_TOPICS: LearnTopic[] = [
           "Keep form labels visible above fields rather than relying on placeholders that disappear when typing.",
           "Remove redundant decorations, duplicate navigation, and competing calls to action on the same screen.",
         ],
+        visual: "cognitive-load",
       },
     ],
     practice: { label: "Readability checker", note: "Measure sentence length and reading grade level to cut extraneous cognitive load in your UI copy.", browseId: "readability" },
@@ -316,6 +325,7 @@ export const LEARN_TOPICS: LearnTopic[] = [
           "Highlight a clear recommended option when several plans or settings exist.",
           "Avoid oversimplifying to the point of hiding what users need; organize choices clearly rather than blindly deleting options.",
         ],
+        visual: "fitts-and-hicks-law",
       },
     ],
     practice: { label: "Accessibility checklist", note: "Audit touch targets, spacing, and keyboard focus before shipping.", browseId: "a11y-checklist" },
@@ -356,6 +366,7 @@ export const LEARN_TOPICS: LearnTopic[] = [
           { term: "Proximity", detail: "Place labels close to the values they describe and add larger gaps between unrelated sections." },
           { term: "One primary action", detail: "Reserve the strongest filled button style for the main action in a view so secondary buttons stay visually quieter." },
         ],
+        visual: "progressive-disclosure",
       },
     ],
     sources: [
@@ -689,6 +700,7 @@ export const LEARN_TOPICS: LearnTopic[] = [
           { term: "Error messages", detail: "State what happened and how to fix it ('Enter a date in MM/DD/YYYY format') without blaming the user." },
           { term: "Empty states", detail: "Explain what belongs here and give one clear next step to get started." },
         ],
+        visual: "plain-language",
       },
     ],
     practice: { label: "Readability checker", note: "Paste your microcopy or help text into the Readability checker to inspect Flesch reading ease and grade level.", browseId: "readability" },
