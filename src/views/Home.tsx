@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent } from "react";
-import { AbTestCalculator, ContrastChecker, QuestionChecker } from "uxlabs";
+import { AbTestCalculator, ContrastChecker, QuestionChecker, RiceScorer } from "uxlabs";
 import type { ShellPage } from "./Workspace";
 import { METHODS, type Method } from "../works";
 import { MethodIcon, Wordmark } from "../ui";
@@ -7,9 +7,9 @@ import { WorkRow, type Item } from "./Library";
 import { CATALOG_COUNTS, CATALOG_SIZE } from "./Browse";
 import { pathFor } from "../route";
 
-/* Homepage — Warm Editorial Studio layout:
-   editorial hero + live interactive tool workbench → Continue (only with work)
-   → 3-column hairline pillars → 7 research methods index → npm package band → FAQ → footer. */
+/* Homepage — Crisp Vercel / Apple minimalist layout:
+   centered monochrome hero → hairline live tool workbench → Continue (only with work)
+   → 3-column hairline spec grid → 7 research methods → npm package band → FAQ → footer. */
 
 const EXPORTS: Record<Method, string[]> = {
   think: ["Slides", "Rainbow CSV", "Issues CSV", "Report"],
@@ -25,6 +25,7 @@ const DEMOS = [
   { id: "contrast", label: "Contrast", browseId: "contrast", docId: "contrast-checker" },
   { id: "questions", label: "Questions", browseId: "question-check", docId: "question-checker" },
   { id: "ab", label: "A/B test", browseId: "ab-test", docId: "ab-test-calculator" },
+  { id: "rice", label: "RICE", browseId: "rice", docId: "rice-scorer" },
 ] as const;
 
 type DemoId = (typeof DEMOS)[number]["id"];
@@ -71,30 +72,31 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
   return (
     <div className="uk-home hm">
       <section className="hm-hero" aria-labelledby="hm-h1">
-        <div className="hm-hero__meta">
-          <span className="hm-kicker">UX research tools · Free and local</span>
-          <a className="hm-kicker__link" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>
-            npm install uxlabs →
-          </a>
-        </div>
+        <a className="hm-badge" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>
+          <span className="hm-badge__ver">uxlabs 0.1</span>
+          <span>React package now on npm</span>
+          <span aria-hidden="true">→</span>
+        </a>
 
-        <div className="hm-hero__grid">
-          <h1 id="hm-h1">
-            UX research tools,
-            <br />
-            <em>without the paywall.</em>
-          </h1>
-          <div className="hm-hero__lead">
-            <p>
-              {CATALOG_COUNTS.tool} interactive tools, {CATALOG_COUNTS.template} templates, and {CATALOG_COUNTS.method} study workflows. Everything runs locally in your browser with no account, and the tools also ship as a React package on npm.
-            </p>
-            <div className="hm-hero__acts">
-              <a className="btn btn--primary hm-btn" href={pathFor("browse")} onClick={(e) => spaGo(e, pathFor("browse"))}>
-                Browse all {CATALOG_SIZE} items<span aria-hidden="true">→</span>
-              </a>
-              <button type="button" className="btn btn--outlined hm-btn" onClick={onNewAny}>Start a study</button>
-            </div>
-          </div>
+        <h1 id="hm-h1">
+          UX research tools.
+          <br />
+          <span className="hm-hero__muted">Free and local.</span>
+        </h1>
+
+        <p className="hm-hero__sub">
+          {CATALOG_COUNTS.tool} interactive tools, {CATALOG_COUNTS.template} templates, and {CATALOG_COUNTS.method} study workflows that run in your browser with no account. Also published as a React package on npm.
+        </p>
+
+        <div className="hm-hero__acts">
+          <a className="btn hm-btn hm-btn--ink" href={pathFor("browse")} onClick={(e) => spaGo(e, pathFor("browse"))}>
+            Browse {CATALOG_SIZE} items<span aria-hidden="true">→</span>
+          </a>
+          <button type="button" className="btn btn--outlined hm-btn" onClick={onNewAny}>Start a study</button>
+          <button type="button" className="hm-cmdchip" onClick={copyInstall} aria-label="Copy npm install uxlabs">
+            <code>$ npm install uxlabs</code>
+            <span>{copied ? "Copied" : "Copy"}</span>
+          </button>
         </div>
 
         <div className="hm-bench">
@@ -127,9 +129,10 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
             </div>
           </div>
           <div className="hm-bench__body" role="tabpanel" aria-labelledby={`${tabBase}-${activeDemo.id}`}>
-            {demo === "contrast" && <ContrastChecker defaultForeground="#181715" defaultBackground="#F7F4EE" />}
+            {demo === "contrast" && <ContrastChecker defaultForeground="#0A0A0A" defaultBackground="#FFFFFF" />}
             {demo === "questions" && <QuestionChecker />}
             {demo === "ab" && <AbTestCalculator />}
+            {demo === "rice" && <RiceScorer />}
           </div>
         </div>
       </section>
@@ -144,21 +147,21 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
         </section>
       )}
 
-      <section className="hm-pillars" aria-label="Core principles">
-        <div className="hm-pillar">
-          <span className="hm-pillar__num">01</span>
-          <h2>{CATALOG_SIZE} tools, templates, and methods</h2>
-          <p>Research plans, consent forms, interview scripts, calculators, and full study workflows organized by stage.</p>
+      <section className="hm-specs" aria-label="Overview">
+        <div className="hm-spec">
+          <b className="hm-spec__val">{CATALOG_SIZE}</b>
+          <h2>Tools, templates, and methods</h2>
+          <p>Research plans, consent forms, interview scripts, calculators, and study workflows organized by stage.</p>
         </div>
-        <div className="hm-pillar">
-          <span className="hm-pillar__num">02</span>
-          <h2>0 bytes uploaded</h2>
+        <div className="hm-spec">
+          <b className="hm-spec__val">0 B</b>
+          <h2>Uploaded to any server</h2>
           <p>Everything stays on your device with no accounts or servers. Back up studies as JSON files or keep working offline.</p>
         </div>
-        <div className="hm-pillar">
-          <span className="hm-pillar__num">03</span>
-          <h2>Open-source React package</h2>
-          <p>Drop any of the nine checkers and calculators into your own app with TypeScript types and zero third-party dependencies.</p>
+        <div className="hm-spec">
+          <b className="hm-spec__val">9</b>
+          <h2>React components on npm</h2>
+          <p>Drop any checker or calculator into your own app with TypeScript types and zero third-party dependencies.</p>
         </div>
       </section>
 
@@ -199,11 +202,15 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
             <button type="button" className="bx-act" onClick={copyInstall}>{copied ? "Copied" : "Copy"}</button>
           </div>
           <div className="hm-pkg__acts">
-            <a className="btn btn--primary" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>Read the docs →</a>
+            <a className="btn hm-btn--ink" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>Read the docs →</a>
             <a className="btn btn--outlined" href="https://www.npmjs.com/package/uxlabs" target="_blank" rel="noopener noreferrer">View on npm ↗<span className="uk-vh"> (opens in a new tab)</span></a>
           </div>
         </div>
-        <div className="hm-pkg__code" aria-label="Example code">
+        <div className="hm-pkg__code hm-pkg__code--term" aria-label="Example code">
+          <div className="hm-term__top" aria-hidden="true">
+            <span className="hm-term__file">app/contrast/page.tsx</span>
+            <span className="hm-term__lang">TSX</span>
+          </div>
           <pre><code>{`import { ContrastChecker, susScore } from "uxlabs";
 import "uxlabs/styles.css";
 

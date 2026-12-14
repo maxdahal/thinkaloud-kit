@@ -87,16 +87,16 @@ describe("Phase 3: Google Sans Flex typography, uxlabs light and dark tokens, an
     expect(css).toContain(':root[data-theme="dark"]');
     expect(css).toContain(':root[data-theme="dark"] .btn--danger');
 
-    // Warm Editorial Studio light & dark surface tokens
+    // Crisp Vercel / Apple light & dark surface tokens
     for (const token of [
-      "--md-sys-color-surface: #f7f4ee",
-      "--md-sys-color-surface-container-lowest: #fffefb",
-      "--md-sys-color-surface-container-low: #fbf9f4",
-      "--md-sys-color-surface: #141311",
-      "--md-sys-color-primary: #c84b28",
-      "--md-sys-color-primary: #e26a48",
-      "--md-sys-color-secondary-container: #f8eae4",
-      "--md-sys-color-secondary-container: #362019",
+      "--md-sys-color-surface: #ffffff",
+      "--md-sys-color-surface-container-lowest: #ffffff",
+      "--md-sys-color-surface-container-low: #fafafa",
+      "--md-sys-color-surface: #000000",
+      "--md-sys-color-primary: #0066cc",
+      "--md-sys-color-primary: #0071e3",
+      "--md-sys-color-secondary-container: #edf4fc",
+      "--md-sys-color-secondary-container: #123354",
     ]) {
       expect(css).toContain(token);
     }

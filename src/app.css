@@ -7,75 +7,74 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* uxlabs color roles (light — Warm Editorial Studio). Names stay M3 so every existing screen picks them up. */
-  --md-sys-color-surface: #f7f4ee;
-  --md-sys-color-surface-container-lowest: #fffefb;
-  --md-sys-color-surface-container-low: #fbf9f4;
-  --md-sys-color-surface-container: #efece4;
-  --md-sys-color-surface-container-high: #e7e2d8;
-  --md-sys-color-on-surface: #181715;
-  --md-sys-color-on-surface-variant: #635e56;
+  /* uxlabs color roles (light — Crisp Vercel / Apple Minimalism). Names stay M3 so every existing screen picks them up. */
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #fafafa;
+  --md-sys-color-surface-container: #f5f5f7;
+  --md-sys-color-surface-container-high: #ededf0;
+  --md-sys-color-on-surface: #0a0a0a;
+  --md-sys-color-on-surface-variant: #5e5e63;
 
-  --md-sys-color-primary: #c84b28;
+  --md-sys-color-primary: #0066cc;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #f8eae4;
-  --md-sys-color-on-primary-container: #9e3417;
+  --md-sys-color-primary-container: #edf4fc;
+  --md-sys-color-on-primary-container: #004c99;
 
-  --md-sys-color-secondary-container: #f8eae4;
-  --md-sys-color-on-secondary-container: #9e3417;
+  --md-sys-color-secondary-container: #edf4fc;
+  --md-sys-color-on-secondary-container: #004c99;
 
-  --md-sys-color-outline: #8d867b;
-  --md-sys-color-outline-variant: #e1dbd0;
+  --md-sys-color-outline: #86868b;
+  --md-sys-color-outline-variant: #e5e5e7;
 
-  --md-sys-color-inverse-surface: #181715;
-  --md-sys-color-inverse-on-surface: #f7f4ee;
-  --md-sys-color-inverse-primary: #f08a6c;
+  --md-sys-color-inverse-surface: #0a0a0a;
+  --md-sys-color-inverse-on-surface: #ffffff;
+  --md-sys-color-inverse-primary: #66b2ff;
 
-  --md-sys-color-error: #b52424;
-  --md-sys-color-error-container: #fbe9e9;
+  --md-sys-color-error: #c40014;
+  --md-sys-color-error-container: #fdecee;
   --md-sys-color-on-error-container: #4a0e0e;
 
   /* Outcomes: color plus a mark and a word, never color alone. */
-  --pass: #1c6b42;
-  --pass-bg: #e4f2ea;
+  --pass: #157347;
+  --pass-bg: #eaf6ef;
   --struggle: #a5520a;
-  --struggle-bg: #fbecd9;
-  --fail: #b4281d;
-  --fail-bg: #fae7e5;
-  --quote: #654597;
-  --quote-bg: #efeaf7;
+  --struggle-bg: #fdf1e2;
+  --fail: #c40014;
+  --fail-bg: #fdecee;
+  --quote: #6d28d9;
+  --quote-bg: #f3effe;
 
-  /* Method colors: muted studio palette, used for icon tiles. */
-  --m-think: #c84b28;
-  --m-affinity: #6d4c9a;
-  --m-heuristic: #b86b1a;
-  --m-journey: #1e6f73;
-  --m-personas: #a83b5e;
-  --m-calc: #2d6a4f;
-  --m-comp: #3b4f7a;
+  /* Method colors: clean high-clarity accents for icon tiles. */
+  --m-think: #0066cc;
+  --m-affinity: #6d28d9;
+  --m-heuristic: #c25e00;
+  --m-journey: #0f766e;
+  --m-personas: #be185d;
+  --m-calc: #157347;
+  --m-comp: #3730a3;
   --minor: #7a6400;
   --minor-bg: #fbf3cc;
 
   /* uxlabs tokens */
-  --uk-blue: #c84b28;
-  --uk-blue-hover: #ad3d1e;
-  --uk-link: #b54020;
-  --uk-tint: #f8eae4;
-  --uk-tint-ink: #9e3417;
-  --uk-page: #f7f4ee;
-  --uk-card: #fffefb;
-  --uk-ink: #181715;
-  --uk-ink2: #635e56;
-  --uk-line: #e1dbd0;
-  --uk-chip: #efece4;
-  --uk-seg: #eae6dc;
+  --uk-blue: #0066cc;
+  --uk-blue-hover: #0052a3;
+  --uk-link: #0066cc;
+  --uk-tint: #edf4fc;
+  --uk-tint-ink: #004c99;
+  --uk-page: #ffffff;
+  --uk-card: #ffffff;
+  --uk-ink: #0a0a0a;
+  --uk-ink2: #5e5e63;
+  --uk-line: #e5e5e7;
+  --uk-chip: #f5f5f7;
+  --uk-seg: #efeff2;
 
   /* M3 Elevation Shadows (dialogs, menus, snackbar, active live session card only) */
-  --md-sys-elevation-2: 0 1px 2px rgba(24, 23, 21, 0.08), 0 2px 6px 2px rgba(24, 23, 21, 0.05);
-  --md-sys-elevation-3: 0 4px 12px rgba(24, 23, 21, 0.1), 0 8px 24px 4px rgba(24, 23, 21, 0.07);
+  --md-sys-elevation-2: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 6px 2px rgba(0, 0, 0, 0.04);
+  --md-sys-elevation-3: 0 4px 12px rgba(0, 0, 0, 0.08), 0 8px 24px 4px rgba(0, 0, 0, 0.06);
 
-  /* Typography — Instrument Serif for editorial headlines, Google Sans Flex for UI, IBM Plex Mono for data */
-  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  /* Typography — Google Sans Flex for UI & headings, IBM Plex Mono for data and code */
   --font: "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: var(--font);
@@ -95,43 +94,43 @@
   --md-dur-med: 200ms;
 }
 
-/* M3 System Color Roles — Warm Charcoal Dark */
+/* M3 System Color Roles — Crisp Vercel / Apple Dark */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --md-sys-color-surface: #141311;
-  --md-sys-color-surface-container-lowest: #1c1b18;
-  --md-sys-color-surface-container-low: #181714;
-  --md-sys-color-surface-container: #262420;
-  --md-sys-color-surface-container-high: #2e2c27;
-  --md-sys-color-on-surface: #f2efe9;
-  --md-sys-color-on-surface-variant: #a59f94;
+  --md-sys-color-surface: #000000;
+  --md-sys-color-surface-container-lowest: #0a0a0a;
+  --md-sys-color-surface-container-low: #111113;
+  --md-sys-color-surface-container: #161618;
+  --md-sys-color-surface-container-high: #222226;
+  --md-sys-color-on-surface: #f5f5f7;
+  --md-sys-color-on-surface-variant: #a1a1a6;
 
-  --md-sys-color-primary: #e26a48;
-  --md-sys-color-on-primary: #1a0d08;
-  --md-sys-color-primary-container: #3a2018;
-  --md-sys-color-on-primary-container: #f8c7b8;
-  --uk-blue: #e26a48;
-  --uk-blue-hover: #eb7e5f;
-  --uk-link: #f09579;
-  --uk-tint: #362019;
-  --uk-tint-ink: #f8c7b8;
-  --uk-page: #141311;
-  --uk-card: #1c1b18;
-  --uk-ink: #f2efe9;
-  --uk-ink2: #a59f94;
-  --uk-line: #2e2c27;
-  --uk-chip: #262420;
-  --uk-seg: #201f1c;
+  --md-sys-color-primary: #0071e3;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #123354;
+  --md-sys-color-on-primary-container: #8cc4ff;
+  --uk-blue: #0071e3;
+  --uk-blue-hover: #0a84ff;
+  --uk-link: #4da3ff;
+  --uk-tint: #122a44;
+  --uk-tint-ink: #8cc4ff;
+  --uk-page: #000000;
+  --uk-card: #0a0a0a;
+  --uk-ink: #f5f5f7;
+  --uk-ink2: #a1a1a6;
+  --uk-line: #242428;
+  --uk-chip: #161618;
+  --uk-seg: #121214;
 
-  --md-sys-color-secondary-container: #362019;
-  --md-sys-color-on-secondary-container: #f8c7b8;
+  --md-sys-color-secondary-container: #123354;
+  --md-sys-color-on-secondary-container: #8cc4ff;
 
-  --md-sys-color-outline: #8e877c;
-  --md-sys-color-outline-variant: #38352f;
+  --md-sys-color-outline: #7c7c85;
+  --md-sys-color-outline-variant: #2c2c30;
 
-  --md-sys-color-inverse-surface: #f2efe9;
-  --md-sys-color-inverse-on-surface: #141311;
-  --md-sys-color-inverse-primary: #c84b28;
+  --md-sys-color-inverse-surface: #f5f5f7;
+  --md-sys-color-inverse-on-surface: #000000;
+  --md-sys-color-inverse-primary: #0066cc;
 
   --md-sys-color-error: #f28b82;
   --md-sys-color-error-container: #5c1f1d;
