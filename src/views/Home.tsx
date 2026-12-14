@@ -72,7 +72,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
     <div className="uk-home hm">
       <section className="hm-hero" aria-labelledby="hm-h1">
         <div className="hm-hero__meta">
-          <span className="hm-kicker">UX research workbench · Free &amp; local-first</span>
+          <span className="hm-kicker">UX research tools · Free and local</span>
           <a className="hm-kicker__link" href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>
             npm install uxlabs →
           </a>
@@ -165,9 +165,9 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
       <section className="hm-sec" aria-labelledby="hm-methods">
         <div className="hm-sec__head">
           <div>
-            <p className="hm-index">01 / WORKSPACE METHODS</p>
-            <h2 id="hm-methods" className="hm-h2">Seven research methods, one workspace</h2>
-            <p className="hm-sub">Pick a method to begin. Everything you create saves locally in your workspace, newest first.</p>
+            <p className="hm-index">Workspace</p>
+            <h2 id="hm-methods" className="hm-h2">Seven research methods</h2>
+            <p className="hm-sub">Pick a method to start. Your work saves in your browser, newest first.</p>
           </div>
           <button type="button" className="uk-link" onClick={onSample}>Load sample studies →</button>
         </div>
@@ -191,7 +191,7 @@ export function Home({ items, onNewAny, onSample, onGo, onPick }: {
 
       <section className="hm-sec hm-pkg" aria-labelledby="hm-pkg">
         <div className="hm-pkg__text">
-          <p className="hm-index">02 / NPM PACKAGE</p>
+          <p className="hm-index">React package</p>
           <h2 id="hm-pkg" className="hm-h2">Use the tools in your own React app</h2>
           <p className="hm-sub">All nine checkers and calculators are published as <code>uxlabs</code> on npm. Zero third-party dependencies, scoped CSS custom properties, and plain calculation functions that run on the server too.</p>
           <div className="hm-pkg__cmd">
@@ -215,9 +215,9 @@ export default function Tool() {
 
       <section className="hm-sec hm-faq" aria-labelledby="hm-faq">
         <div className="hm-faq__side">
-          <p className="hm-index">03 / FAQ</p>
-          <h2 id="hm-faq" className="hm-h2">Questions, answered</h2>
-          <p className="hm-sub">Practical details on privacy, offline use, and reusing the templates and components.</p>
+          <p className="hm-index">FAQ</p>
+          <h2 id="hm-faq" className="hm-h2">Common questions</h2>
+          <p className="hm-sub">Details on privacy, offline use, and reusing the templates and components.</p>
           <button type="button" className="btn btn--outlined" onClick={() => onGo("guide")}>Open the Guide</button>
         </div>
         <div className="uk-card uk-faq__list">
@@ -240,8 +240,8 @@ export default function Tool() {
       <footer className="hm-foot">
         <div className="hm-foot__brand">
           <Wordmark />
-          <p>Free UX research tools.<br />Private by design, works offline.</p>
-          <p className="hm-foot__small">© 2026 uxlabs · 100% local</p>
+          <p>Free UX research tools.<br />Runs in your browser and works offline.</p>
+          <p className="hm-foot__small">Built by Manahari Dahal · © 2026</p>
         </div>
         <nav className="hm-foot__cols" aria-label="Footer">
           <div><h3>Product</h3><a href={pathFor("browse")} onClick={(e) => spaGo(e, pathFor("browse"))}>Browse</a><a href={pathFor("tests")} onClick={(e) => { e.preventDefault(); onGo("tests"); }}>Workspace</a><a href={pathFor("guide")} onClick={(e) => { e.preventDefault(); onGo("guide"); }}>Guide</a><a href={pathFor("docs")} onClick={(e) => { e.preventDefault(); onGo("docs"); }}>Docs</a><a href="https://github.com/maxdahal" target="_blank" rel="noopener noreferrer">GitHub<span className="uk-vh"> (opens in a new tab)</span></a></div>

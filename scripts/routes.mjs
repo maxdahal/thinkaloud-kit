@@ -19,4 +19,10 @@ for (const p of all) {
   mkdirSync(join("dist", p), { recursive: true });
   writeFileSync(join("dist", p, "index.html"), html);
 }
-console.log(`wrote ${all.length} page addresses`);
+const site = "https://maxdahal.github.io/uxlabs/";
+const urls = ["", ...all].map((p) => `  <url><loc>${site}${p}</loc></url>`).join("\n");
+writeFileSync(
+  join("dist", "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+);
+console.log(`wrote ${all.length} page addresses + sitemap.xml`);
