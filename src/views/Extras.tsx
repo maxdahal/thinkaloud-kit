@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Observation, Recording, Session, Study } from "../types";
 import { fmt, loadRecording } from "../store";
-import { SUS_ITEMS, severityLabel, susGrade, susScore } from "../logic";
+import { SusQuestionnaire } from "uxlabs";
+import { severityLabel } from "../logic";
 import { closeOnBackdrop, isQuote } from "../shared";
 
 /* ---------- play a recording from the moment of a note ---------- */
@@ -201,35 +202,5 @@ export function HighlightReel({ study, groupId, onClose }: { study: Study; group
 /* ---------- System Usability Scale, filled in by the participant at the end ---------- */
 
 export function SusForm({ initial, onSave, onSkip }: { initial?: number[]; onSave: (answers: number[]) => void; onSkip: () => void }) {
-  const [a, setA] = useState<number[]>(() => initial?.slice() ?? Array(10).fill(0));
-  const answered = a.filter(Boolean).length;
-  const score = susScore(a);
-  return (
-    <form className="sus" onSubmit={(e) => { e.preventDefault(); if (score !== null) onSave(a); }}>
-      <ol className="sus-list">
-        {SUS_ITEMS.map((q, i) => (
-          <li key={i}>
-            <fieldset>
-              <legend>{q}</legend>
-              <div className="likert">
-                <span className="likert__end">Disagree</span>
-                {[1, 2, 3, 4, 5].map((v) => (
-                  <label key={v} className={"likert__opt" + (a[i] === v ? " on" : "")}>
-                    <input type="radio" name={"sus" + i} value={v} checked={a[i] === v} onChange={() => setA((x) => x.map((y, j) => (j === i ? v : y)))} />
-                    {v}
-                  </label>
-                ))}
-                <span className="likert__end">Agree</span>
-              </div>
-            </fieldset>
-          </li>
-        ))}
-      </ol>
-      <div className="actions">
-        <button type="submit" className="btn btn--primary" disabled={score === null}>Save answers</button>
-        <button type="button" className="link" onClick={onSkip}>Skip for now</button>
-        <span className="muted small push">{score !== null ? `Score ${score} · grade ${susGrade(score)}` : `${answered} of 10 answered`}</span>
-      </div>
-    </form>
-  );
+  return <SusQuestionnaire className="sus" initial={initial} onSubmit={(a) => onSave(a)} onSkip={onSkip} />;
 }

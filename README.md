@@ -16,6 +16,10 @@ npm test         # unit tests (Vitest)
 npm run build    # type-check, build to dist/, and write a page at every address
 ```
 
+## The npm package
+
+`packages/uxlabs` is the [`uxlabs`](packages/uxlabs/README.md) npm package: the Browse tools and the SUS questionnaire as React components, plus their math as plain functions. The site uses it straight from source (see the alias in `vite.config.ts`), so each tool exists once. Build it with `npm run build` inside `packages/uxlabs`; publish from there with `npm publish`.
+
 ## Addresses
 
 Every page has a real path under `/uxlabs/`, for example `/uxlabs/thinkaloud/run/`, `/uxlabs/browse/contrast/` or `/uxlabs/affinity-map/`. The list lives in `src/route.ts`. After `vite build`, `scripts/routes.mjs` copies `index.html` to each path so GitHub Pages serves them directly. Old `#view` links are upgraded on load.
@@ -41,6 +45,7 @@ Then commit and push `maxdahal.github.io`. CI (`.github/workflows/ci.yml`) type-
 - `src/logic.ts` scoring and stats · `src/exporters.ts` CSV, Markdown, HTML report, slides, merge
 - `src/recorder.ts` audio, screen and camera recording
 - `src/usekit.css`, `src/browse.css`, `src/app.css` styles
+- `packages/uxlabs/` the npm package (components, math, scoped styles)
 
 ## Saved data
 

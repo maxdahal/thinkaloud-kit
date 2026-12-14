@@ -28,6 +28,12 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Build the uxlabs package
+        run: npm run build
+        working-directory: packages/uxlabs
+      - name: Check what the package would publish
+        run: npm pack --dry-run
+        working-directory: packages/uxlabs
       - name: Every page address was written
         run: test -f dist/thinkaloud/run/index.html && test -f dist/browse/contrast/index.html
       - uses: actions/upload-artifact@v4

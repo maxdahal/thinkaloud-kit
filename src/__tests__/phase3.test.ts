@@ -121,10 +121,13 @@ describe("Phase 3: Google Sans Flex typography, uxlabs light and dark tokens, an
 
   it("keeps interactive target minimums and no leftover legacy shell styles", async () => {
     const css = await readAppCss();
+    const fsMod = "node:fs";
+    const { readFileSync } = await import(/* @vite-ignore */ fsMod) as { readFileSync: (p: URL, enc: string) => string };
     expect(css).toMatch(/\.iconbtn\s*\{[^}]*width:\s*40px[^}]*height:\s*40px/);
     expect(css).toMatch(/\.toast\s*\{[^}]*min-height:\s*48px/);
     expect(css).toMatch(/\.toast__close\s*\{[^}]*min-width:\s*34px[^}]*min-height:\s*34px/);
-    expect(css).toMatch(/\.likert__opt\s*\{[^}]*height:\s*44px/);
+    const pkgCss = readFileSync(new URL("../../packages/uxlabs/src/styles.css", import.meta.url), "utf8");
+    expect(pkgCss).toMatch(/\.uxl-likert__opt\s*\{[^}]*height:\s*44px/);
 
     // Zero leftover legacy nav rail / bottom bar / old topbar classes
     for (const legacy of [".m3-rail", ".m3-bottomnav", ".m3-fab", ".topbar", ".seq-bar", ".m3-appbar", ".studio-split", ".vstep__btn"]) {

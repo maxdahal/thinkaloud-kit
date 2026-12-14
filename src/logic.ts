@@ -1,3 +1,4 @@
+import { susScore } from "uxlabs";
 import type { Observation, Study, Task } from "./types";
 
 /* ---------- is the test plan ready to run? ---------- */
@@ -62,32 +63,7 @@ export const TEMPLATES: (Omit<Task, "id"> & { kind: string })[] = [
 /* ---------- questionnaires ----------
    SUS (Brooke, 1986): 10 statements, odd ones positive, even ones negative. Score 0 to 100; 68 is average.
    SEQ: one question after each task, 1 (very difficult) to 7 (very easy). */
-export const SUS_ITEMS = [
-  "I think that I would like to use this product frequently.",
-  "I found the product unnecessarily complex.",
-  "I thought the product was easy to use.",
-  "I think that I would need the support of a technical person to be able to use this product.",
-  "I found the various functions in this product were well integrated.",
-  "I thought there was too much inconsistency in this product.",
-  "I would imagine that most people would learn to use this product very quickly.",
-  "I found the product very cumbersome to use.",
-  "I felt very confident using the product.",
-  "I needed to learn a lot of things before I could get going with this product.",
-];
-
-export function susScore(a: number[] | undefined): number | null {
-  if (!a || a.length !== 10 || a.some((x) => !(x >= 1 && x <= 5))) return null;
-  return a.reduce((sum, x, i) => sum + (i % 2 === 0 ? x - 1 : 5 - x), 0) * 2.5;
-}
-
-/** Letter grade on the Sauro-Lewis curve. */
-export function susGrade(score: number): string {
-  if (score >= 80.8) return "A";
-  if (score >= 74.1) return "B";
-  if (score >= 65) return "C";
-  if (score >= 51.7) return "D";
-  return "F";
-}
+export { SUS_ITEMS, susGrade, susScore } from "uxlabs";
 
 export function studySus(s: Study): { avg: number; n: number } | null {
   const scores = s.sessions.map((x) => susScore(x.sus)).filter((x): x is number => x !== null);

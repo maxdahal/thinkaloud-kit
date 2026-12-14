@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATS, ITEMS, fill, placeholders } from "../catalog";
-import { checkQuestion, contrastRatio } from "../views/Tools";
+import { checkQuestion, contrastRatio } from "uxlabs";
 import { mdToHtml } from "../views/Browse";
 
 describe("Browse catalog", () => {
