@@ -2,19 +2,43 @@
   "name": "uxlabs",
   "version": "0.1.0",
   "description": "UX research tools as React components: contrast and color-blindness checks, readability, interview question checker, NPS, A/B test, time on task, RICE and the SUS questionnaire.",
-  "keywords": ["ux", "ux-research", "usability", "react", "accessibility", "contrast", "sus", "nps", "a11y"],
+  "license": "MIT",
+  "keywords": [
+    "ux",
+    "ux-research",
+    "usability",
+    "react",
+    "accessibility",
+    "contrast",
+    "sus",
+    "nps",
+    "a11y"
+  ],
   "homepage": "https://maxdahal.github.io/uxlabs/",
-  "repository": { "type": "git", "url": "git+https://github.com/maxdahal/thinkaloud-kit.git", "directory": "packages/uxlabs" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxdahal/thinkaloud-kit.git",
+    "directory": "packages/uxlabs"
+  },
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
-  "files": ["dist"],
-  "peerDependencies": { "react": ">=18" },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "react": ">=18"
+  },
   "scripts": {
     "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json && cp src/styles.css dist/styles.css",
     "prepublishOnly": "npm run build"

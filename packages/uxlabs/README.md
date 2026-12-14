@@ -73,3 +73,7 @@ Fonts aren't bundled. Without Google Sans Flex installed, the components use the
 ## Requirements
 
 React 18 or newer. The package ships as ES modules with TypeScript types.
+
+## License
+
+MIT
