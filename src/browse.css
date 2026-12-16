@@ -47,7 +47,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 .bx-grid > li { display: flex; min-width: 0; }
 
 /* thumbnail card */
-.bx-card { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--uk-ink); background: var(--uk-card); border: 1px solid var(--uk-line); border-radius: 14px; padding: 6px; cursor: pointer; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.bx-card { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--uk-ink); background: var(--uk-card); border: 1px solid var(--uk-line); border-radius: 14px; padding: 6px; cursor: pointer; text-decoration: none; box-shadow: var(--uk-card-shadow); transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
 .bx-card:hover { border-color: color-mix(in srgb, var(--m, var(--uk-ink)) 45%, var(--uk-line)); }
 .bx-card__ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--m); color: #fff; }
 .bx-card:focus-visible { outline: 2px solid var(--uk-blue); outline-offset: 2px; }
@@ -98,7 +98,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--uk-ink2); border: 1px solid var
 .bx-act--primary { background: var(--uk-blue); border-color: var(--uk-blue); color: #fff; font-weight: 600; }
 .bx-act--primary:hover { background: var(--uk-blue-hover); border-color: var(--uk-blue-hover); color: #fff; }
 
-.bx-stage { position: relative; border: 1px solid var(--uk-line); border-radius: 16px; background: var(--uk-card); padding: var(--g4); min-height: 360px; }
+.bx-stage { position: relative; border: 1px solid var(--uk-line); border-radius: 16px; background: var(--uk-card); box-shadow: var(--uk-card-shadow); padding: var(--g4); min-height: 360px; }
 .bx-stage--tool { padding: var(--g4) var(--g4) var(--g3); }
 .bx-stage__reset { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border: 1px solid var(--uk-line); border-radius: 10px; background: var(--uk-card); color: var(--uk-ink2); display: grid; place-items: center; cursor: pointer; z-index: 1; }
 .bx-stage__reset:hover { color: var(--uk-ink); }
